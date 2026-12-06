@@ -5,11 +5,13 @@ import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import 'purchase_repository.dart';
+
 /// 広告の設定・同意取得(UMP)・読み込み・表示。
 ///
-/// バナーはRouletteScreenの常設フッターにのみ表示し、インタースティシャルは
-/// RouletteScreenで一定回数抽選するごとに挟む。それ以外の画面(Home/Favorites/
-/// CustomPrompt/Settings)には出さない。
+/// バナーはガチャ画面の下にだけ表示し、インタースティシャルはガチャ画面で一定回数
+/// 抽選するごとに挟む。配信モード中（[liveMode]）は全画面広告を出さない（配信に映る・
+/// 話が止まるため）。広告除去を買った人には、どちらも読み込みすらしない。
 class AdService {
   /// AdMob のテスト専用ユニットID。
   /// **本番リリース前に、必ず AdMob で発行した実IDへ差し替えること。**
@@ -34,6 +36,11 @@ class AdService {
   static const _dismissFallbackTimeout = Duration(seconds: 90);
 
   static Future<void>? _initialization;
+
+  /// 配信モードの画面が開いている間 true。全画面広告を出さない。
+  static bool liveMode = false;
+
+  static bool get _adsRemoved => PurchaseRepository.instance.adsRemoved;
 
   /// widgetテスト実行時にtrueにすると、AdMob/UMPの実チャンネル呼び出しを一切行わない。
   /// `test/flutter_test_config.dart` で全テスト共通にtrueへ設定する。
@@ -131,6 +138,7 @@ class AdService {
   Future<BannerAd?> loadBanner({required int width}) async {
     if (kIsWeb) return null;
     if (!Platform.isIOS && !Platform.isAndroid) return null;
+    if (_adsRemoved) return null;
 
     await ensureInitialized();
     if (!(await canRequestAds())) return null;
@@ -171,7 +179,7 @@ class AdService {
     if (kIsWeb || (!Platform.isIOS && !Platform.isAndroid)) {
       return Future.value();
     }
-    if (_preloaded != null) return Future.value();
+    if (_preloaded != null || _adsRemoved) return Future.value();
     return _preloading ??= () async {
       try {
         await ensureInitialized();
@@ -187,6 +195,7 @@ class AdService {
   /// 未読み込みなら何も出さず false(抽選は止めない)。表示後は次を読み込んでおく。
   Future<bool> showInterstitial() async {
     if (kIsWeb || (!Platform.isIOS && !Platform.isAndroid)) return false;
+    if (liveMode || _adsRemoved) return false;
     final ad = _preloaded;
     _preloaded = null;
     if (ad == null) {

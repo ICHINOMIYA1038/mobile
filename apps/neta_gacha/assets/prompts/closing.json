@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-07",
+  "refs": [
+    "endurance-138",
+    "newcomer-119",
+    "newcomer-133",
+    "audience_participation-060",
+    "audience_participation-100",
+    "audience_participation-120",
+    "collab-060",
+    "collab-110",
+    "opening-070"
+  ],
+  "prompts": [
+    {
+      "id": "closing-001",
+      "situationId": "closing",
+      "text": "今日の配信を、ひとことのタイトルにしてみよう",
+      "tags": []
+    },
+    {
+      "id": "closing-002",
+      "situationId": "closing",
+      "text": "今日一番うれしかったコメントを紹介しよう",
+      "tags": []
+    },
+    {
+      "id": "closing-003",
+      "situationId": "closing",
+      "text": "今日の配信のハイライトを3つ振り返ろう",
+      "tags": []
+    },
+    {
+      "id": "closing-004",
+      "situationId": "closing",
+      "text": "来てくれた人に、いつもと違う言い方でありがとうを伝えよう",
+      "tags": []
+    },
+    {
+      "id": "closing-005",
+      "situationId": "closing",
+      "text": "次の配信でやりたいことを、ちょっとだけ予告しよう",
+      "tags": []
+    },
+    {
+      "id": "closing-006",
+      "situationId": "closing",
+      "text": "今日の配信に点数をつけて、その理由を話そう",
+      "tags": []
+    },
+    {
+      "id": "closing-007",
+      "situationId": "closing",
+      "text": "配信が終わったら最初にやることを発表しよう",
+      "tags": []
+    },
+    {
+      "id": "closing-008",
+      "situationId": "closing",
+      "text": "今日の自分を一言でほめてみよう",
+      "tags": []
+    },
+    {
+      "id": "closing-009",
+      "situationId": "closing",
+      "text": "次の配信までに、自分がやっておくことを宣言しよう",
+      "tags": []
+    },
+    {
+      "id": "closing-010",
+      "situationId": "closing",
+      "text": "今日のMVPコメントを1つ選んで発表しよう",
+      "tags": []
+    },
+    {
+      "id": "closing-011",
+      "situationId": "closing",
+      "text": "今日できなかったことを、次回の宿題にしよう",
+      "tags": []
+    },
+    {
+      "id": "closing-012",
+      "situationId": "closing",
+      "text": "今日の配信を色にたとえて締めよう",
+      "tags": []
+    },
+    {
+      "id": "closing-013",
+      "situationId": "closing",
+      "text": "今日初めて来た人に向けて、もう一度だけ自己紹介しよう",
+      "tags": []
+    },
+    {
+      "id": "closing-014",
+      "situationId": "closing",
+      "text": "リスナーにおやすみ・いってらっしゃいの一言をかけよう",
+      "tags": []
+    },
+    {
+      "id": "closing-015",
+      "situationId": "closing",
+      "text": "今日の配信で一番笑った瞬間を振り返ろう",
+      "tags": []
+    },
+    {
+      "id": "closing-016",
+      "situationId": "closing",
+      "text": "次の配信の日時を、覚えやすい言い方で伝えよう",
+      "tags": []
+    },
+    {
+      "id": "closing-017",
+      "situationId": "closing",
+      "text": "今日の配信を「〇〇な回」と名付けて締めくくろう",
+      "tags": []
+    },
+    {
+      "id": "closing-018",
+      "situationId": "closing",
+      "text": "最後に、今日の名言(迷言)を1つ選ぼう",
+      "tags": []
+    }
+  ]
+}

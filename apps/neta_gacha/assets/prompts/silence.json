@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-07",
+  "refs": [
+    "endurance-004",
+    "endurance-070",
+    "game_bridge-004",
+    "game_bridge-002",
+    "endurance-015",
+    "opening-119",
+    "endurance-121",
+    "game_bridge-035"
+  ],
+  "prompts": [
+    {
+      "id": "silence-001",
+      "situationId": "silence",
+      "text": "今朝起きた瞬間の第一声を再現してみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-002",
+      "situationId": "silence",
+      "text": "今いる部屋の中で一番古い物を紹介してみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-003",
+      "situationId": "silence",
+      "text": "昨日食べたものを、食レポ風に思い出してみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-004",
+      "situationId": "silence",
+      "text": "最近ちょっとだけ得したことを1つ話してみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-005",
+      "situationId": "silence",
+      "text": "今の気分を天気予報風に伝えてみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-006",
+      "situationId": "silence",
+      "text": "手元にある物を1つ選んで、30秒で商品紹介してみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-007",
+      "situationId": "silence",
+      "text": "子どもの頃に好きだったお菓子を語ってみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-008",
+      "situationId": "silence",
+      "text": "最近ハマっている小さなこだわりを発表しよう",
+      "tags": []
+    },
+    {
+      "id": "silence-009",
+      "situationId": "silence",
+      "text": "「実は苦手なもの」を1つ打ち明けてみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-010",
+      "situationId": "silence",
+      "text": "今週一番びっくりしたことを話してみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-011",
+      "situationId": "silence",
+      "text": "自分の配信を、知らない人に1文で説明してみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-012",
+      "situationId": "silence",
+      "text": "最近見た夢を覚えている範囲で話してみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-013",
+      "situationId": "silence",
+      "text": "コンビニで必ず見てしまう棚の話をしよう",
+      "tags": []
+    },
+    {
+      "id": "silence-014",
+      "situationId": "silence",
+      "text": "「今日のラッキーアイテム」を勝手に決めて発表しよう",
+      "tags": []
+    },
+    {
+      "id": "silence-015",
+      "situationId": "silence",
+      "text": "今の時間に合う音楽を1曲だけ選んで理由を話そう",
+      "tags": []
+    },
+    {
+      "id": "silence-016",
+      "situationId": "silence",
+      "text": "もし今日が配信最終回だったら、何を話すか考えてみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-017",
+      "situationId": "silence",
+      "text": "スマホの写真フォルダの一番新しい1枚の話をしよう(見せなくてOK)",
+      "tags": []
+    },
+    {
+      "id": "silence-018",
+      "situationId": "silence",
+      "text": "今ほしい物ランキングを3位から発表してみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-019",
+      "situationId": "silence",
+      "text": "「人生で一番長く続いている習慣」を話してみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-020",
+      "situationId": "silence",
+      "text": "最近言われてうれしかった一言を話してみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-021",
+      "situationId": "silence",
+      "text": "自分の口ぐせを3つ自己申告してみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-022",
+      "situationId": "silence",
+      "text": "今日の自分に10点満点で点数をつけてみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-023",
+      "situationId": "silence",
+      "text": "一度でいいから行ってみたい場所を語ってみよう",
+      "tags": []
+    },
+    {
+      "id": "silence-024",
+      "situationId": "silence",
+      "text": "休みの日の理想の過ごし方を、朝から順に話そう",
+      "tags": []
+    }
+  ]
+}

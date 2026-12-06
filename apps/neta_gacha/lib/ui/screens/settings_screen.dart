@@ -5,6 +5,8 @@ import '../../data/history_repository.dart';
 import '../../data/ng_settings_repository.dart';
 import '../../data/ng_tags.dart';
 import '../../data/notification_service.dart';
+import '../../data/purchase_repository.dart';
+import '../../data/talked_repository.dart';
 import '../theme.dart';
 import '../widgets/dashed_border.dart';
 import '../widgets/dot_pattern_background.dart';
@@ -21,6 +23,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _ngRepository = NgSettingsRepository();
   final _notificationService = NotificationService();
   final _historyRepository = HistoryRepository();
+  final _talkedRepository = TalkedRepository();
+  final _purchases = PurchaseRepository.instance;
 
   Set<String> _disabledTagIds = {};
   bool _reminderEnabled = false;
@@ -31,7 +35,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    _purchases.addListener(_onPurchase);
     _load();
+  }
+
+  void _onPurchase() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _purchases.removeListener(_onPurchase);
+    super.dispose();
+  }
+
+  Future<void> _buy() async {
+    final outcome = await _purchases.buyRemoveAds();
+    _showOutcome(outcome);
+  }
+
+  Future<void> _restore() async {
+    final outcome = await _purchases.restore();
+    _showOutcome(outcome);
+  }
+
+  void _showOutcome(PurchaseOutcome outcome) {
+    if (!mounted) return;
+    final message = switch (outcome) {
+      PurchaseOutcome.purchased || PurchaseOutcome.restored => '広告を消しました',
+      PurchaseOutcome.nothingToRestore => '復元できる購入が見つかりませんでした',
+      PurchaseOutcome.unavailable => 'この端末では購入できません',
+      PurchaseOutcome.productUnavailable => 'ただいま購入できません。時間をおいてお試しください',
+      PurchaseOutcome.error => '購入できませんでした。時間をおいてお試しください',
+      PurchaseOutcome.pending || PurchaseOutcome.cancelled => null,
+    };
+    if (message == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _load() async {
@@ -109,6 +148,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _reminderMinutes = minutes);
   }
 
+  Future<void> _resetTalked() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('「話した」の印を消しますか？'),
+        content: const Text('すべてのネタが、まだ話していない状態に戻ります。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('やめる'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('消す'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _talkedRepository.clearAll();
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('「話した」の印を消しました')));
+  }
+
   Future<void> _resetHistory() async {
     await _historyRepository.clearAll();
     if (!mounted) return;
@@ -135,6 +200,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
             : ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  _SettingsSection(
+                    borderColor: borderColor,
+                    fillColor: colors.cardBackground,
+                    title: '広告なし',
+                    child: _purchases.adsRemoved
+                        ? const Text('広告なしでご利用いただけます。ありがとうございます。')
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ElevatedButton(
+                                onPressed: _purchases.purchasePending
+                                    ? null
+                                    : _buy,
+                                child: Text(
+                                  '広告を消す ${_purchases.priceLabel ?? ''}'
+                                      .trim(),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              TextButton(
+                                onPressed: _purchases.purchasePending
+                                    ? null
+                                    : _restore,
+                                child: const Text('購入を復元'),
+                              ),
+                            ],
+                          ),
+                  ),
+                  const SizedBox(height: 16),
                   _SettingsSection(
                     borderColor: borderColor,
                     fillColor: colors.cardBackground,
@@ -182,11 +276,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     borderColor: borderColor,
                     fillColor: colors.cardBackground,
                     title: 'データ',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('履歴をリセット'),
-                      subtitle: const Text('直近に出したお題の記録を消去します'),
-                      onTap: _resetHistory,
+                    child: Column(
+                      children: [
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('履歴をリセット'),
+                          subtitle: const Text('直近に出したお題の記録を消去します'),
+                          onTap: _resetHistory,
+                        ),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('「話した」の印を消す'),
+                          onTap: _resetTalked,
+                        ),
+                      ],
                     ),
                   ),
                   if (_privacyOptionsRequired) ...[
@@ -241,7 +344,8 @@ class _SettingsSection extends StatelessWidget {
             Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
           ],
           const SizedBox(height: 12),
-          child,
+          // ListTile の押した跡が塗りの下に隠れないよう、ここに Material を置く。
+          Material(type: MaterialType.transparency, child: child),
         ],
       ),
     );
