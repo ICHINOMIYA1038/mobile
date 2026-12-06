@@ -7,6 +7,7 @@ import 'package:fp1_talk/main.dart';
 import 'package:fp1_talk/screens/items/item_set_screen.dart';
 import 'package:fp1_talk/screens/pro/mock_result_screen.dart';
 import 'package:fp1_talk/state/app_state.dart';
+import 'package:fp1_talk/today.dart';
 
 // 模擬試験の時間切れ: 「答えを出しますか？」や問の一覧が開いたまま時間が切れても、結果の画面へ進み、戻れば元の画面に戻れる。
 // 手元のサイト（AI はモック）と Pro の学習者で（作り方は fp1_pro_test.dart の頭）:
@@ -29,6 +30,7 @@ void main() {
       await prefs.setString('ps_token', _proToken);
       await prefs.setString('ps_user_id', _proUser);
       final state = AppState(ApiClient());
+      await Today.markOnboarded(); // 初回の画面（試験日・1日の量・1問目）は飛ばす
       await tester.pumpWidget(AppScope(state: state, child: const App()));
       await state.init();
       await settle(tester, 4);

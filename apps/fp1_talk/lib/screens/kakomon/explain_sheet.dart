@@ -9,6 +9,7 @@ import '../../widgets/rich_text.dart';
 
 /// 過去問演習の「AIに聞く」（サイトの ExplainPanel.svelte のスマホのシート）。いま解いている1問について AI に解説してもらう。
 /// 下から高く開き、下へ払う・戻るで閉じれば同じ問題の同じ位置に戻る。答える前はヒントだけ（正解は言わない）。
+/// askNow: 開いたらすぐ最初の頼み（「なぜ…？」）を送る。まちがえた問題の「なぜ？」から開くとき。もう聞いてあれば送らない
 Future<void> showExplainSheet(
   BuildContext context, {
   required String questionId,
@@ -16,9 +17,10 @@ Future<void> showExplainSheet(
   required String where,
   Graded? graded,
   List<Term> glossary = const [],
+  bool askNow = false,
 }) {
   final state = AppScope.read(context);
-  return _openSheet(context, ExplainThread.of(questionId)..load(state.api), statement: statement, where: where, answer: graded == null ? null : ExplainAnswer.fromGraded(graded), glossary: glossary);
+  return _openSheet(context, ExplainThread.of(questionId)..load(state.api), statement: statement, where: where, answer: graded == null ? null : ExplainAnswer.fromGraded(graded), glossary: glossary, askNow: askNow);
 }
 
 /// 本試験形式の問題（四答択一・空欄・計算）の「AIに聞く」（サイトの /api/v1/fp1/item-explain）。
@@ -29,9 +31,10 @@ Future<void> showItemExplainSheet(
   required String statement,
   required String where,
   required ExplainAnswer answer,
+  bool askNow = false,
 }) {
   final state = AppScope.read(context);
-  return _openSheet(context, ExplainThread.item(itemId)..load(state.api), statement: statement, where: where, answer: answer, routeName: 'item_explain');
+  return _openSheet(context, ExplainThread.item(itemId)..load(state.api), statement: statement, where: where, answer: answer, routeName: 'item_explain', askNow: askNow);
 }
 
 Future<void> _openSheet(
@@ -42,6 +45,7 @@ Future<void> _openSheet(
   ExplainAnswer? answer,
   List<Term> glossary = const [],
   String routeName = 'kakomon_explain',
+  bool askNow = false,
 }) {
   final state = AppScope.read(context);
   return showModalBottomSheet<void>(
@@ -70,6 +74,7 @@ Future<void> _openSheet(
           glossary: glossary,
           onTurn: state.applyTurn,
           api: state.api,
+          askNow: askNow,
         ),
       ),
     ),
@@ -139,6 +144,10 @@ class ExplainMsg {
 class ExplainThread extends ChangeNotifier {
   ExplainThread._(this.questionId, {this.isItem = false});
   static final _cache = <String, ExplainThread>{};
+
+  /// テストで会話の記憶を空にする
+  @visibleForTesting
+  static void reset() => _cache.clear();
   static ExplainThread of(String questionId) => _cache.putIfAbsent(questionId, () => ExplainThread._(questionId));
 
   /// 本試験形式の問の会話（サイトの item-explain。会話は問ごと）
@@ -250,6 +259,7 @@ class _ExplainPanel extends StatefulWidget {
     required this.glossary,
     required this.onTurn,
     required this.api,
+    this.askNow = false,
   });
   final ExplainThread thread;
   final ScrollController scroll;
@@ -259,6 +269,7 @@ class _ExplainPanel extends StatefulWidget {
   final List<Term> glossary;
   final void Function(Map<String, dynamic>? turn) onTurn;
   final ApiClient api;
+  final bool askNow;
 
   @override
   State<_ExplainPanel> createState() => _ExplainPanelState();
@@ -273,6 +284,9 @@ class _ExplainPanelState extends State<_ExplainPanel> {
   bool _pin = false;
   bool _wasLoading = false;
 
+  /// askNow のとき、履歴を読み終えたら1回だけ送る
+  late bool _askPending = widget.askNow;
+
   ExplainThread get _t => widget.thread;
 
   @override
@@ -281,6 +295,17 @@ class _ExplainPanelState extends State<_ExplainPanel> {
     _t.addListener(_changed);
     _wasLoading = _t.loading;
     _toLastAsk();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAskNow());
+  }
+
+  /// 「なぜ？」から開いたとき。まだこの答えで聞いていなければ、押さなくても聞く
+  void _maybeAskNow() {
+    if (!_askPending || !mounted || _t.loading) return;
+    _askPending = false;
+    final g = widget.answer;
+    final failed = _t.msgs.isNotEmpty && _t.msgs.last.error != null;
+    if (_t.busy || failed || _t.limit != null) return;
+    if (_t.msgs.isEmpty || (g != null && !identical(_t.askedWith?.source, g.source))) _ask();
   }
 
   @override
@@ -296,6 +321,7 @@ class _ExplainPanelState extends State<_ExplainPanel> {
     // 履歴を読み終えたとき・答えが流れているあいだは、最後の質問を上端へ
     if (_pin || (_wasLoading && !_t.loading)) _toLastAsk();
     if (!_t.busy) _pin = false;
+    if (_wasLoading && !_t.loading) WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAskNow());
     _wasLoading = _t.loading;
   }
 

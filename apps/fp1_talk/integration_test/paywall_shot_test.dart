@@ -4,6 +4,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:fp1_talk/api/client.dart';
 import 'package:fp1_talk/main.dart';
 import 'package:fp1_talk/state/app_state.dart';
+import 'package:fp1_talk/today.dart';
 
 /// サブスクリプションの審査用スクリーンショット（Pro の購入画面）を撮る。「SHOT 名前」で外から撮る（tool/shots.sh）。
 ///   `tool/shots.sh <UDID> build/paywall integration_test/paywall_shot_test.dart`
@@ -19,6 +20,7 @@ void main() {
 
   testWidgets('Pro の購入画面', (tester) async {
     final state = AppState(ApiClient());
+    await Today.markOnboarded(); // 初回の画面（試験日・1日の量・1問目）は飛ばす
     await tester.pumpWidget(AppScope(state: state, child: const App()));
     await state.init();
     await settle(tester, 6);

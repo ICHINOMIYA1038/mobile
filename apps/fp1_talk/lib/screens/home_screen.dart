@@ -3,18 +3,19 @@ import 'package:flutter/material.dart';
 
 import '../ads/ad_banner.dart';
 import '../config.dart';
-import '../main.dart';
 import '../models/core.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import '../widgets/cap_notice.dart';
 import '../widgets/readable.dart';
 import 'common/parts.dart';
+import 'home/today_section.dart';
 import 'map_screen.dart';
 import 'pro/analysis_screen.dart';
 import 'pro/mock_screen.dart';
 import 'pro_screen.dart';
 
-/// 「学ぶ」タブ（サイトの /fp1 と同じ並び: いまの状況 → 続きから → カリキュラム）。
+/// 「学ぶ」タブ。上は宅建アプリの案 A と同じ（試験までの日数 → 今週の花丸 → 今日の10問 → 基礎編の1周目）、下に Pro の道具・前回の続き・カリキュラム。
 /// データは AppState.home（タブを開くたびに main.dart が取り直す）。
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -25,7 +26,6 @@ class HomeScreen extends StatelessWidget {
     final home = state.home ?? const {};
     final progress = (home['progress'] as Map?)?.cast<String, dynamic>() ?? const {};
     final byId = {for (final p in (progress['chapters'] as List? ?? const [])) (p as Map)['chapterId'] as String: p.cast<String, dynamic>()};
-    final chapters = state.chapters;
     return Scaffold(
       // Pro でない人にだけ、一覧の下にバナー（下のタブの上）
       bottomNavigationBar: const AdBanner(),
@@ -50,12 +50,19 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _Status(home: home, progress: progress, state: state),
-                  const SizedBox(height: 12),
-                  _Next(home: home, first: chapters.firstOrNull, state: state),
+                  const TodaySection(),
+                  if (!state.unlimited && state.capToday > 0 && state.usedToday >= state.capToday)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 16),
+                      child: CapNotice('今日話せる回数を使い切りました。明日の0時にまた話せます。'),
+                    ),
                   if (AppConfig.proTools) ...[
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 32),
                     _ProTools(pro: state.me?['pro'] == true),
+                  ],
+                  if (home['resume'] is Map) ...[
+                    const SizedBox(height: 20),
+                    _Resume(resume: (home['resume'] as Map).cast<String, dynamic>()),
                   ],
                   const SizedBox(height: 28),
                   const Text(
@@ -188,174 +195,47 @@ class _ToolRow extends StatelessWidget {
   );
 }
 
-/// 試験までの日数と、定着・説明済み・今日話せる回数
-class _Status extends StatelessWidget {
-  const _Status({required this.home, required this.progress, required this.state});
-  final Map<String, dynamic> home;
-  final Map<String, dynamic> progress;
-  final AppState state;
+/// 前回の続きから（章の会話）。先生と章ごとに学ぶ入口
+class _Resume extends StatelessWidget {
+  const _Resume({required this.resume});
+  final Map<String, dynamic> resume;
 
   @override
   Widget build(BuildContext context) {
-    final days = (home['daysToExam'] as num?)?.toInt();
-    final hasDate = days != null && days >= 0;
-    final left = (state.capToday - state.usedToday).clamp(0, state.capToday);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text.rich(
-              hasDate
-                  ? TextSpan(
-                      children: [
-                        const TextSpan(text: '試験まで '),
-                        TextSpan(
-                          text: 'あと$days日',
-                          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Palette.primary),
-                        ),
-                      ],
-                    )
-                  : const TextSpan(text: '試験日が未設定です'),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink),
-            ),
-            Row(
-              children: [
-                if (hasDate) Text('${home['examDate']}', style: const TextStyle(fontSize: 14, color: Palette.inkSoft)),
-                TextButton(
-                  onPressed: () => Shell.select(context, 4),
-                  style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 8)),
-                  child: Text(hasDate ? '試験日を変える' : '試験日を入れる', style: const TextStyle(fontSize: 14, decoration: TextDecoration.underline)),
-                ),
-              ],
-            ),
-            const Divider(height: 16),
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _Figure(label: '定着した問題', value: '${progress['mastered'] ?? 0}', of: '${progress['totalQuestions'] ?? 0}'),
-                  _Figure(label: '説明を聞いた論点', value: '${progress['pointsTaught'] ?? 0}', of: '${progress['points'] ?? 0}'),
-                  state.unlimited ? const _Figure(label: '今日話せる回数', value: '無制限') : _Figure(label: '今日話せる回数', value: '$left', of: '${state.capToday}'),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Figure extends StatelessWidget {
-  const _Figure({required this.label, required this.value, this.of});
-  final String label;
-  final String value;
-  final String? of;
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(fontSize: 12, color: Palette.inkSoft, height: 1.4)),
-        const SizedBox(height: 2),
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: value,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Palette.ink),
-              ),
-              if (of != null)
-                TextSpan(
-                  text: '/$of',
-                  style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
-                ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-/// 前回の続きから（無ければ第1章から始める）
-class _Next extends StatelessWidget {
-  const _Next({required this.home, required this.first, required this.state});
-  final Map<String, dynamic> home;
-  final ChapterSummary? first;
-  final AppState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final resume = (home['resume'] as Map?)?.cast<String, dynamic>();
-    final small = Theme.of(context).textTheme.bodySmall;
-    if (resume != null) {
-      final topic = resume['topic'] as String?;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('前回の続きから', style: small),
-          const SizedBox(height: 6),
-          _BigButton(title: '第${resume['order']}章 ${resume['title']}', sub: topic != null ? '（$topic）' : null, onTap: () => _open(context, resume['chapterId'] as String)),
-        ],
-      );
-    }
-    final c = first;
+    final topic = resume['topic'] as String?;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('${home['tagline'] ?? ''}。先生が論点を順に説明し、選択肢と○×で確かめながら進みます。', style: const TextStyle(fontSize: 15, height: 1.7, color: Palette.ink)),
-        const SizedBox(height: 10),
-        if (c != null) _BigButton(title: '第1章「${c.short.isNotEmpty ? c.short : c.title}」から始める', onTap: () => _open(context, c.id)),
+        Text('先生と学ぶ（前回の続きから）', style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 6),
-        // App Store の決まり（3.1.1）でアプリの外の買い方や「無料」には触れない。回数の上限だけ伝える
-        Text(state.unlimited ? '登録はいりません。' : '登録はいりません。1日${state.capToday}回まで話せます。', style: small),
-      ],
-    );
-  }
-}
-
-class _BigButton extends StatelessWidget {
-  const _BigButton({required this.title, this.sub, required this.onTap});
-  final String title;
-  final String? sub;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Palette.primary,
-    borderRadius: BorderRadius.circular(12),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-        child: Row(
-          children: [
-            const Icon(Icons.forum, color: Colors.white),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _open(context, resume['chapterId'] as String),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+              child: Row(
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white, height: 1.5),
+                  const Icon(Icons.forum_outlined, color: Palette.primary),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('第${resume['order']}章 ${resume['title']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.5, color: Palette.ink)),
+                        if (topic != null) Text(topic, style: const TextStyle(fontSize: 12, height: 1.5, color: Palette.inkSoft)),
+                      ],
+                    ),
                   ),
-                  if (sub != null) Text(sub!, style: const TextStyle(fontSize: 13, color: Colors.white70)),
+                  const Icon(Icons.chevron_right, color: Palette.inkFaint),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: Colors.white),
-          ],
+          ),
         ),
-      ),
-    ),
-  );
+      ],
+    );
+  }
 }
 
 /// 章の行。進み具合は「説明を聞いた論点」と「解いた問題」の2つ（棒は論点の説明）
