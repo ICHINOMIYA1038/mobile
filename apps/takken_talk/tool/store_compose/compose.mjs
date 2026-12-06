@@ -24,7 +24,7 @@ mkdirSync(work, { recursive: true });
 mkdirSync(outDir, { recursive: true });
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
-const C = { yellow: '#F5D447', ink: '#1F4233', green: '#2D5A47', paper: '#FFFEFB' };
+const C = { yellow: '#F5D447', ink: '#1F4233', green: '#2D5A47', paper: '#FFFEFB', board: '#264A3B', chalk: '#F4F1E6', sheet: '#FBFAF4', red: '#B8483E' };
 
 // 端末ごとの寸法（raw は実機の画面の px）
 const DEV = {
@@ -52,11 +52,13 @@ const headHtml = (line) =>
 const badgeHtml = (s) => esc(s).replace(/\*(.+?)\*/g, '<b>$1</b>');
 
 function html(slot, dev, d) {
-  const green = slot.bg === 'green';
-  const bg = green ? C.ink : C.yellow;
-  const fg = green ? '#FFFFFF' : C.ink;
-  const subFg = green ? C.yellow : C.green;
-  const markerBg = green ? C.yellow : '#FFFFFF';
+  // 背景: yellow（黄）・green（濃い緑）・board（黒板の緑、チョークの白）・paper（答案の紙、上に赤い帯）
+  const green = slot.bg === 'green' || slot.bg === 'board'; // 暗い背景
+  const paper = slot.bg === 'paper';
+  const bg = { green: C.ink, board: C.board, paper: C.sheet }[slot.bg] ?? C.yellow;
+  const fg = slot.bg === 'board' ? C.chalk : green ? '#FFFFFF' : C.ink;
+  const subFg = green ? C.yellow : paper ? C.red : C.green;
+  const markerBg = green || paper ? C.yellow : '#FFFFFF';
   const raw = join(here, 'raw', dev, d.raw);
   if (!existsSync(raw)) throw new Error(`no raw: ${raw}`);
   const s = DEV[dev];
@@ -102,6 +104,7 @@ function html(slot, dev, d) {
 @font-face { font-family: H7; src: local('HiraginoSans-W7'); }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: ${s.W}px; height: ${s.H}px; overflow: hidden; background: ${bg}; }
+${paper ? `body::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: ${dev === 'ipad' ? 30 : 26}px; background: ${C.red}; }` : ''}
 body { position: relative; font-family: H8, 'Hiragino Sans', sans-serif; -webkit-font-smoothing: antialiased; }
 .textblock { position: absolute; left: 0; right: 0; top: 0; height: ${s.devTop - 24}px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-top: ${slot.pro ? s.pill * 0.9 : 0}px; }
 .badge { display: inline-flex; align-items: baseline; gap: .1em; background: ${green ? C.green : C.ink}; color: #fff; font-family: H8; font-size: ${s.badge}px; line-height: 1; padding: ${s.badge * 0.42}px ${s.badge * 0.75}px ${s.badge * 0.36}px; border-radius: ${s.badge * 0.5}px; margin-bottom: ${s.badge * 0.75}px; letter-spacing: .02em; }
