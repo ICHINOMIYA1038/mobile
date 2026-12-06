@@ -1,0 +1,300 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
+
+import 'machine_painter.dart';
+
+/// 札を置く場所（舞台の大きさに対する割合）。
+///
+/// あとで Blender の全画面動画に差し替えるときは、動画の最後のコマの札の位置
+/// （handoff.json の `card`。例 `{"x":0.1,"y":0.3,"w":0.8,"h":0.35}`）をここへ入れる。
+/// 札の中身（[GachaStage.card]）はどちらの演出でも同じものを重ねる。
+const kCardSlot = Rect.fromLTWH(0.05, 0.12, 0.90, 0.66);
+
+/// ガチャの結果を出す所。ここ 1 か所で「ノブ → 揺れ → カプセルが落ちる → 割れる → 札」
+/// を演じる。
+///
+/// 演出を動画に替えるときは、この部品の中の [_MachineLayer] と [_DropLayer] を動画の
+/// 再生に置き換え、動画が終わったら [kCardSlot] の位置に [card] を出す（どこを押しても
+/// 飛ばせるようにする）。外から見た約束（[drawSequence] が増えたら最初から演じ、
+/// 終わったら [onRevealed]）は変えない。
+class GachaStage extends StatefulWidget {
+  const GachaStage({
+    super.key,
+    required this.drawSequence,
+    required this.card,
+    required this.capsuleColor,
+    this.onKnob,
+    this.onRevealed,
+  });
+
+  /// 抽選の通し番号。増えるたびに演出を最初から再生する。0 はまだ引いていない。
+  final int drawSequence;
+
+  /// 演出の最後に出す札。null なら機械だけ。
+  final Widget? card;
+  final Color capsuleColor;
+
+  /// 札が出ていないときに機械（ノブ）を押した・回した。
+  final VoidCallback? onKnob;
+
+  /// 札が出きった。
+  final VoidCallback? onRevealed;
+
+  /// 演出の長さ。配信のテンポを止めないよう 2 秒ほど。
+  static const duration = Duration(milliseconds: 2100);
+
+  @override
+  State<GachaStage> createState() => _GachaStageState();
+}
+
+/// 時間割（0〜1、全体 2.1 秒に対する割合）。
+class _T {
+  static const knobEnd = 900 / 2100;
+  static const shakeStart = 350 / 2100;
+  static const shakeEnd = 1150 / 2100;
+  static const dropStart = 900 / 2100;
+  static const dropEnd = 1450 / 2100;
+  static const openStart = 1450 / 2100;
+  static const openEnd = 1700 / 2100;
+  static const cardStart = 1550 / 2100;
+}
+
+double _seg(double t, double a, double b) =>
+    ((t - a) / (b - a)).clamp(0.0, 1.0);
+
+class _GachaStageState extends State<GachaStage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: GachaStage.duration,
+    value: widget.drawSequence == 0 ? 0 : 1,
+  )..addStatusListener(_onStatus);
+
+  bool _dropHapticDone = false;
+
+  void _onStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    // 動きを減らす設定では build の途中（didUpdateWidget）で終わるので、親の setState は次のフレームで。
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => widget.onRevealed?.call(),
+      );
+    } else {
+      widget.onRevealed?.call();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant GachaStage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.drawSequence != oldWidget.drawSequence &&
+        widget.drawSequence > 0) {
+      _play();
+    }
+  }
+
+  void _play() {
+    _dropHapticDone = false;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = 0;
+      _c.value = 1; // 終わりの通知は _onStatus から
+      return;
+    }
+    HapticFeedback.selectionClick();
+    _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final size = Size(box.maxWidth, box.maxHeight);
+        final scale = math.min(
+          size.width * 0.74 / machineUnitSize.width,
+          size.height * 0.94 / machineUnitSize.height,
+        );
+        final machineSize = machineUnitSize * scale;
+        final machineRect = Rect.fromLTWH(
+          (size.width - machineSize.width) / 2,
+          (size.height - machineSize.height) / 2,
+          machineSize.width,
+          machineSize.height,
+        );
+        final slot = Rect.fromLTWH(
+          kCardSlot.left * size.width,
+          kCardSlot.top * size.height,
+          kCardSlot.width * size.width,
+          kCardSlot.height * size.height,
+        );
+
+        return AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            final t = widget.drawSequence == 0 ? 0.0 : _c.value;
+            final hasCard = widget.card != null && widget.drawSequence > 0;
+            final cardT = hasCard ? _seg(t, _T.cardStart, 1) : 0.0;
+
+            // カプセルの落ちる先（機械の左下の手前）。
+            final chute = machineRect.topLeft + machineChuteCenter * scale;
+            final landing = machineRect.topLeft + const Offset(52, 352) * scale;
+            final dropT = _seg(t, _T.dropStart, _T.dropEnd);
+            if (dropT > 0.92 && !_dropHapticDone && _c.isAnimating) {
+              _dropHapticDone = true;
+              HapticFeedback.lightImpact();
+            }
+            final hop = math.sin(math.min(dropT, 0.7) / 0.7 * math.pi) * 70;
+            final bounce = Curves.bounceOut.transform(dropT);
+            final capsulePos = Offset(
+              chute.dx +
+                  (landing.dx - chute.dx) * Curves.easeOut.transform(dropT),
+              chute.dy + (landing.dy - chute.dy) * bounce - hop * scale,
+            );
+            final openT = Curves.easeOut.transform(
+              _seg(t, _T.openStart, _T.openEnd),
+            );
+            final capsuleSize = 60 * scale;
+            final showDrop = hasCard && dropT > 0 && openT < 1;
+
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: hasCard ? null : widget.onKnob,
+              onPanEnd: hasCard ? null : (_) => widget.onKnob?.call(),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  _MachineLayer(
+                    rect: machineRect,
+                    t: t,
+                    dim: hasCard ? Curves.easeOut.transform(cardT) : 0,
+                  ),
+                  if (showDrop)
+                    Positioned(
+                      left: capsulePos.dx - capsuleSize / 2,
+                      top: capsulePos.dy - capsuleSize / 2,
+                      width: capsuleSize,
+                      height: capsuleSize,
+                      child: Transform.rotate(
+                        angle: dropT * math.pi * 1.8,
+                        child: CustomPaint(
+                          painter: DropCapsulePainter(
+                            color: widget.capsuleColor,
+                            open: openT,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (hasCard && cardT > 0)
+                    Positioned.fromRect(
+                      rect: slot,
+                      child: _CardPop(
+                        t: cardT,
+                        from: landing - slot.center,
+                        width: slot.width,
+                        child: widget.card!,
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _MachineLayer extends StatelessWidget {
+  const _MachineLayer({required this.rect, required this.t, required this.dim});
+
+  final Rect rect;
+  final double t;
+
+  /// 0〜1。札が出たら機械を薄くして、札を読みやすくする。
+  final double dim;
+
+  @override
+  Widget build(BuildContext context) {
+    final knobT = const Cubic(0.5, 0, 0.3, 1).transform(_seg(t, 0, _T.knobEnd));
+    final shake = _seg(t, _T.shakeStart, _T.shakeEnd);
+    final env = math.sin(shake * math.pi);
+    final dx = math.sin(shake * math.pi * 8) * 6 * env;
+    final rot = math.sin(shake * math.pi * 8) * 0.018 * env;
+    final jiggle = t > 0 && t < _T.shakeEnd ? _seg(t, 0, _T.shakeEnd) : 0.0;
+
+    return Positioned.fromRect(
+      rect: rect,
+      child: Opacity(
+        opacity: 1 - dim * 0.8,
+        child: Transform.translate(
+          offset: Offset(dx, 0),
+          child: Transform.rotate(
+            angle: rot,
+            alignment: Alignment.bottomCenter,
+            child: CustomPaint(
+              size: rect.size,
+              painter: MachinePainter(
+                knobAngle: knobT * math.pi * 4, // 2 回転
+                jiggle: jiggle,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// カプセルの位置から札が飛び出して、少し傾いて止まる。
+class _CardPop extends StatelessWidget {
+  const _CardPop({
+    required this.t,
+    required this.from,
+    required this.width,
+    required this.child,
+  });
+
+  final double t;
+  final Offset from;
+  final double width;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = Curves.easeOutBack.transform(t);
+    final move = Curves.easeOutCubic.transform(t);
+    return Opacity(
+      opacity: (t * 3).clamp(0.0, 1.0),
+      child: Transform.translate(
+        offset: from * (1 - move),
+        child: Transform.rotate(
+          angle: -0.2 * (1 - e),
+          child: Transform.scale(
+            scale: 0.2 + 0.8 * e,
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: width,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 28, 16, 30),
+                    child: child,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

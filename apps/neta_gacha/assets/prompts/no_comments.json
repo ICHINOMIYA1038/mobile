@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-07",
+  "refs": [
+    "audience_participation-001",
+    "audience_participation-006",
+    "audience_participation-009",
+    "audience_participation-015",
+    "audience_participation-042",
+    "audience_participation-053",
+    "audience_participation-026"
+  ],
+  "prompts": [
+    {
+      "id": "no_comments-001",
+      "situationId": "no_comments",
+      "text": "「1」か「2」だけで答えられる質問を出してみよう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-002",
+      "situationId": "no_comments",
+      "text": "「見てるよ」の一言だけ、気軽にコメントしてもらおう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-003",
+      "situationId": "no_comments",
+      "text": "今いる地域の天気を、絵文字ひとつで教えてもらおう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-004",
+      "situationId": "no_comments",
+      "text": "今日の晩ごはんを、リスナーに当ててもらおう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-005",
+      "situationId": "no_comments",
+      "text": "「おなかすいた?」に、はい・いいえで答えてもらおう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-006",
+      "situationId": "no_comments",
+      "text": "好きな数字を1つだけコメントしてもらおう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-007",
+      "situationId": "no_comments",
+      "text": "コメントの一番乗りを決める早押しをしてみよう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-008",
+      "situationId": "no_comments",
+      "text": "今コメントをくれた人の名前を、心をこめて読み上げよう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-009",
+      "situationId": "no_comments",
+      "text": "「見てるだけでも大歓迎です」と、のんびり伝えてみよう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-010",
+      "situationId": "no_comments",
+      "text": "作業しながら見ている人に、作業内容を絵文字で教えてもらおう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-011",
+      "situationId": "no_comments",
+      "text": "コメントが来るまで、独り言で今日の出来事を振り返ろう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-012",
+      "situationId": "no_comments",
+      "text": "「AとBどっち?」を、自分の答えを先に言ってから聞いてみよう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-013",
+      "situationId": "no_comments",
+      "text": "「わかる」と思ったら「わ」とだけコメントしてもらおう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-014",
+      "situationId": "no_comments",
+      "text": "視聴者の今の姿勢(寝ころび・座り・立ち)を当ててみよう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-015",
+      "situationId": "no_comments",
+      "text": "今の時間に見に来てくれた理由を想像して話してみよう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-016",
+      "situationId": "no_comments",
+      "text": "リスナーの好きな季節を、季節の絵文字ひとつで聞いてみよう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-017",
+      "situationId": "no_comments",
+      "text": "コメント欄で「せーの」で同じ言葉を打ってもらおう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-018",
+      "situationId": "no_comments",
+      "text": "自分で自分に質問して、自分で答えてみよう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-019",
+      "situationId": "no_comments",
+      "text": "「今日の配信で決めたいこと」を1つ投げかけてみよう",
+      "tags": []
+    },
+    {
+      "id": "no_comments-020",
+      "situationId": "no_comments",
+      "text": "コメントしなくても参加できる「心の中で数えて」ゲームをしよう",
+      "tags": []
+    }
+  ]
+}

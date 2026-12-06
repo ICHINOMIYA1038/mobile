@@ -44,8 +44,12 @@ dependencies:
     sdk: flutter
   firebase_core: ^4.13.0
   firebase_crashlytics: ^5.2.7
+  in_app_purchase: ^3.2.0
   app_insights:
     path: ../../packages/app_insights
+  app_polish:
+    path: ../../packages/app_polish
+  wakelock_plus: ^1.7.0
 
 dev_dependencies:
   flutter_test:

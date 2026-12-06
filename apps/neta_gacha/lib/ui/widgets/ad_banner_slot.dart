@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../../data/ad_service.dart';
+import '../../data/purchase_repository.dart';
+import '../screens/settings_screen.dart';
 
-/// RouletteScreenの常設フッターに置く控えめなバナー。
+/// ガチャ画面の下に置く控えめなバナー。広告除去を買った人には出さない。
 ///
 /// 読み込めなかった場合は高さ0で消える(枠だけ残して場所を取らない)。
 class AdBannerSlot extends StatefulWidget {
@@ -37,7 +39,22 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    PurchaseRepository.instance.addListener(_onPurchase);
+  }
+
+  void _onPurchase() {
+    if (!PurchaseRepository.instance.adsRemoved || !mounted) return;
+    setState(() {
+      _banner?.dispose();
+      _banner = null;
+    });
+  }
+
+  @override
   void dispose() {
+    PurchaseRepository.instance.removeListener(_onPurchase);
     _banner?.dispose();
     super.dispose();
   }
@@ -45,18 +62,45 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
   @override
   Widget build(BuildContext context) {
     final banner = _banner;
-    if (banner == null) return const SizedBox.shrink();
+    // 広告が無いときも、ホームバーの分の余白だけは残す（画面の下端に部品が付かないように）。
+    if (banner == null) {
+      return const SafeArea(
+        top: false,
+        child: SizedBox(width: double.infinity),
+      );
+    }
 
     return SafeArea(
       top: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            '広告',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: Theme.of(context).colorScheme.outline,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                '広告',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.outline,
+                ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    settings: const RouteSettings(name: 'settings'),
+                    builder: (_) => const SettingsScreen(),
+                  ),
+                ),
+                child: Text(
+                  '広告を消す',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 4),
           SizedBox(
