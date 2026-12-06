@@ -104,9 +104,11 @@ class AdService {
     await ensureInitialized();
     if (!(await canRequestAds())) return null;
 
-    final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSizeWithOrientation(
-      Orientation.portrait, width,
-    );
+    final size =
+        await AdSize.getLargeAnchoredAdaptiveBannerAdSizeWithOrientation(
+          Orientation.portrait,
+          width,
+        );
     if (size == null) return null;
 
     final completer = Completer<BannerAd?>();

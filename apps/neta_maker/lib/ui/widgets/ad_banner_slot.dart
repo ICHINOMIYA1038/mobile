@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../../data/ad_service.dart';
+import '../../data/purchase_repository.dart';
 import '../../theme/app_colors.dart';
 
 /// 結果画面の中に置く控えめなバナー。
 ///
-/// **このウィジェットを他の画面（ホーム・入力画面）に置かないこと。**
+/// **このウィジェットを結果の画面（カード・パーティ・前世・脳内）以外に置かないこと。**
 /// `test/no_ads_during_activity_test.dart` がこの約束を検証している。
 ///
 /// 読み込めなかった場合は高さ0で消える（枠だけ残して場所を取らない）。
@@ -40,6 +41,8 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
   Widget build(BuildContext context) {
     // 画面幅ではなく、このスロットに実際に与えられた幅でサイズを決める
     // (親に左右24ptの余白があり、画面幅で要求すると右端が48pt切れていた)。
+    // 広告なしを買った人には読み込みもしない。
+    if (PurchaseScope.adsRemoved(context)) return const SizedBox.shrink();
     return LayoutBuilder(
       builder: (context, constraints) {
         if (!_requested && constraints.maxWidth.isFinite) {

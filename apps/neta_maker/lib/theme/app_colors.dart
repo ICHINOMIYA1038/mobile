@@ -72,31 +72,28 @@ class AppColors extends ThemeExtension<AppColors> {
   /// 結果画面のきらめき等、遊び心のある差し色。
   final Color decorativeAccent;
 
-  // 「魔女の羊皮紙・アンティーク占い師の手帳」がコンセプト。
-  // 羊皮紙は本質的に明るい紙の色なので、システムのライト/ダーク設定に関わらず
-  // 同じ1つの見た目(このparchmentパレット)で統一している
-  // (light/darkが同一値なのは意図的。将来ダークテーマ対応が必要になった場合の
-  // ためにフィールド自体は残してある)。
+  // 2026-12 の作り直し: セピアの羊皮紙は写真に撮ると沈むので、地は明るい紙にし、
+  // 色はカード（葡萄色と金）に集める。ライト/ダークは同じ見た目で固定。
   static const light = AppColors(
-    background: Color(0xFFEDE0C0),
-    surface: Color(0xFFF5ECD6),
-    surfaceAlt: Color(0xFFE4D4AC),
-    accentSurface: Color(0xFFE3CBB8),
-    textPrimary: Color(0xFF3A2818),
-    textSecondary: Color(0xFF6B5638),
-    textMuted: Color(0xFF8C7A5E),
-    onInk: Color(0xFFF5ECD6),
-    ink: Color(0xFF3A2818),
-    accent: Color(0xFF7A2434),
-    accentSoft: Color(0xFFA85060),
-    accentDeep: Color(0xFF5C1A26),
-    onAccent: Color(0xFFF5ECD6),
-    border: Color(0xFFB99B62),
-    borderSoft: Color(0xFFD4BE8E),
-    borderStrong: Color(0xFF8A6D3F),
-    shadow: Color(0xFF2A1D10),
-    dotPattern: Color(0xFFB99B62),
-    decorativeAccent: Color(0xFF9C7A3C),
+    background: Color(0xFFF1EEF5),
+    surface: Color(0xFFFFFFFF),
+    surfaceAlt: Color(0xFFE8E2EC),
+    accentSurface: Color(0xFFFBF6EA),
+    textPrimary: Color(0xFF2B1A22),
+    textSecondary: Color(0xFF5E4C56),
+    textMuted: Color(0xFF7E6E77),
+    onInk: Color(0xFFFFFFFF),
+    ink: Color(0xFF2B1A22),
+    accent: Color(0xFF5B1A2E),
+    accentSoft: Color(0xFF8A4A5E),
+    accentDeep: Color(0xFF4A1325),
+    onAccent: Color(0xFFFFFFFF),
+    border: Color(0xFF2B1A22),
+    borderSoft: Color(0xFFBFB2BB),
+    borderStrong: Color(0xFF2B1A22),
+    shadow: Color(0xFF2B1A22),
+    dotPattern: Color(0xFFBFB2BB),
+    decorativeAccent: Color(0xFFB8913A),
   );
 
   static const dark = light;
