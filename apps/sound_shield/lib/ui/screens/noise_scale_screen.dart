@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../logic/noise_level.dart';
 import '../widgets/noise_scale_chart.dart';
+import '../readable_width.dart';
 
 /// 「静か/普通/うるさい」の3区分がどんな音量を指すのかを、実例つきの
 /// スケール図で説明する画面。結果画面の状態バッジから遷移する。
@@ -18,7 +19,7 @@ class NoiseScaleScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('騒音レベルの目安')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: readablePadding(context, EdgeInsets.all(24)),
           children: [
             Text(
               'この基準について',

@@ -12,6 +12,7 @@ import 'inspection_flow_screen.dart';
 import 'inspection_list_screen.dart';
 import 'inspection_result_screen.dart';
 import 'meter_screen.dart';
+import '../readable_width.dart';
 
 /// ホーム。やることは 1 つ(内見の診断)。順番を間取り図で見せ、測った部屋を札で並べる。
 /// 騒音計などの道具は下に小さく置く(騒音計に見せない。4.3(a) の経緯)。
@@ -41,7 +42,7 @@ class HomeScreen extends StatelessWidget {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          padding: readablePadding(context, EdgeInsets.fromLTRB(20, 4, 20, 24)),
           children: [
             Text(
               '内見をはじめる',

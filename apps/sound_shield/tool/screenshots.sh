@@ -8,6 +8,11 @@
 # App Store は 6.9インチ（1320x2868）の提出が必須。iPhone 16 Pro Max がちょうどこの解像度。
 # 6.5インチ（1242x2688）も求められる場合があるので、iPhone 11 Pro Max 等でも撮ること。
 #
+# iPad 13 インチ（2064x2752）は 第1引数に iPad Pro 13-inch の端末名、第2引数に screenshots_ipad を渡す。
+# 見出しと端末の枠を付けた提出用の画像は、リポジトリのルートで
+#   node scripts/store_compose/compose.mjs apps/sound_shield --out apps/sound_shield/tool/store_compose/out
+# （文言は tool/store_compose/slots.mjs）。
+#
 # 撮る内容は integration_test/screenshots_test.dart にある。
 # 撮影方式は etude_generator の tool/screenshots.sh と同じ（詳細はそちらのコメント参照）。
 set -euo pipefail
@@ -32,6 +37,9 @@ BUNDLE_ID="jp.pairof.sound.shield"
 xcrun simctl boot "$UDID" 2>/dev/null || true
 # 起動しきる前に流し込むと落ちるので待つ
 xcrun simctl bootstatus "$UDID" -b
+# 状態バーをそろえる(時刻 9:41・電池満タン)
+xcrun simctl status_bar "$UDID" override --time '9:41' --batteryState charged --batteryLevel 100 \
+  --cellularBars 4 --wifiBars 3 >/dev/null 2>&1 || true
 
 mkdir -p "$OUT_DIR"
 
@@ -66,6 +74,7 @@ POLLER_PID=$!
 # 成否にかかわらず通常アプリのRelease設定へ戻す。
 cleanup() {
   kill "$POLLER_PID" 2>/dev/null || true
+  xcrun simctl status_bar "$UDID" clear >/dev/null 2>&1 || true
   flutter build ios --config-only --release >/dev/null 2>&1 || true
 }
 trap cleanup EXIT

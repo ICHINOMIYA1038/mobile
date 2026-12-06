@@ -6,6 +6,7 @@ import '../../models/countermeasure_record.dart';
 import '../../models/measurement_result.dart';
 import 'measuring_screen.dart';
 import 'meter_screen.dart';
+import '../readable_width.dart';
 
 /// 対策の Before/After 記録。対策前の計測に対して、実施後に再計測して
 /// 実際に何dB下がったかを確かめる。
@@ -53,7 +54,7 @@ class BeforeAfterScreen extends StatelessWidget {
               );
             }
             return ListView(
-              padding: const EdgeInsets.all(20),
+              padding: readablePadding(context, EdgeInsets.all(20)),
               children: [
                 for (final r in records)
                   _RecordCard(

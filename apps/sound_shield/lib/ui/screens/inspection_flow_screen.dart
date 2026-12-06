@@ -14,6 +14,7 @@ import '../../models/measurement_result.dart';
 import '../widgets/floor_plan_view.dart';
 import 'inspection_result_screen.dart';
 import 'measuring_screen.dart';
+import '../readable_width.dart';
 
 /// 内見診断のウィザード。名前を付けて、5つのステップを順に計測する。
 /// 各ステップはスキップ可能(採点では未計測として扱う)。
@@ -245,7 +246,10 @@ class _InspectionFlowScreenState extends State<InspectionFlowScreen> {
             children: [
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                  padding: readablePadding(
+                    context,
+                    const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                  ),
                   children: [
                     Text(
                       '窓とドアを閉めて、約 3 分',
