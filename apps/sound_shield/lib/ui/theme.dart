@@ -24,7 +24,8 @@ const _sageDark = Color(0xFF7FB89A);
 const _coralLight = Color(0xFFB44F34);
 const _coralDark = Color(0xFFE2795A);
 
-ThemeData buildTheme(Brightness brightness) {
+/// [fontFamily] は画面のプレビュー用(テストで日本語の書体を当てる)。アプリでは渡さない。
+ThemeData buildTheme(Brightness brightness, {String? fontFamily}) {
   final isDark = brightness == Brightness.dark;
 
   final scheme = isDark
@@ -59,6 +60,7 @@ ThemeData buildTheme(Brightness brightness) {
 
   return ThemeData(
     useMaterial3: true,
+    fontFamily: fontFamily,
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
     appBarTheme: AppBarTheme(
@@ -67,6 +69,7 @@ ThemeData buildTheme(Brightness brightness) {
       elevation: 0,
       centerTitle: true,
       titleTextStyle: TextStyle(
+        fontFamily: fontFamily,
         color: scheme.onSurface,
         fontSize: 16,
         fontWeight: FontWeight.w700,
@@ -83,7 +86,11 @@ ThemeData buildTheme(Brightness brightness) {
         backgroundColor: scheme.primary,
         foregroundColor: scheme.onPrimary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        textStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -92,7 +99,11 @@ ThemeData buildTheme(Brightness brightness) {
         foregroundColor: scheme.primary,
         side: BorderSide(color: scheme.primary, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+        textStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
   );

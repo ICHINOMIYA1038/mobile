@@ -11,6 +11,7 @@ import 'package:sound_shield/data/impulse_probe_service.dart';
 import 'package:sound_shield/data/calibration_repository.dart';
 import 'package:sound_shield/data/inspection_repository.dart';
 import 'package:sound_shield/data/sound_meter_service.dart';
+import 'package:sound_shield/data/viewing_pack.dart';
 import 'package:sound_shield/models/band_level.dart';
 import 'package:sound_shield/models/countermeasure_record.dart';
 import 'package:sound_shield/models/detected_sound.dart';
@@ -241,7 +242,10 @@ void main() {
       arNoiseMap: ArNoiseMapService(),
       inspections: repo,
       calibration: CalibrationRepository(soundMeter: SoundMeterService()),
+      viewingPack: ViewingPack.offline(),
     );
+    // 比較の画面を全件で撮るため、内見パックありにする。
+    await services.viewingPack.debugSetOwned(true);
 
     await tester.pumpWidget(
       AppScope(
@@ -255,18 +259,23 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 1枚目: 内見診断の結果(スコア・弱点・壁の推定)。
+    // 1枚目: 内見診断の結果(点と、間取り図の上の弱点の印)。
+    await tester.scrollUntilVisible(
+      find.text('サンライズ荻窪 302'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('サンライズ荻窪 302'));
     await tester.pumpAndSettle();
     await shoot(tester, '01_inspection_result');
 
     // 2枚目: 対策シミュレーター(予測ΔdB・費用・効かない理由)。
     await tester.scrollUntilVisible(
-      find.text('効く対策を予測する'),
+      find.text('効く対策を見る'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('効く対策を予測する'));
+    await tester.tap(find.text('効く対策を見る'));
     await tester.pumpAndSettle();
     await shoot(tester, '02_simulator');
 
@@ -275,11 +284,11 @@ void main() {
 
     // 3枚目: 物件の比較。
     await tester.scrollUntilVisible(
-      find.text('他の物件と比較'),
+      find.text('ほかの部屋と比べる'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('他の物件と比較'));
+    await tester.tap(find.text('ほかの部屋と比べる'));
     await tester.pumpAndSettle();
     await shoot(tester, '03_compare');
 
@@ -292,7 +301,12 @@ void main() {
     await shoot(tester, '04_home');
 
     // 5枚目: 対策の効果検証(Before/After)。
-    await tester.tap(find.text('対策の効果を検証'));
+    await tester.scrollUntilVisible(
+      find.text('対策の効果を確かめる'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('対策の効果を確かめる'));
     await tester.pumpAndSettle();
     await shoot(tester, '05_before_after');
 
@@ -300,7 +314,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // 6枚目: 騒音計の結果(周波数帯・時間推移)。
-    await tester.tap(find.text('騒音計'));
+    await tester.scrollUntilVisible(
+      find.text('今の音を測る'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('今の音を測る'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('計測を開始'));
     await tester.pumpAndSettle(const Duration(milliseconds: 200));

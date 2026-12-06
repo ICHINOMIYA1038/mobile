@@ -39,6 +39,9 @@ dependencies:
   firebase_crashlytics: ^5.2.7
   app_insights:
     path: ../../packages/app_insights
+  app_polish:
+    path: ../../packages/app_polish
+  in_app_purchase: ^3.2.0
   shared_preferences: ^2.5.5
   pdf: ^3.13.0
   printing: ^5.15.0

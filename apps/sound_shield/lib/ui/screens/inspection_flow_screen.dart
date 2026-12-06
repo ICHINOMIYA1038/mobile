@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app_insights/app_insights.dart';
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -10,6 +11,7 @@ import '../../data/inspection_repository.dart';
 import '../../models/impulse_result.dart';
 import '../../models/inspection.dart';
 import '../../models/measurement_result.dart';
+import '../widgets/floor_plan_view.dart';
 import 'inspection_result_screen.dart';
 import 'measuring_screen.dart';
 
@@ -224,7 +226,8 @@ class _InspectionFlowScreenState extends State<InspectionFlowScreen> {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'inspection_result'),
-        builder: (_) => InspectionResultScreen(inspection: _inspection),
+        builder: (_) =>
+            InspectionResultScreen(inspection: _inspection, justFinished: true),
       ),
     );
   }
@@ -233,62 +236,100 @@ class _InspectionFlowScreenState extends State<InspectionFlowScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     if (_stepIndex < 0) {
+      final text = Theme.of(context).textTheme;
       return Scaffold(
-        appBar: AppBar(title: const Text('内見診断')),
+        appBar: AppBar(title: const Text('内見をはじめる')),
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  '診断の名前(任意)',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelMedium?.copyWith(color: scheme.outline),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _name,
-                  decoration: const InputDecoration(
-                    hintText: '空欄なら「物件 1」のように自動で付きます',
-                    helperText:
-                        '比較のときに見分けるためのメモです。物件名でなくても構いません(例: A, 駅近, 3階南)。端末内にのみ保存され、送信されません。',
-                    helperMaxLines: 3,
-                    border: OutlineInputBorder(),
-                  ),
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _begin(),
-                ),
-                const SizedBox(height: 24),
-                Text('流れ(約3分)', style: Theme.of(context).textTheme.titleSmall),
-                const SizedBox(height: 8),
-                for (final (i, step) in InspectionStep.values.indexed)
-                  ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: CircleAvatar(
-                      radius: 14,
-                      backgroundColor: scheme.surfaceContainerHighest,
-                      child: Text(
-                        '${i + 1}',
-                        style: TextStyle(fontSize: 12, color: scheme.onSurface),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                  children: [
+                    Text(
+                      '窓とドアを閉めて、約 3 分',
+                      style: text.bodyMedium?.copyWith(color: scheme.outline),
+                    ),
+                    const SizedBox(height: 12),
+                    SegmentedButton<RoomLayout>(
+                      showSelectedIcon: false,
+                      style: const ButtonStyle(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      segments: [
+                        for (final l in RoomLayout.values)
+                          ButtonSegment(value: l, label: Text(l.label)),
+                      ],
+                      selected: {_inspection.layout},
+                      onSelectionChanged: (v) => setState(
+                        () =>
+                            _inspection = _inspection.copyWith(layout: v.first),
                       ),
                     ),
-                    title: Text(step.title),
-                    subtitle: Text(step.instruction),
-                  ),
-                const Spacer(),
-                Text(
-                  '計測値は同じ端末での相対的な目安です。窓・ドアを閉め、テレビや会話を止めてから始めてください。',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelSmall?.copyWith(color: scheme.outline),
+                    const SizedBox(height: 8),
+                    FloorPlanView(layout: _inspection.layout, showSteps: true),
+                    const SizedBox(height: 8),
+                    for (final (i, step) in InspectionStep.values.indexed)
+                      FadeSlideIn(
+                        index: i,
+                        child: Container(
+                          height: 40,
+                          decoration: BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(
+                                color: scheme.outline.withValues(alpha: 0.25),
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 12,
+                                backgroundColor: scheme.onSurface,
+                                child: Text(
+                                  '${i + 1}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: scheme.surface,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(child: Text(step.title)),
+                              Text(
+                                step.isImpulse ? '1 回' : '6 秒',
+                                style: text.bodySmall?.copyWith(
+                                  color: scheme.outline,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _name,
+                      decoration: const InputDecoration(
+                        labelText: '名前(任意)',
+                        hintText: '例: 駅近 2階',
+                        helperText: '比べるときの目印。端末の中だけに保存します。',
+                        border: OutlineInputBorder(),
+                      ),
+                      textInputAction: TextInputAction.done,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                FilledButton(onPressed: _begin, child: const Text('診断を始める')),
-              ],
-            ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: FilledButton(
+                  onPressed: _begin,
+                  child: const Text('診断をはじめる'),
+                ),
+              ),
+            ],
           ),
         ),
       );

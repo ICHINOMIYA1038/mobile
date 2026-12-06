@@ -100,6 +100,7 @@ class InspectionRepository extends ChangeNotifier {
       name: i.name,
       createdAt: i.createdAt,
       memo: i.memo,
+      layout: i.layout,
       ambient: i.ambient?.shiftLevels(shiftDb),
       window: i.window?.shiftLevels(shiftDb),
       knock: i.knock,

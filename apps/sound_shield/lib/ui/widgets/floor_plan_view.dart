@@ -1,0 +1,433 @@
+import 'dart:math' as math;
+
+import 'package:app_polish/app_polish.dart';
+import 'package:flutter/material.dart';
+
+import '../../logic/floor_plan.dart';
+import '../../models/inspection.dart';
+
+/// 間取り図。[marks] があれば弱点の印を、[showSteps] なら計測の場所(1〜5)を図の上に出す。
+///
+/// 印は [delay] のあと 1 つずつ灯る(弱いものほど後)。動きを減らす設定では最初から全部出す。
+class FloorPlanView extends StatefulWidget {
+  const FloorPlanView({
+    super.key,
+    required this.layout,
+    this.marks = const [],
+    this.showSteps = false,
+    this.delay = Duration.zero,
+    this.compact = false,
+  });
+
+  final RoomLayout layout;
+  final List<PlanMark> marks;
+  final bool showSteps;
+  final Duration delay;
+
+  /// 小さく出すとき(部屋の名前を省く)。
+  final bool compact;
+
+  static const step = Duration(milliseconds: 380);
+  static const fade = Duration(milliseconds: 300);
+
+  /// 最後の印が灯り終わるまでの時間。
+  static Duration revealDuration(int count, {Duration delay = Duration.zero}) =>
+      delay + step * math.max(0, count - 1) + fade;
+
+  @override
+  State<FloorPlanView> createState() => _FloorPlanViewState();
+}
+
+class _FloorPlanViewState extends State<FloorPlanView>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: FloorPlanView.revealDuration(
+      widget.marks.length,
+      delay: widget.delay,
+    ),
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.disableAnimationsOf(context) || widget.marks.isEmpty) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  double _opacityOf(int i) {
+    final total = _controller.duration!.inMilliseconds;
+    final now = _controller.value * total;
+    final start = (widget.delay + FloorPlanView.step * i).inMilliseconds;
+    return ((now - start) / FloorPlanView.fade.inMilliseconds).clamp(0.0, 1.0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final plan = FloorPlan.of(widget.layout);
+    final colors = PlanColors.of(scheme);
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      label: '${widget.layout.label}の間取り図',
+      child: AspectRatio(
+        aspectRatio: FloorPlan.width / FloorPlan.height,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final s = constraints.maxWidth / FloorPlan.width;
+            Widget at(Offset p, Widget child) => Positioned(
+              left: p.dx * s,
+              top: p.dy * s,
+              child: FractionalTranslation(
+                translation: const Offset(-0.5, -0.5),
+                child: child,
+              ),
+            );
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: AnimatedBuilder(
+                    animation: _controller,
+                    builder: (context, _) => CustomPaint(
+                      painter: _PlanPainter(
+                        plan: plan,
+                        colors: colors,
+                        compact: widget.compact,
+                        baseStyle: DefaultTextStyle.of(context).style,
+                        highlights: [
+                          for (final (i, m) in widget.marks.indexed)
+                            (m, _opacityOf(i)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (widget.showSteps)
+                  for (final (i, step) in InspectionStep.values.indexed)
+                    at(
+                      FloorPlan.stepPoints[step]!,
+                      _StepDot(number: i + 1, scale: s, color: colors.ink),
+                    ),
+                for (final (i, m) in widget.marks.indexed)
+                  at(
+                    m.anchor,
+                    reduce
+                        ? _MarkChip(mark: m, colors: colors, scale: s)
+                        : PopIn(
+                            delay: widget.delay + FloorPlanView.step * i,
+                            rotation: m.level == MarkLevel.weak ? -0.25 : 0,
+                            child: _MarkChip(mark: m, colors: colors, scale: s),
+                          ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// 図に使う色(テーマから)。
+class PlanColors {
+  const PlanColors({
+    required this.paper,
+    required this.ink,
+    required this.muted,
+    required this.good,
+    required this.fair,
+    required this.weak,
+  });
+
+  factory PlanColors.of(ColorScheme scheme) => PlanColors(
+    paper: scheme.surfaceContainerLow,
+    ink: scheme.onSurface,
+    muted: scheme.outline,
+    good: scheme.secondary,
+    fair: scheme.primary,
+    weak: scheme.tertiary,
+  );
+
+  final Color paper;
+  final Color ink;
+  final Color muted;
+  final Color good;
+  final Color fair;
+  final Color weak;
+
+  Color of(MarkLevel level) => switch (level) {
+    MarkLevel.good => good,
+    MarkLevel.fair => fair,
+    MarkLevel.weak => weak,
+  };
+}
+
+class _StepDot extends StatelessWidget {
+  const _StepDot({
+    required this.number,
+    required this.scale,
+    required this.color,
+  });
+
+  final int number;
+  final double scale;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = 24 * scale.clamp(0.8, 1.4);
+    return Container(
+      width: d,
+      height: d,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      child: Text(
+        '$number',
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.surface,
+          fontWeight: FontWeight.w800,
+          fontSize: d * 0.55,
+          height: 1,
+        ),
+      ),
+    );
+  }
+}
+
+class _MarkChip extends StatelessWidget {
+  const _MarkChip({
+    required this.mark,
+    required this.colors,
+    required this.scale,
+  });
+
+  final PlanMark mark;
+  final PlanColors colors;
+  final double scale;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = colors.of(mark.level);
+    final weak = mark.level == MarkLevel.weak;
+    final size = 14 * scale.clamp(0.75, 1.4);
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: size * 0.5,
+        vertical: size * 0.2,
+      ),
+      decoration: BoxDecoration(
+        color: weak ? color : colors.paper,
+        border: Border.all(color: color, width: 2),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        mark.text,
+        style: TextStyle(
+          color: weak ? colors.paper : color,
+          fontWeight: FontWeight.w900,
+          fontSize: size,
+          height: 1.2,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+  }
+}
+
+class _PlanPainter extends CustomPainter {
+  _PlanPainter({
+    required this.plan,
+    required this.colors,
+    required this.highlights,
+    required this.compact,
+    required this.baseStyle,
+  });
+
+  /// 部屋の名前の書体(画面の文字と合わせる)。
+  final TextStyle baseStyle;
+  final FloorPlan plan;
+  final PlanColors colors;
+  final List<(PlanMark, double)> highlights;
+  final bool compact;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / FloorPlan.width;
+    canvas.save();
+    canvas.scale(s);
+    canvas.drawRect(
+      const Rect.fromLTWH(0, 0, FloorPlan.width, FloorPlan.height),
+      Paint()..color = colors.paper,
+    );
+
+    // 弱点の色は線の下に敷く。
+    for (final (mark, opacity) in highlights) {
+      if (opacity <= 0) continue;
+      _highlight(canvas, mark, colors.of(mark.level), opacity);
+    }
+
+    final ink = Paint()
+      ..color = colors.ink
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.square;
+    canvas.drawRect(FloorPlan.outer, ink..strokeWidth = 6);
+
+    ink.strokeWidth = 3;
+    for (final (a, b) in plan.partitions) {
+      canvas.drawLine(a, b, ink);
+    }
+    if (plan.counter case final counter?) {
+      canvas.drawRect(counter, ink..strokeWidth = 1.5);
+    }
+
+    // 窓: 外壁を抜いて 2 本線。
+    final paper = Paint()
+      ..color = colors.paper
+      ..strokeWidth = 8;
+    canvas.drawLine(FloorPlan.windowFrom, FloorPlan.windowTo, paper);
+    final thin = Paint()
+      ..color = colors.ink
+      ..strokeWidth = 1.6;
+    for (final dy in [-3.0, 3.0]) {
+      canvas.drawLine(
+        FloorPlan.windowFrom.translate(0, dy),
+        FloorPlan.windowTo.translate(0, dy),
+        thin,
+      );
+    }
+
+    // 玄関ドア: 外壁を抜いて開き戸の弧。
+    canvas.drawLine(FloorPlan.doorFrom, FloorPlan.doorTo, paper);
+    final r = FloorPlan.doorTo.dy - FloorPlan.doorFrom.dy;
+    canvas.drawArc(
+      Rect.fromCircle(center: FloorPlan.doorTo, radius: r),
+      -math.pi / 2,
+      math.pi / 2,
+      false,
+      thin..style = PaintingStyle.stroke,
+    );
+    canvas.drawLine(FloorPlan.doorTo, FloorPlan.doorTo.translate(r, 0), thin);
+
+    // 部屋の名前と、外の目印。
+    if (!compact) {
+      for (final (i, (name, at)) in plan.rooms.indexed) {
+        _text(
+          canvas,
+          name,
+          at,
+          size: i == 0 ? 13 : 11,
+          color: i == 0 ? colors.ink.withValues(alpha: 0.6) : colors.muted,
+          bold: i == 0,
+        );
+      }
+      _text(
+        canvas,
+        '窓・道路側',
+        const Offset(156, 9),
+        size: 10,
+        color: colors.muted,
+      );
+      canvas.save();
+      canvas.translate(316, 136);
+      canvas.rotate(math.pi / 2);
+      _text(canvas, '隣の部屋', Offset.zero, size: 10, color: colors.muted);
+      canvas.restore();
+    }
+    canvas.restore();
+  }
+
+  void _highlight(Canvas canvas, PlanMark mark, Color color, double opacity) {
+    final fill = Paint()..color = color.withValues(alpha: 0.28 * opacity);
+    final line = Paint()
+      ..color = color.withValues(alpha: 0.8 * opacity)
+      ..strokeWidth = 10;
+    switch (mark.key) {
+      case 'window':
+        canvas.drawRect(
+          Rect.fromPoints(
+            FloorPlan.windowFrom.translate(-4, -8),
+            FloorPlan.windowTo.translate(4, 8),
+          ),
+          fill,
+        );
+      case 'neighbor':
+        canvas.drawLine(FloorPlan.neighborFrom, FloorPlan.neighborTo, line);
+      case 'wall':
+        // 破線(ノックで推定した壁)。
+        const dash = 10.0, gap = 6.0;
+        var y = FloorPlan.wallFrom.dy;
+        while (y < FloorPlan.wallTo.dy) {
+          final end = math.min(y + dash, FloorPlan.wallTo.dy);
+          canvas.drawLine(
+            Offset(FloorPlan.wallFrom.dx, y),
+            Offset(FloorPlan.wallFrom.dx, end),
+            line,
+          );
+          y = end + gap;
+        }
+      case 'ambient':
+        canvas.drawCircle(mark.anchor, 34, fill);
+      case 'reverb':
+        final ring = Paint()
+          ..color = color.withValues(alpha: 0.5 * opacity)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2;
+        for (final r in [22.0, 32.0]) {
+          canvas.drawArc(
+            Rect.fromCircle(center: mark.anchor, radius: r),
+            math.pi * 1.1,
+            math.pi * 0.8,
+            false,
+            ring,
+          );
+        }
+    }
+  }
+
+  void _text(
+    Canvas canvas,
+    String text,
+    Offset center, {
+    required double size,
+    required Color color,
+    bool bold = false,
+  }) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: baseStyle.copyWith(
+          fontSize: size,
+          color: color,
+          height: 1.2,
+          fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(_PlanPainter old) =>
+      old.plan != plan ||
+      old.colors != colors ||
+      old.compact != compact ||
+      old.highlights.length != highlights.length ||
+      [
+        for (var i = 0; i < highlights.length; i++)
+          old.highlights[i].$2 != highlights[i].$2,
+      ].any((changed) => changed);
+}

@@ -1,8 +1,10 @@
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/app_scope.dart';
 import '../../logic/inspection_scorer.dart';
 import '../../models/inspection.dart';
+import '../widgets/floor_plan_view.dart';
 import 'ar_map_screen.dart';
 import 'before_after_screen.dart';
 import 'calibration_screen.dart';
@@ -11,8 +13,8 @@ import 'inspection_list_screen.dart';
 import 'inspection_result_screen.dart';
 import 'meter_screen.dart';
 
-/// ホーム。「部屋の防音診断」を主役に、内見診断・ARマップ・対策の記録・
-/// 騒音計への入口を並べる。
+/// ホーム。やることは 1 つ(内見の診断)。順番を間取り図で見せ、測った部屋を札で並べる。
+/// 騒音計などの道具は下に小さく置く(騒音計に見せない。4.3(a) の経緯)。
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -20,6 +22,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Sound Shield'),
@@ -41,61 +44,25 @@ class HomeScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           children: [
             Text(
-              '部屋の防音診断',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
+              '内見をはじめる',
+              style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w900),
             ),
-            const SizedBox(height: 4),
             Text(
-              'どこから・何の音が・どれだけ入ってくるかを測って、効く対策だけを選ぶ。',
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: scheme.outline),
+              '窓とドアを閉めて、約 3 分',
+              style: text.bodyMedium?.copyWith(color: scheme.outline),
             ),
-            const SizedBox(height: 20),
-            _FeatureCard(
-              icon: Icons.home_work_outlined,
-              title: '内見診断',
-              subtitle: '3分で防音スコア。窓・壁・ドアの弱点と壁の重さを判定。物件同士で比較。',
-              accent: scheme.primary,
+            const SizedBox(height: 12),
+            Pressable(
               onTap: () => _startInspection(context),
-            ),
-            _FeatureCard(
-              icon: Icons.view_in_ar_outlined,
-              title: '音の侵入マップ',
-              subtitle: '壁や窓に沿ってかざすと、音が大きい場所が空間に色で浮かび上がる。',
-              accent: scheme.secondary,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  settings: const RouteSettings(name: 'ar_map'),
-                  builder: (_) => const ArMapScreen(),
-                ),
+              child: const FloorPlanView(
+                layout: RoomLayout.oneK,
+                showSteps: true,
               ),
             ),
-            _FeatureCard(
-              icon: Icons.build_outlined,
-              title: '対策の効果を検証',
-              subtitle: '対策の前後で計測し、何dB下がったかを記録。予測との差も確認。',
-              accent: scheme.tertiary,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  settings: const RouteSettings(name: 'before_after'),
-                  builder: (_) => const BeforeAfterScreen(),
-                ),
-              ),
-            ),
-            _FeatureCard(
-              icon: Icons.speed_outlined,
-              title: '騒音計',
-              subtitle: '今の騒音レベルを計測。音源推定と対策シミュレーターつき。',
-              accent: scheme.outline,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  settings: const RouteSettings(name: 'meter'),
-                  builder: (_) => const MeterScreen(),
-                ),
-              ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => _startInspection(context),
+              child: const Text('診断をはじめる'),
             ),
             const SizedBox(height: 20),
             ListenableBuilder(
@@ -103,8 +70,35 @@ class HomeScreen extends StatelessWidget {
               builder: (context, _) {
                 final list = services.inspections.inspections;
                 if (list.isEmpty) return const SizedBox.shrink();
-                return _RecentInspections(inspections: list.take(3).toList());
+                return _SavedStrip(
+                  inspections: list.take(3).toList(),
+                  total: list.length,
+                );
               },
+            ),
+            const SizedBox(height: 28),
+            Text(
+              'そのほかの道具',
+              style: text.titleSmall?.copyWith(color: scheme.outline),
+            ),
+            const SizedBox(height: 4),
+            _ToolTile(
+              icon: Icons.view_in_ar_outlined,
+              title: '音の侵入マップ',
+              route: 'ar_map',
+              builder: (_) => const ArMapScreen(),
+            ),
+            _ToolTile(
+              icon: Icons.build_outlined,
+              title: '対策の効果を確かめる',
+              route: 'before_after',
+              builder: (_) => const BeforeAfterScreen(),
+            ),
+            _ToolTile(
+              icon: Icons.graphic_eq,
+              title: '今の音を測る',
+              route: 'meter',
+              builder: (_) => const MeterScreen(),
             ),
           ],
         ),
@@ -133,132 +127,127 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _FeatureCard extends StatelessWidget {
-  const _FeatureCard({
+class _ToolTile extends StatelessWidget {
+  const _ToolTile({
     required this.icon,
     required this.title,
-    required this.subtitle,
-    required this.accent,
-    required this.onTap,
+    required this.route,
+    required this.builder,
   });
 
   final IconData icon;
   final String title;
-  final String subtitle;
-  final Color accent;
-  final VoidCallback onTap;
+  final String route;
+  final WidgetBuilder builder;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: accent),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.outline,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, color: scheme.outline),
-            ],
-          ),
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      leading: Icon(icon, color: scheme.outline),
+      title: Text(title),
+      trailing: Icon(Icons.chevron_right, color: scheme.outline),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          settings: RouteSettings(name: route),
+          builder: builder,
         ),
       ),
     );
   }
 }
 
-class _RecentInspections extends StatelessWidget {
-  const _RecentInspections({required this.inspections});
+/// 測った部屋の札(新しい 3 件)。押すと結果、「比べる」で比較へ。
+class _SavedStrip extends StatelessWidget {
+  const _SavedStrip({required this.inspections, required this.total});
 
   final List<Inspection> inspections;
+  final int total;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Text('最近の診断', style: Theme.of(context).textTheme.titleSmall),
+            Text('測った部屋', style: Theme.of(context).textTheme.titleSmall),
             const Spacer(),
-            TextButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  settings: const RouteSettings(name: 'inspection_list'),
-                  builder: (_) => const InspectionListScreen(),
+            if (total >= 2)
+              TextButton.icon(
+                icon: const Icon(Icons.compare_arrows),
+                label: const Text('比べる'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    settings: const RouteSettings(name: 'inspection_list'),
+                    builder: (_) => const InspectionListScreen(),
+                  ),
                 ),
               ),
-              child: const Text('すべて見る・比較'),
-            ),
           ],
         ),
-        for (final inspection in inspections)
-          _InspectionTile(inspection: inspection, scheme: scheme),
-      ],
-    );
-  }
-}
-
-class _InspectionTile extends StatelessWidget {
-  const _InspectionTile({required this.inspection, required this.scheme});
-
-  final Inspection inspection;
-  final ColorScheme scheme;
-
-  @override
-  Widget build(BuildContext context) {
-    final score = const InspectionScorer().score(inspection);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: ScoreChip(score: score),
-      title: Text(inspection.name),
-      subtitle: Text(
-        !score.isEvaluated
-            ? '評価なし'
-            : score.weakest == null
-            ? '弱点なし'
-            : '弱点: ${score.weakest!.label}',
-        style: TextStyle(color: scheme.outline),
-      ),
-      trailing: Icon(Icons.chevron_right, color: scheme.outline),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          settings: const RouteSettings(name: 'inspection_result'),
-          builder: (_) => InspectionResultScreen(inspection: inspection),
+        Row(
+          children: [
+            for (final (i, inspection) in inspections.indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(
+                child: FadeSlideIn(
+                  index: i,
+                  child: Pressable(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        settings: const RouteSettings(
+                          name: 'inspection_result',
+                        ),
+                        builder: (_) =>
+                            InspectionResultScreen(inspection: inspection),
+                      ),
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerLow,
+                        border: Border.all(
+                          color: scheme.outline.withValues(alpha: 0.6),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            inspection.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          Text(
+                            const InspectionScorer()
+                                .score(inspection)
+                                .scoreText,
+                            style: const TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w900,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            for (var i = inspections.length; i < 3; i++) ...[
+              const SizedBox(width: 8),
+              const Expanded(child: SizedBox()),
+            ],
+          ],
         ),
-      ),
+      ],
     );
   }
 }
@@ -282,7 +271,11 @@ class ScoreChip extends StatelessWidget {
       ),
       child: Text(
         score.grade,
-        style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: 18),
+        style: TextStyle(
+          fontWeight: FontWeight.w800,
+          color: color,
+          fontSize: 18,
+        ),
       ),
     );
   }

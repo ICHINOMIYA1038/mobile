@@ -1,132 +1,208 @@
+import 'package:app_insights/app_insights.dart';
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
+import '../../data/app_scope.dart';
+import '../../logic/floor_plan.dart';
 import '../../logic/inspection_pdf.dart';
 import '../../logic/inspection_scorer.dart';
 import '../../models/inspection.dart';
+import '../widgets/floor_plan_view.dart';
+import '../widgets/viewing_pack_sheet.dart';
 import 'home_screen.dart';
 import 'inspection_flow_screen.dart';
 import 'inspection_list_screen.dart';
 import 'simulator_screen.dart';
 
-/// 内見診断の結果。スコア・等級・弱点・壁の推定・各項目の内訳。
-class InspectionResultScreen extends StatelessWidget {
-  const InspectionResultScreen({super.key, required this.inspection});
+/// 内見診断の結果。点数が数え上がり、間取り図の上に窓・壁・隣室側の印が灯る。
+class InspectionResultScreen extends StatefulWidget {
+  const InspectionResultScreen({
+    super.key,
+    required this.inspection,
+    this.justFinished = false,
+  });
 
   final Inspection inspection;
 
+  /// 診断を終えた直後に開いたとき(レビュー依頼の候補にする)。
+  final bool justFinished;
+
+  @override
+  State<InspectionResultScreen> createState() => _InspectionResultScreenState();
+}
+
+class _InspectionResultScreenState extends State<InspectionResultScreen> {
+  static const _countUp = Duration(milliseconds: 900);
+
+  late Inspection _inspection = widget.inspection;
+
+  @override
+  void initState() {
+    super.initState();
+    final score = const InspectionScorer().score(_inspection);
+    if (widget.justFinished && score.isEvaluated) {
+      // 点と印が出そろってから。結果を読む流れを切らないよう、少し待つ。
+      final marks = PlanMark.fromScore(score).length;
+      Future.delayed(
+        FloorPlanView.revealDuration(marks, delay: _countUp) +
+            const Duration(milliseconds: 1200),
+        () {
+          if (mounted) ReviewPrompter.instance.recordWin();
+        },
+      );
+    }
+  }
+
+  Future<void> _setLayout(RoomLayout layout) async {
+    if (layout == _inspection.layout) return;
+    setState(() => _inspection = _inspection.copyWith(layout: layout));
+    await AppScope.of(context).inspections.saveInspection(_inspection);
+    await AppInsights.logEvent(
+      'room_layout_changed',
+      parameters: {'layout': layout.name},
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final inspection = _inspection;
     final score = const InspectionScorer().score(inspection);
     final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     final color = inspectionScoreColor(context, score);
-    final measurement = inspection.window ?? inspection.ambient ?? inspection.neighbor;
+    final measurement =
+        inspection.window ?? inspection.ambient ?? inspection.neighbor;
+    final weak = [...score.components.where((c) => c.penalty > 0)]
+      ..sort((a, b) => b.penalty.compareTo(a.penalty));
 
     return Scaffold(
       appBar: AppBar(
         title: Text(inspection.name),
         actions: [
-          IconButton(
-            tooltip: 'PDFで共有',
-            icon: const Icon(Icons.ios_share),
-            onPressed: () => _sharePdf(context),
+          Builder(
+            builder: (context) => IconButton(
+              tooltip: '内見レポート(PDF)',
+              icon: const Icon(Icons.ios_share),
+              onPressed: () => _sharePdf(context),
+            ),
           ),
         ],
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           children: [
-            Column(
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  '防音スコア',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelMedium?.copyWith(color: scheme.outline),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      score.scoreText,
-                      style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: color,
+                score.isEvaluated
+                    ? CountUp(
+                        value: score.score,
+                        duration: _countUp,
+                        style: text.displayLarge?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          color: scheme.onSurface,
+                          height: 1,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      )
+                    : Text(
+                        '—',
+                        style: text.displayLarge?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          height: 1,
+                        ),
                       ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, bottom: 6),
+                  child: Text(
+                    '点',
+                    style: text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
                     ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 14, left: 8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: color.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          score.isEvaluated
-                              ? '${score.grade} ・ ${score.gradeLabel}'
-                              : score.gradeLabel,
-                          style: TextStyle(
+                  ),
+                ),
+                const Spacer(),
+                if (score.isEvaluated)
+                  PopIn(
+                    delay: _countUp,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          score.grade,
+                          style: text.displaySmall?.copyWith(
+                            fontWeight: FontWeight.w900,
                             color: color,
-                            fontWeight: FontWeight.w700,
+                            height: 1,
                           ),
                         ),
-                      ),
+                        Text(
+                          score.gradeLabel,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: color,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                Text(
-                  '${score.stepsText} ・ 同じ端末での相対評価',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelSmall?.copyWith(color: scheme.outline),
-                ),
+                  ),
               ],
             ),
-            const SizedBox(height: 24),
-            for (final note in score.notes) ...[
-              _Callout(
-                icon: Icons.info_outline,
-                color: scheme.outline,
-                title: '評価していない項目',
-                body: note,
-              ),
-              const SizedBox(height: 12),
-            ],
-            if (score.weakest != null)
-              _Callout(
-                icon: Icons.warning_amber_rounded,
-                color: scheme.tertiary,
-                title: '弱点: ${score.weakest!.label}',
-                body: score.weakest!.detail,
-              ),
-            if (inspection.knock != null) ...[
-              const SizedBox(height: 12),
-              _Callout(
-                icon: Icons.apartment_outlined,
-                color: scheme.primary,
-                title: score.wall.label,
-                body: score.wall.description,
-              ),
-            ],
-            const SizedBox(height: 24),
-            Text('項目別', style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(
+              score.isEvaluated ? score.stepsText : score.gradeLabel,
+              style: text.labelSmall?.copyWith(color: scheme.outline),
+            ),
+            const SizedBox(height: 14),
+            _LayoutPicker(value: inspection.layout, onChanged: _setLayout),
             const SizedBox(height: 8),
-            for (final c in score.components) _ComponentRow(component: c),
-            if (score.components.isEmpty)
-              Text(
-                '計測データがありません。',
-                style: TextStyle(color: scheme.outline),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: scheme.onSurface.withValues(alpha: 0.15),
+                ),
               ),
-            const SizedBox(height: 24),
+              child: FloorPlanView(
+                key: ValueKey(inspection.layout),
+                layout: inspection.layout,
+                marks: PlanMark.fromScore(score),
+                delay: _countUp,
+              ),
+            ),
+            const SizedBox(height: 12),
+            for (final c in weak) _WeakRow(component: c),
+            if (score.isEvaluated && weak.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  '弱点は見つかりませんでした',
+                  style: TextStyle(
+                    color: scheme.secondary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            for (final note in score.notes)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  note,
+                  style: text.bodySmall?.copyWith(color: scheme.outline),
+                ),
+              ),
+            if (inspection.knock != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  '壁：${score.wall.description}',
+                  style: text.labelSmall?.copyWith(color: scheme.outline),
+                ),
+              ),
+            const SizedBox(height: 20),
             if (measurement != null)
-              FilledButton.icon(
-                icon: const Icon(Icons.tune),
-                label: const Text('効く対策を予測する'),
+              FilledButton(
+                child: const Text('効く対策を見る'),
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     settings: const RouteSettings(name: 'simulator'),
@@ -139,9 +215,8 @@ class InspectionResultScreen extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 8),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.compare_arrows),
-              label: const Text('他の物件と比較'),
+            OutlinedButton(
+              child: const Text('ほかの部屋と比べる'),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   settings: const RouteSettings(name: 'inspection_list'),
@@ -149,7 +224,7 @@ class InspectionResultScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             TextButton(
               onPressed: () => Navigator.of(context).pushReplacement(
                 MaterialPageRoute(
@@ -159,6 +234,12 @@ class InspectionResultScreen extends StatelessWidget {
               ),
               child: const Text('計測をやり直す'),
             ),
+            const SizedBox(height: 4),
+            Text(
+              '同じ端末で測った目安です',
+              textAlign: TextAlign.center,
+              style: text.labelSmall?.copyWith(color: scheme.outline),
+            ),
           ],
         ),
       ),
@@ -166,105 +247,75 @@ class InspectionResultScreen extends StatelessWidget {
   }
 
   Future<void> _sharePdf(BuildContext context) async {
-    await InspectionPdf.share([inspection], anchor: shareAnchor(context));
+    if (!await ensureViewingPack(context, from: 'result_pdf')) return;
+    if (!context.mounted) return;
+    await AppInsights.logEvent('report_pdf_shared', parameters: {'count': 1});
+    if (!context.mounted) return;
+    await InspectionPdf.share([_inspection], anchor: shareAnchor(context));
   }
 }
 
-class _Callout extends StatelessWidget {
-  const _Callout({
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.body,
-  });
+/// 部屋の形を選ぶ(ワンルーム・1K・1LDK)。
+class _LayoutPicker extends StatelessWidget {
+  const _LayoutPicker({required this.value, required this.onChanged});
 
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String body;
+  final RoomLayout value;
+  final ValueChanged<RoomLayout> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(body, style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return SegmentedButton<RoomLayout>(
+      showSelectedIcon: false,
+      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+      segments: [
+        for (final l in RoomLayout.values)
+          ButtonSegment(value: l, label: Text(l.label)),
+      ],
+      selected: {value},
+      onSelectionChanged: (s) => onChanged(s.first),
     );
   }
 }
 
-class _ComponentRow extends StatelessWidget {
-  const _ComponentRow({required this.component});
+class _WeakRow extends StatelessWidget {
+  const _WeakRow({required this.component});
 
   final ScoreComponent component;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final penalty = component.penalty;
-    final color = penalty <= 0
-        ? scheme.secondary
-        : penalty < 10
-        ? scheme.primary
-        : scheme.tertiary;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+    final level = PlanMark.levelOf(component.penalty);
+    final color = level == MarkLevel.weak ? scheme.tertiary : scheme.primary;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: scheme.outline.withValues(alpha: 0.25)),
+        ),
+      ),
       child: Row(
         children: [
-          Container(
-            width: 8,
-            height: 36,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(4),
-            ),
+          Container(width: 6, height: 28, color: color),
+          const SizedBox(width: 10),
+          Text(
+            FloorPlan.markLabels[component.key] ?? component.label,
+            style: TextStyle(fontWeight: FontWeight.w900, color: color),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  component.label,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                Text(
-                  component.detail,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: scheme.outline),
-                ),
-              ],
+            child: Text(
+              component.detail,
+              style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
           Text(
-            penalty <= 0 ? '±0' : '−${penalty.round()}',
-            style: TextStyle(fontWeight: FontWeight.w700, color: color),
+            '−${component.penalty.round()}',
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              color: color,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ],
       ),
