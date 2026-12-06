@@ -7,6 +7,7 @@ import 'package:theater_log/app_scope.dart';
 import 'package:theater_log/catalog/log_stats.dart';
 import 'package:gikyoku_catalog/gikyoku_catalog.dart';
 import 'package:theater_log/catalog/theater_log.dart';
+import 'package:theater_log/catalog/theater_plans.dart';
 import 'package:theater_log/catalog/venue_stamps.dart';
 import 'package:theater_log/screens/feed_screen.dart';
 import 'package:theater_log/screens/recap_screen.dart';
@@ -27,6 +28,7 @@ Widget _scope(TheaterLog log, Widget child, {List<Play> plays = const []}) => Ap
   log: log,
   auth: offlineAuth(),
   sync: offlineSync(offlineAuth(), log),
+  plans: TheaterPlans(),
   child: MaterialApp(theme: buildTheme(), home: Scaffold(body: child)),
 );
 

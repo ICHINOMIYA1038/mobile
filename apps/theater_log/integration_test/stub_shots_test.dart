@@ -49,7 +49,7 @@ void main() {
     await tester.pumpAndSettle();
     await Future<void>.delayed(hold);
 
-    await tester.tap(find.text('スタンプ'));
+    await tester.tap(find.text('まとめ'));
     await tester.pumpAndSettle();
     await Future<void>.delayed(hold);
   });

@@ -8,6 +8,7 @@ import 'package:theater_log/account/log_sync.dart';
 import 'package:theater_log/app_scope.dart';
 import 'package:gikyoku_catalog/gikyoku_catalog.dart';
 import 'package:theater_log/catalog/theater_log.dart';
+import 'package:theater_log/catalog/theater_plans.dart';
 import 'package:theater_log/screens/account_screen.dart';
 import 'package:theater_log/screens/feed_screen.dart';
 import 'package:theater_log/theme.dart';
@@ -382,6 +383,7 @@ void main() {
             log: log,
         auth: auth,
         sync: offlineSync(auth, log),
+        plans: TheaterPlans(),
         child: MaterialApp(theme: buildTheme(), home: Scaffold(body: child)),
       );
     }

@@ -25,7 +25,7 @@ void main() {
     await tester.pumpWidget(App(repository: repository, catalog: catalog, log: log, auth: AuthService()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('スタンプ'));
+    await tester.tap(find.text('まとめ'));
     await tester.pumpAndSettle();
     expect(find.textContaining('劇場スタンプ'), findsOneWidget);
     await Future<void>.delayed(hold);

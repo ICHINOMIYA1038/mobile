@@ -5,6 +5,7 @@ import 'package:theater_log/app_scope.dart';
 import 'package:theater_log/catalog/log_stats.dart';
 import 'package:gikyoku_catalog/gikyoku_catalog.dart';
 import 'package:theater_log/catalog/theater_log.dart';
+import 'package:theater_log/catalog/theater_plans.dart';
 import 'package:theater_log/screens/log_screen.dart';
 import 'package:theater_log/screens/share_card_screen.dart';
 import 'package:theater_log/theme.dart';
@@ -63,6 +64,7 @@ void main() {
     log: log,
     auth: offlineAuth(),
     sync: offlineSync(offlineAuth(), log),
+    plans: TheaterPlans(),
     child: MaterialApp(theme: buildTheme(), home: child),
   );
 
