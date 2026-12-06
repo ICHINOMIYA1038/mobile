@@ -403,14 +403,25 @@ class _BottomPanel extends StatelessWidget {
             height: 56,
             child: !hasPrompt
                 ? Center(
-                    child: Text(
-                      'ノブをまわす',
-                      style: TextStyle(
-                        fontFamily: uiFontFamily,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        color: ink,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.rotate_right_rounded,
+                          size: 26,
+                          color: liveViolet,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'ノブをまわす',
+                          style: TextStyle(
+                            fontFamily: uiFontFamily,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            color: ink,
+                          ),
+                        ),
+                      ],
                     ),
                   )
                 : AnimatedOpacity(

@@ -62,7 +62,8 @@ class _T {
   static const cardStart = 1550 / 2100;
 }
 
-double _seg(double t, double a, double b) => ((t - a) / (b - a)).clamp(0.0, 1.0);
+double _seg(double t, double a, double b) =>
+    ((t - a) / (b - a)).clamp(0.0, 1.0);
 
 class _GachaStageState extends State<GachaStage>
     with SingleTickerProviderStateMixin {
@@ -144,10 +145,8 @@ class _GachaStageState extends State<GachaStage>
             final cardT = hasCard ? _seg(t, _T.cardStart, 1) : 0.0;
 
             // カプセルの落ちる先（機械の左下の手前）。
-            final chute =
-                machineRect.topLeft + machineChuteCenter * scale;
-            final landing =
-                machineRect.topLeft + const Offset(52, 352) * scale;
+            final chute = machineRect.topLeft + machineChuteCenter * scale;
+            final landing = machineRect.topLeft + const Offset(52, 352) * scale;
             final dropT = _seg(t, _T.dropStart, _T.dropEnd);
             if (dropT > 0.92 && !_dropHapticDone && _c.isAnimating) {
               _dropHapticDone = true;
@@ -156,7 +155,8 @@ class _GachaStageState extends State<GachaStage>
             final hop = math.sin(math.min(dropT, 0.7) / 0.7 * math.pi) * 70;
             final bounce = Curves.bounceOut.transform(dropT);
             final capsulePos = Offset(
-              chute.dx + (landing.dx - chute.dx) * Curves.easeOut.transform(dropT),
+              chute.dx +
+                  (landing.dx - chute.dx) * Curves.easeOut.transform(dropT),
               chute.dy + (landing.dy - chute.dy) * bounce - hop * scale,
             );
             final openT = Curves.easeOut.transform(
@@ -214,11 +214,7 @@ class _GachaStageState extends State<GachaStage>
 }
 
 class _MachineLayer extends StatelessWidget {
-  const _MachineLayer({
-    required this.rect,
-    required this.t,
-    required this.dim,
-  });
+  const _MachineLayer({required this.rect, required this.t, required this.dim});
 
   final Rect rect;
   final double t;

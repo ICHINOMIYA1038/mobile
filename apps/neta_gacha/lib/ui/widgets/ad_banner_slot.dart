@@ -62,7 +62,13 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
   @override
   Widget build(BuildContext context) {
     final banner = _banner;
-    if (banner == null) return const SizedBox.shrink();
+    // 広告が無いときも、ホームバーの分の余白だけは残す（画面の下端に部品が付かないように）。
+    if (banner == null) {
+      return const SafeArea(
+        top: false,
+        child: SizedBox(width: double.infinity),
+      );
+    }
 
     return SafeArea(
       top: false,

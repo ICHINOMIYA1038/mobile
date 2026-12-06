@@ -96,7 +96,5 @@ const kSituations = [
 /// 困ったときにすぐ押せるよう、チップで目立たせる場面。
 const kHotSituationIds = {'silence', 'no_comments'};
 
-Situation situationById(String id) => kSituations.firstWhere(
-  (s) => s.id == id,
-  orElse: () => kSituations.first,
-);
+Situation situationById(String id) =>
+    kSituations.firstWhere((s) => s.id == id, orElse: () => kSituations.first);

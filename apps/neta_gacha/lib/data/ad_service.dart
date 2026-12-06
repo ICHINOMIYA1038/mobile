@@ -27,8 +27,7 @@ class AdService {
   /// (2026-08-19)。Androidは未対応のためテストIDのまま。
   static const _prodBannerIos = 'ca-app-pub-8691137965825158/2874151289';
   static const _prodBannerAndroid = '';
-  static const _prodInterstitialIos =
-      'ca-app-pub-8691137965825158/7317577145';
+  static const _prodInterstitialIos = 'ca-app-pub-8691137965825158/7317577145';
   static const _prodInterstitialAndroid = '';
 
   /// 端末側のAdMob SDK/OS側の不具合で全画面広告の閉じたイベントが飛んでこない場合でも、
@@ -51,9 +50,7 @@ class AdService {
     if (Platform.isIOS) {
       return _prodBannerIos.isEmpty ? _testBannerIos : _prodBannerIos;
     }
-    return _prodBannerAndroid.isEmpty
-        ? _testBannerAndroid
-        : _prodBannerAndroid;
+    return _prodBannerAndroid.isEmpty ? _testBannerAndroid : _prodBannerAndroid;
   }
 
   static String get _interstitialUnitId {

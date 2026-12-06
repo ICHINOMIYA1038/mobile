@@ -43,7 +43,8 @@ class PurchaseRepository extends ChangeNotifier {
   // テストではストアに触れないよう、init まで InAppPurchase.instance を作らない。
   InAppPurchase? _iapOrNull;
   final InAppPurchase? _iapOverride;
-  InAppPurchase get _iap => _iapOrNull ??= _iapOverride ?? InAppPurchase.instance;
+  InAppPurchase get _iap =>
+      _iapOrNull ??= _iapOverride ?? InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _subscription;
 
   bool _adsRemoved = false;

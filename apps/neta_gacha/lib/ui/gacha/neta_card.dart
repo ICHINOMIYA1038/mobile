@@ -76,10 +76,10 @@ class NetaCard extends StatelessWidget {
           if (showTimer)
             const Positioned(right: -12, top: -24, child: TalkTimerBadge()),
           Positioned(
-            right: -10,
-            bottom: -26,
+            right: -18,
+            bottom: -34,
             child: talked
-                ? const PopIn(rotation: 0.4, child: TalkedStamp())
+                ? const PopIn(rotation: 0.4, child: TalkedStamp(size: 70))
                 : const SizedBox.shrink(),
           ),
         ],

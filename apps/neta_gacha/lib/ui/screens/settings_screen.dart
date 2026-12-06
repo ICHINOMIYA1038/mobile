@@ -70,7 +70,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       PurchaseOutcome.pending || PurchaseOutcome.cancelled => null,
     };
     if (message == null) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _load() async {
@@ -104,14 +106,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       // 一度拒否されると iOS はダイアログを二度と出さないので、その場合も含めて
       // 端末側の許可状態を確認する。届かないのにスイッチだけONにしない。
       final allowed =
-          granted || (await _notificationService.areNotificationsAllowed() ?? true);
+          granted ||
+          (await _notificationService.areNotificationsAllowed() ?? true);
       if (!allowed) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
-              '通知が許可されていません。「設定」アプリ→「通知」→「ネタガチャ」で許可してください。',
-            ),
+            content: Text('通知が許可されていません。「設定」アプリ→「通知」→「ネタガチャ」で許可してください。'),
           ),
         );
         setState(() => _reminderEnabled = false);
@@ -214,8 +215,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     ? null
                                     : _buy,
                                 child: Text(
-                                  '広告を消す ${_purchases.priceLabel ?? ''}'
-                                      .trim(),
+                                  '広告を消す ${_purchases.priceLabel ?? ''}'.trim(),
                                 ),
                               ),
                               const SizedBox(height: 4),

@@ -27,7 +27,11 @@ void main() {
   // 写り込ませないため、AdBannerSlotが常に高さ0になるようにする。
   AdService.disableForTests = true;
 
-  Future<void> shoot(WidgetTester tester, String name, {bool settle = true}) async {
+  Future<void> shoot(
+    WidgetTester tester,
+    String name, {
+    bool settle = true,
+  }) async {
     if (settle) await tester.pumpAndSettle();
 
     final dir = Directory.systemTemp;
@@ -75,7 +79,9 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await shoot(tester, '04_live');
     await back(tester);
-    await tester.pump(const Duration(seconds: 1));
+    // 縦に戻りきるまで待つ。
+    await Future<void>.delayed(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
 
     // 5枚目: 設定（広告を消す）。
     await tester.tap(find.byIcon(Icons.more_horiz_rounded));

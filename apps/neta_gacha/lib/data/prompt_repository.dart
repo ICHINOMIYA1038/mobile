@@ -19,9 +19,7 @@ class PromptRepository {
   Future<List<Prompt>> _loadOwn(String situationId) async {
     final cached = _cache[situationId];
     if (cached != null) return cached;
-    final raw = await rootBundle.loadString(
-      'assets/prompts/$situationId.json',
-    );
+    final raw = await rootBundle.loadString('assets/prompts/$situationId.json');
     final json = jsonDecode(raw) as Map<String, dynamic>;
     final list = (json['prompts'] as List)
         .map((e) => Prompt.fromJson(e as Map<String, dynamic>))

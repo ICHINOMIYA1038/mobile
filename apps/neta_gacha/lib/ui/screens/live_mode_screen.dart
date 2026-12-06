@@ -141,21 +141,28 @@ class _LiveModeScreenState extends State<LiveModeScreen>
                         onSelected: _c.selectSituation,
                       ),
                       const SizedBox(height: 10),
-                      _SideButton(label: '回す', onTap: _spin),
+                      _SideButton(label: '回す', onTap: _spin, main: true),
                       const SizedBox(height: 10),
                       _SideButton(
                         label: _c.currentIsTalked ? '話した ✓' : '話した',
                         onTap: prompt == null ? null : _talked,
                       ),
                       const Spacer(),
-                      const Text(
-                        '緑は OBS で抜けます',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: uiFontFamily,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF006633),
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.75),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          '緑は OBS で抜けます',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: uiFontFamily,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF004D26),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -210,36 +217,36 @@ class _LowerThird extends StatelessWidget {
           ),
           child: LayoutBuilder(
             builder: (context, box) => FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: SizedBox(
-              width: box.maxWidth,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    scene,
-                    style: const TextStyle(
-                      fontFamily: uiFontFamily,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFFE5502F),
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: SizedBox(
+                width: box.maxWidth,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      scene,
+                      style: const TextStyle(
+                        fontFamily: uiFontFamily,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFFE5502F),
+                      ),
                     ),
-                  ),
-                  Text(
-                    text,
-                    style: const TextStyle(
-                      fontFamily: handwritingFontFamily,
-                      fontSize: 30,
-                      height: 1.35,
-                      color: machineInk,
+                    Text(
+                      text,
+                      style: const TextStyle(
+                        fontFamily: handwritingFontFamily,
+                        fontSize: 30,
+                        height: 1.35,
+                        color: machineInk,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
           ),
         ),
         Positioned(
@@ -268,11 +275,19 @@ class _LowerThird extends StatelessWidget {
 }
 
 class _SideButton extends StatelessWidget {
-  const _SideButton({required this.label, this.onTap, this.light = false});
+  const _SideButton({
+    required this.label,
+    this.onTap,
+    this.light = false,
+    this.main = false,
+  });
 
   final String label;
   final VoidCallback? onTap;
   final bool light;
+
+  /// いちばん押すボタン（回す）。オレンジで大きく。
+  final bool main;
 
   @override
   Widget build(BuildContext context) {
@@ -283,17 +298,18 @@ class _SideButton extends StatelessWidget {
         child: Semantics(
           button: true,
           child: Container(
-            height: 44,
+            height: main ? 56 : 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: light ? Colors.white.withValues(alpha: 0.6) : machineInk,
+              color: light ? Colors.white : (main ? gachaOrange : machineInk),
+              border: Border.all(color: machineInk, width: 2.5),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               label,
               style: TextStyle(
                 fontFamily: uiFontFamily,
-                fontSize: 15,
+                fontSize: main ? 18 : 15,
                 fontWeight: FontWeight.w900,
                 color: light ? machineInk : Colors.white,
               ),
@@ -329,7 +345,7 @@ class _ScenePicker extends StatelessWidget {
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.85),
+          color: Colors.white,
           border: Border.all(color: machineInk, width: 2),
           borderRadius: BorderRadius.circular(20),
         ),

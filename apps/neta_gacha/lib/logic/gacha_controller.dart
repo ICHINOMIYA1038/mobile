@@ -113,9 +113,10 @@ class GachaController extends ChangeNotifier {
     final bundled = await _promptRepository.loadForSituation(_situationId);
     final custom = await _customPromptRepository.load();
     final disabledTags = await _ngSettingsRepository.loadDisabledTagIds();
-    _pool = [...bundled, ...custom.where((p) => p.situationId == _situationId)]
-        .where((p) => p.tags.every((tag) => !disabledTags.contains(tag)))
-        .toList();
+    _pool = [
+      ...bundled,
+      ...custom.where((p) => p.situationId == _situationId),
+    ].where((p) => p.tags.every((tag) => !disabledTags.contains(tag))).toList();
   }
 
   /// 設定やカスタムお題を変えて戻ってきたときに、今の場面のまま読み直す。
