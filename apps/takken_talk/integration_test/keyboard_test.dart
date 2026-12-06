@@ -4,6 +4,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:takken_talk/api/client.dart';
 import 'package:takken_talk/main.dart';
 import 'package:takken_talk/state/app_state.dart';
+import 'package:takken_talk/today.dart';
 
 /// 会話の入力欄のキーボードが閉じられること（会話を押す・動かす・送る）。
 ///   flutter test integration_test/keyboard_test.dart -d <シミュレーター>（本番。--dart-define=API_BASE=… で手元のサイト）
@@ -21,10 +22,13 @@ void main() {
 
   testWidgets('キーボードを閉じられる', (tester) async {
     final state = AppState(ApiClient());
+    await Today.markOnboarded(); // 初回の画面（試験日・1日の量・1問目）は飛ばす
     await tester.pumpWidget(AppScope(state: state, child: const App()));
     await state.init();
     await settle(tester, 6);
-    await tester.tap(find.textContaining('から始める').first);
+    // 章の会話はホームの下のカリキュラムから（上は今日の10問）
+    await tester.ensureVisible(find.text('第1章').first);
+    await tester.tap(find.text('第1章').first);
     await settle(tester, 25);
 
     final field = find.byType(TextField).first;

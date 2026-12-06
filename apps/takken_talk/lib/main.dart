@@ -1,16 +1,20 @@
 import 'package:app_insights/app_insights.dart';
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import 'ads/ad_service.dart';
 import 'api/client.dart';
 import 'firebase_options.dart';
 import 'screens/figure_library_screen.dart';
+import 'screens/home/today_section.dart';
 import 'screens/home_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/kakomon_screen.dart';
 import 'screens/review_screen.dart';
 import 'screens/settings_screen.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
+import 'today.dart';
 import 'widgets/refresh_on_resume.dart';
 
 Future<void> main() async {
@@ -19,6 +23,8 @@ Future<void> main() async {
   await AppInsights.initialize(options: DefaultFirebaseOptions.currentPlatform);
   // 起動してすぐは全画面広告を出さないため、時刻だけ覚える（広告の SDK は最初の広告まで起動しない）
   AdService.instance.markLaunched();
+  // レビュー依頼の「初回から2日」を数える起点
+  ReviewPrompter.instance.markLaunch();
   final state = AppState(ApiClient());
   runApp(AppScope(state: state, child: const App()));
   state.init();
@@ -35,7 +41,7 @@ class App extends StatelessWidget {
       theme: buildTheme(),
       // 画面遷移を screen_view として記録する。RouteSettings.name を付けたルートだけが
       // 記録されるので、画面を追加したら名前も必ず付けること。
-      navigatorObservers: AppInsights.navigatorObservers,
+      navigatorObservers: [...AppInsights.navigatorObservers, todayRouteObserver],
       home: const _Root(),
     );
   }
@@ -51,6 +57,28 @@ class _Root extends StatefulWidget {
 class _RootState extends State<_Root> {
   /// 一度ホームを読めたら、学習データの削除などで取り直しているあいだもタブを出したままにする（知らせが消えないように）
   bool _ready = false;
+
+  /// 初回の画面（試験日 → 1日の量 → 1問目 → 花丸）を見せるか。null は確かめ中
+  bool? _onboarding;
+  bool _checking = false;
+
+  Future<void> _decideOnboarding(AppState state) async {
+    final home = state.home ?? const {};
+    final seen = ((home['progress'] as Map?)?['seen'] as num?)?.toInt() ?? 0;
+    // もう解いたことのある人（前の版から使っている人）には出さない
+    final fresh = seen == 0 && home['resume'] == null;
+    var show = false;
+    try {
+      show = fresh && !await Today.onboarded();
+      if (!fresh) await Today.markOnboarded();
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _onboarding = show;
+        _checking = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,6 +103,21 @@ class _RootState extends State<_Root> {
                 )
               : const CircularProgressIndicator(),
         ),
+      );
+    }
+    if (_onboarding == null) {
+      if (!_checking) {
+        _checking = true;
+        _decideOnboarding(state);
+      }
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_onboarding == true) {
+      return OnboardingScreen(
+        onDone: () {
+          Today.markOnboarded();
+          setState(() => _onboarding = false);
+        },
       );
     }
     return const RefreshOnResume(child: Shell());

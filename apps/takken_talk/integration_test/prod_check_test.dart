@@ -4,6 +4,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:takken_talk/api/client.dart';
 import 'package:takken_talk/main.dart';
 import 'package:takken_talk/state/app_state.dart';
+import 'package:takken_talk/today.dart';
 
 /// 本番（shikaku.pairof.jp・本物の AI）に向けた通しの確認。審査に出す前に回す:
 ///   flutter test integration_test/prod_check_test.dart -d <シミュレーター>
@@ -37,6 +38,7 @@ void main() {
 
   testWidgets('本番で会話・入力・AIに聞く・Pro', (tester) async {
     final state = AppState(ApiClient());
+    await Today.markOnboarded(); // 初回の画面（試験日・1日の量・1問目）は飛ばす
     await tester.pumpWidget(AppScope(state: state, child: const App()));
     await state.init();
     await settle(tester, 6);
@@ -44,7 +46,9 @@ void main() {
     await shot(tester, 'p01_home');
 
     // 章の会話: 最初の一言 → キーボードで質問
-    await tester.tap(find.textContaining('から始める').first);
+    // 章の会話はホームの下のカリキュラムから（上は今日の10問）
+    await tester.ensureVisible(find.text('第1章').first);
+    await tester.tap(find.text('第1章').first);
     await waitReply(tester);
     await shot(tester, 'p02_first');
     await tester.tap(find.byType(TextField).first);

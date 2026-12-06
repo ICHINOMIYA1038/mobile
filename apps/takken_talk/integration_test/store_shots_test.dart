@@ -4,6 +4,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:takken_talk/api/client.dart';
 import 'package:takken_talk/main.dart';
 import 'package:takken_talk/state/app_state.dart';
+import 'package:takken_talk/today.dart';
 
 /// ストアの画像の素材を撮る（本番・本物の AI）。「SHOT 名前」で外から撮る（tool/store_shots.sh）。
 /// 価格・「無料」が写る画面は撮らない（Guideline 2.3.7）。
@@ -58,12 +59,15 @@ void main() {
 
   testWidgets('ストアの画像', (tester) async {
     final state = AppState(ApiClient());
+    await Today.markOnboarded(); // 初回の画面（試験日・1日の量・1問目）は飛ばす
     await tester.pumpWidget(AppScope(state: state, child: const App()));
     await state.init();
     await settle(tester, 6);
 
     // 会話: 最初の説明 → 図 → ○×
-    await tester.tap(find.textContaining('から始める').first);
+    // 章の会話はホームの下のカリキュラムから（上は今日の10問）
+    await tester.ensureVisible(find.text('第1章').first);
+    await tester.tap(find.text('第1章').first);
     await waitReply(tester);
     await say(tester, '図で見せてください');
     await shot(tester, '01_chat_figure');

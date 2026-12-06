@@ -8,6 +8,7 @@ import 'package:takken_talk/api/client.dart';
 import 'package:takken_talk/config.dart';
 import 'package:takken_talk/main.dart';
 import 'package:takken_talk/state/app_state.dart';
+import 'package:takken_talk/today.dart';
 
 /// 上限で止まる → ホームと会話に Pro の案内 → Pro になって戻る → 同じ会話で送れる。
 /// 手元のサイトの USER_DAILY_TURN_CAP=2、AI はモックで動かす（購入は Webhook で代わりに起こす）:
@@ -40,12 +41,15 @@ void main() {
     final api = ApiClient();
     await api.forgetUser();
     final state = AppState(api);
+    await Today.markOnboarded(); // 初回の画面（試験日・1日の量・1問目）は飛ばす
     await tester.pumpWidget(AppScope(state: state, child: const App()));
     await state.init();
     await settle(tester);
 
     // 上限まで話す
-    await tester.tap(find.textContaining('から始める').first);
+    // 章の会話はホームの下のカリキュラムから（上は今日の10問）
+    await tester.ensureVisible(find.text('第1章').first);
+    await tester.tap(find.text('第1章').first);
     await settle(tester, 8);
     for (var i = 0; i < 4 && find.text('Pro で増やす').evaluate().isEmpty; i++) {
       await say(tester, 'つづけて $i');
@@ -62,6 +66,7 @@ void main() {
     expect(find.text('Pro で回数を増やす'), findsOneWidget, reason: 'ホームで残り0回');
 
     // 開き直して、もう一度止まる
+    await tester.ensureVisible(find.textContaining('第1章 ').first);
     await tester.tap(find.textContaining('第1章 ').first);
     await settle(tester, 6);
     await say(tester, 'もう一度');

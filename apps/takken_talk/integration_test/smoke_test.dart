@@ -4,6 +4,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:takken_talk/api/client.dart';
 import 'package:takken_talk/main.dart';
 import 'package:takken_talk/state/app_state.dart';
+import 'package:takken_talk/today.dart';
 
 /// 通しの確認: 起動 → 下のタブを全部開く → 章の会話 → 過去問で1問答えて「AIに聞く」。
 /// 手元のサイトに向けて動かす（AI はモックの定型文）:
@@ -19,6 +20,7 @@ void main() {
 
   testWidgets('タブ・会話・過去問・AIに聞く', (tester) async {
     final state = AppState(ApiClient());
+    await Today.markOnboarded(); // 初回の画面（試験日・1日の量・1問目）は飛ばす
     await tester.pumpWidget(AppScope(state: state, child: const App()));
     await state.init();
     await settle(tester);
@@ -31,7 +33,9 @@ void main() {
     }
 
     // 章の会話（最初の一言が流れてくる）
-    await tester.tap(find.textContaining('から始める').first);
+    // 章の会話はホームの下のカリキュラムから（上は今日の10問）
+    await tester.ensureVisible(find.text('第1章').first);
+    await tester.tap(find.text('第1章').first);
     await settle(tester, 6);
     expect(find.byType(TextField), findsWidgets);
     await tester.pageBack();
