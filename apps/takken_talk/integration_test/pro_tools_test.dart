@@ -8,6 +8,7 @@ import 'package:takken_talk/api/client.dart';
 import 'package:takken_talk/main.dart';
 import 'package:takken_talk/screens/pro/plan_tasks.dart';
 import 'package:takken_talk/state/app_state.dart';
+import 'package:takken_talk/today.dart';
 
 // 広告と Pro の学習ツール:
 //   (a) 新しい学習者（Pro でない）: ホームの下にバナー、「模擬試験」は Pro の案内を開く
@@ -63,6 +64,7 @@ void main() {
 
   Future<AppState> launch(WidgetTester tester) async {
     final state = AppState(ApiClient());
+    await Today.markOnboarded(); // 初回の画面（試験日・1日の量・1問目）は飛ばす
     await tester.pumpWidget(AppScope(state: state, child: const App()));
     await state.init();
     await settle(tester);

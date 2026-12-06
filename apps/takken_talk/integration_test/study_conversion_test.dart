@@ -15,10 +15,11 @@ import 'package:takken_talk/theme.dart';
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('初回3問から結果と学習プランの体験まで', (tester) async {
+  testWidgets('今日の問題から結果と学習プランの体験まで', (tester) async {
     SharedPreferences.setMockInitialValues({
       'ps_token': 'test_token',
       'ps_user_id': 'test_user',
+      'onboarding_done': true,
     });
     Funnel.log = (_, {parameters}) async {};
     final home = <String, dynamic>{
@@ -139,6 +140,9 @@ void main() {
                   ],
                 },
               });
+            case '/api/v1/takken/study/next':
+              // 今日の分は、今日の3問だけで組む（このテストでは未回答を足さない）
+              return ok({'session': null});
             case '/api/v1/takken/home':
               return ok(home);
             case '/api/v1/me':
@@ -166,7 +170,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await binding.takeScreenshot('01_home');
-    await tester.tap(find.text('まず3問やってみる'));
+    await tester.tap(find.text('解き始める'));
     await tester.pumpAndSettle();
     await binding.takeScreenshot('02_first_question');
     for (var i = 0; i < 3; i++) {

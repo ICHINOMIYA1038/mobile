@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../config.dart';
 import '../funnel.dart';
 import '../study_draft.dart';
+import '../today.dart';
 
 class ApiException implements Exception {
   ApiException(this.status, this.code, [this.message]);
@@ -83,6 +84,7 @@ class ApiClient {
     final previousUser = userId ?? prefs.getString(_prefUserId);
     if (previousUser != null) {
       await StudyDraft.clear(previousUser);
+      await Today.clear(previousUser);
       await Funnel.clearUser(previousUser);
     }
     await prefs.remove(_prefToken);

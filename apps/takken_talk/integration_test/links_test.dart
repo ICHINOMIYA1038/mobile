@@ -4,6 +4,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:takken_talk/api/client.dart';
 import 'package:takken_talk/main.dart';
 import 'package:takken_talk/state/app_state.dart';
+import 'package:takken_talk/today.dart';
 
 /// 会話と過去問の行き来: ホームの「この章の過去問」→ 答えて「この論点を先生と学ぶ」→ 会話でその論点の説明
 /// → 「この論点の過去問」→ 答えて戻るボタンで会話に戻る。過去問のタブの「章ごと」。
@@ -27,6 +28,7 @@ void main() {
 
   testWidgets('会話と過去問の行き来', (tester) async {
     final state = AppState(ApiClient());
+    await Today.markOnboarded(); // 初回の画面（試験日・1日の量・1問目）は飛ばす
     await tester.pumpWidget(AppScope(state: state, child: const App()));
     await state.init();
     await settle(tester);

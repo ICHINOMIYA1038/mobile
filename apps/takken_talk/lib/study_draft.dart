@@ -8,7 +8,11 @@ class StudyDraft {
     required this.session,
     Map<String, Map<String, dynamic>>? answers,
     this.persist = true,
+    this.storageKey,
   }) : answers = answers ?? {};
+
+  /// 端末に残す場所。null ならホームの3問の場所（今日の10問は別の場所に残し、3問の途中経過と混ぜない）
+  final String? storageKey;
 
   /// false なら端末に残さない（「続きの3問」は、ホームの今日の3問の途中経過を上書きしない）
   final bool persist;
@@ -31,18 +35,20 @@ class StudyDraft {
     if (!persist) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-      _key(userId),
+      storageKey ?? _key(userId),
       jsonEncode({'session': session, 'answers': answers}),
     );
   }
 
   static Future<StudyDraft> load(
     String userId,
-    Map<String, dynamic> current,
-  ) async {
+    Map<String, dynamic> current, {
+    String? storageKey,
+    int maxQuestions = 3,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     try {
-      final text = prefs.getString(_key(userId));
+      final text = prefs.getString(storageKey ?? _key(userId));
       if (text != null) {
         final data = jsonDecode(text) as Map<String, dynamic>;
         final session = (data['session'] as Map).cast<String, dynamic>();
@@ -53,14 +59,14 @@ class StudyDraft {
         final ids = qs.map((q) => q['id']).toSet();
         if (session['day'] == current['day'] &&
             qs.isNotEmpty &&
-            qs.length <= 3 &&
+            qs.length <= maxQuestions &&
             ids.length == qs.length &&
             answers.keys.every(ids.contains)) {
-          return StudyDraft(userId: userId, session: session, answers: answers);
+          return StudyDraft(userId: userId, session: session, answers: answers, storageKey: storageKey);
         }
       }
     } catch (_) {}
-    return StudyDraft(userId: userId, session: current);
+    return StudyDraft(userId: userId, session: current, storageKey: storageKey);
   }
 
   static Future<void> clear(String userId) async {
