@@ -44,6 +44,8 @@ dependencies:
   firebase_crashlytics: ^5.2.7
   app_insights:
     path: ../../packages/app_insights
+  app_polish:
+  in_app_purchase: ^3.2.0
 
 dev_dependencies:
   flutter_test:

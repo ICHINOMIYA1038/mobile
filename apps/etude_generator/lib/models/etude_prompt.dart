@@ -13,6 +13,7 @@ class EtudePrompt {
     required this.secret,
     required this.constraint,
     this.reflectionQuestions = const [],
+    this.ties = const [],
   });
 
   final String id;
@@ -26,6 +27,24 @@ class EtudePrompt {
   final String secret;
   final String constraint;
   final List<String> reflectionQuestions;
+
+  /// 縛りの画面で重ねた追加の縛り（テープ）。[constraint] とは別に持つ。
+  final List<String> ties;
+
+  EtudePrompt withTies(List<String> value) => EtudePrompt(
+    id: id,
+    players: players,
+    genre: genre,
+    durationMinutes: durationMinutes,
+    characters: characters,
+    relationship: relationship,
+    place: place,
+    situation: situation,
+    secret: secret,
+    constraint: constraint,
+    reflectionQuestions: reflectionQuestions,
+    ties: List.unmodifiable(value),
+  );
 
   /// カードや実演画面の見出し。場所の末尾の句点は落とす。
   /// 以前は「場所で、状況」を連結していたが、状況が2〜3文ある題材が半数を占め、
@@ -44,6 +63,7 @@ class EtudePrompt {
     'secret': secret,
     'constraint': constraint,
     'reflectionQuestions': reflectionQuestions,
+    'ties': ties,
   };
 
   factory EtudePrompt.fromJson(Map<String, dynamic> json) => EtudePrompt(
@@ -59,6 +79,7 @@ class EtudePrompt {
     constraint: json['constraint'] as String,
     reflectionQuestions:
         (json['reflectionQuestions'] as List?)?.cast<String>() ?? const [],
+    ties: (json['ties'] as List?)?.cast<String>() ?? const [],
   );
 
   String encode() => jsonEncode(toJson());

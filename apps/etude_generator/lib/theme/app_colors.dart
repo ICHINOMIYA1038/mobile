@@ -194,3 +194,9 @@ class AppColors extends ThemeExtension<AppColors> {
 extension AppColorsContext on BuildContext {
   AppColors get colors => Theme.of(this).extension<AppColors>()!;
 }
+
+/// 幕と、新しい画面の差し色（緞帳の赤）。ライト・ダークで変えない。
+const stageRed = Color(0xFF8C1D2B);
+
+/// 「済」の印の朱色。
+const sealRed = Color(0xFFC8321F);
