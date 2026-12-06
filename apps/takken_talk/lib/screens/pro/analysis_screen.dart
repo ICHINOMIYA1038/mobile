@@ -469,7 +469,7 @@ class _Locked extends StatelessWidget {
           'まちがい方の癖（誤りの文を正しいと思いがち・数字に弱い・忘れ）',
           '学習量とペース（直近14日と、一通り解くのに要る1日の数）',
           'まだ解いていない頻出論点',
-          '模擬試験（本番の比率で50問・AI の講評つき）',
+          '模擬試験を何回でも（本番と同じ4択・50問・2時間）',
         ])
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 2),

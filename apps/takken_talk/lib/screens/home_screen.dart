@@ -11,7 +11,6 @@ import 'common/parts.dart';
 import 'map_screen.dart';
 import 'pro/analysis_screen.dart';
 import 'pro/mock_screen.dart';
-import 'pro_screen.dart';
 import 'home/today_section.dart';
 
 /// 「学ぶ」タブ。上は案 A（試験までの日数 → 今週の花丸 → 今日の10問 → 1周目）、下に Pro の道具・前回の続き・カリキュラム。
@@ -113,7 +112,8 @@ void _open(BuildContext context, String chapterId) {
 }
 
 /// Pro の学習ツール（苦手分析と学習プラン・模擬試験）。Pro でない人には「Pro」の印を付ける。
-/// 苦手分析は Pro でなくても開ける（科目ごとの正答率だけ見せて、Pro で何が増えるかを伝える）。模擬試験は Pro の案内を開く。
+/// 苦手分析は Pro でなくても開ける（科目ごとの正答率だけ見せて、Pro で何が増えるかを伝える）。
+/// 模擬試験は Pro でなくても1回だけ受けられるので、入口はだれでも開ける（使い切っていれば入口から Pro の案内）。
 class _ProTools extends StatelessWidget {
   const _ProTools({required this.pro});
   final bool pro;
@@ -128,10 +128,6 @@ class _ProTools extends StatelessWidget {
 
   void _mock(BuildContext context) {
     AppInsights.logEvent('pro_tool_open', parameters: {'tool': 'mock', 'pro': pro ? 1 : 0});
-    if (!pro) {
-      ProScreen.show(context, reason: 'mock');
-      return;
-    }
     final state = AppScope.read(context);
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const MockIntroScreen(), settings: const RouteSettings(name: 'pro_mock')))
@@ -150,7 +146,14 @@ class _ProTools extends StatelessWidget {
           children: [
             _ToolRow(icon: Icons.insights, title: '苦手分析と学習プラン', sub: '科目・論点ごとの正答率と、AI が作る今週のプラン', locked: !pro, onTap: () => _analysis(context)),
             const Divider(height: 1),
-            _ToolRow(icon: Icons.timer_outlined, title: '模擬試験（本番の比率で50問）', sub: '30分で過去問の○×を解いて、採点と AI の講評', locked: !pro, onTap: () => _mock(context)),
+            _ToolRow(
+              key: const ValueKey('home_mock'),
+              icon: Icons.edit_note,
+              title: '模擬試験（4択・50問・2時間）',
+              sub: pro ? '本番と同じ形で、マークシートに塗って解く' : '本番と同じ形で、1回 無料で受けられます',
+              locked: false,
+              onTap: () => _mock(context),
+            ),
           ],
         ),
       ),
@@ -159,7 +162,7 @@ class _ProTools extends StatelessWidget {
 }
 
 class _ToolRow extends StatelessWidget {
-  const _ToolRow({required this.icon, required this.title, required this.sub, required this.locked, required this.onTap});
+  const _ToolRow({super.key, required this.icon, required this.title, required this.sub, required this.locked, required this.onTap});
   final IconData icon;
   final String title;
   final String sub;

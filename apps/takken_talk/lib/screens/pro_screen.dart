@@ -247,7 +247,7 @@ class _ProScreenState extends State<ProScreen> {
               switch (widget.reason) {
                 'cap' => '今日の AI の回数を使い切りました',
                 'analysis' => '苦手分析と学習プランは Pro の機能です',
-                'mock' => '模擬試験は Pro の機能です',
+                'mock' => '模擬試験を何回でも受けるなら Pro',
                 'preview' => '自分の記録に合わせて、学習プランを更新する',
                 _ => '次に学ぶことがわかる、あなたの学習プラン',
               },
@@ -255,7 +255,7 @@ class _ProScreenState extends State<ProScreen> {
             ),
             const SizedBox(height: 12),
             const _Line('苦手分析と AI の学習プラン（答えた記録から苦手な論点を出し、AI が今週やることを決めます）。'),
-            const _Line('模擬試験（本番の比率で50問・30分。AI の講評つき）。'),
+            const _Line('模擬試験を何回でも（本番と同じ4択・50問・2時間。1回目は Pro でなくても受けられます）。'),
             _Line('1日に AI と話せる回数が $freeCap回 から $proCap回 に増えます（会話・過去問の「AIに聞く」のどちらにも使えます）。'),
             const _Line('広告が出なくなります。'),
             const _Line('教材・過去問・図解・復習は、Pro でなくてもすべて使えます。'),

@@ -71,10 +71,11 @@ void main() {
     };
 
     test('保存して読み直せる。別の学習者のものは読まない', () async {
-      await MockDraft(userId: 'u_1', exam: exam, startedAtMs: 1000, answers: const {'q1': true, 'q2': null}).save();
+      await MockDraft(userId: 'u_1', exam: exam, startedAtMs: 1000, answers: const {'q1': 3, 'q2': null}, flagged: const {'q2'}).save();
       final d = await MockDraft.load('u_1');
       expect(d!.exam['id'], 'm1');
-      expect(d.answers, {'q1': true, 'q2': null});
+      expect(d.answers, {'q1': 3, 'q2': null});
+      expect(d.flagged, {'q2'});
       expect(d.answeredCount, 1);
       expect(await MockDraft.load('u_2'), isNull);
       await MockDraft.clear();
@@ -88,9 +89,10 @@ void main() {
       expect(d.leftSeconds(start.add(const Duration(hours: 5))), 0);
     });
 
-    test('壊れた記録は無かったことにする', () async {
-      SharedPreferences.setMockInitialValues({'mock_draft': '{壊れている'});
+    test('壊れた記録は無かったことにする。以前の ○× の記録は読まずに消す', () async {
+      SharedPreferences.setMockInitialValues({'mock4_draft': '{壊れている', 'mock_draft': '{"userId":"u_1"}'});
       expect(await MockDraft.load('u_1'), isNull);
+      expect((await SharedPreferences.getInstance()).containsKey('mock_draft'), isFalse);
     });
   });
 
@@ -207,17 +209,18 @@ void main() {
       });
     });
 
-    testWidgets('模擬試験: アプリが終了しても、答えを残して続けられる', (tester) async {
+    testWidgets('模擬試験: アプリが終了しても、マークを残して続けられる', (tester) async {
       await tester.runAsync(() async {
         final exam = {
           'id': 'm1',
-          'seconds': 1800,
+          'seconds': 7200,
+          'minutes': 120,
           'questions': [
-            {'id': 'q1', 'statement': '一問目', 'subject': '業法', 'topic': 't'},
-            {'id': 'q2', 'statement': '二問目', 'subject': '業法', 'topic': 't'},
+            {'id': 'q1', 'no': 1, 'stem': '正しいものはどれか。', 'subjectLabel': '宅建業法', 'options': ['一の肢', '二の肢', '三の肢', '四の肢']},
+            {'id': 'q2', 'no': 2, 'stem': '誤っているものはどれか。', 'subjectLabel': '宅建業法', 'options': ['い', 'ろ', 'は', 'に']},
           ],
         };
-        final state = stateWith((_) => {'history': <Object>[]});
+        final state = stateWith((req) => req.url.path.endsWith('/mock4') ? {'pro': true, 'freeLeft': 1, 'canStart': true, 'history': <Object>[], 'open': {'id': 'm1', 'startedAt': 0, 'deadline': 0}} : <String, Object>{});
         await state.api.ensureUser();
         await tester.pumpWidget(
           AppScope(
@@ -226,7 +229,7 @@ void main() {
           ),
         );
         await tester.pump();
-        await tester.tap(find.byKey(const ValueKey('mock_true')));
+        await tester.tap(find.byKey(const ValueKey('mock_opt_3')));
         await tester.pump();
         await Future<void>.delayed(const Duration(milliseconds: 50));
 
@@ -241,13 +244,14 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 50));
         await tester.pump();
         expect(find.text('途中の模擬試験があります'), findsOneWidget);
-        expect(find.textContaining('1問答えています'), findsOneWidget);
+        expect(find.textContaining('1問マーク済み'), findsOneWidget);
+        expect(find.byKey(const ValueKey('mock_discard')), findsNothing, reason: '時間内はやめられない（サーバーに同じ試験が残る）');
 
         await tester.tap(find.byKey(const ValueKey('mock_resume')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
-        expect(find.text('二問目'), findsOneWidget, reason: 'まだ答えていない問題から');
-        expect(find.text('見直し 1/2'), findsOneWidget);
+        expect(find.text('い'), findsOneWidget, reason: 'まだ塗っていない問から');
+        expect(find.text('1問マーク済み'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
       });
     });

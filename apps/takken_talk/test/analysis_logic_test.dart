@@ -79,9 +79,9 @@ void main() {
 
   group('模擬試験の結果の絞り込み', () {
     final items = [
-      {'answer': true, 'correct': true},
-      {'answer': false, 'correct': false},
-      {'answer': null, 'correct': false},
+      {'choice': 2, 'answer': 2, 'correct': true},
+      {'choice': 1, 'answer': 3, 'correct': false},
+      {'choice': null, 'answer': 4, 'correct': false},
     ];
     test('すべて・まちがえた（未回答も含む）・未回答', () {
       expect(mockFilter(items, 'all').map((e) => e.$1), [0, 1, 2]);

@@ -11,8 +11,8 @@ import 'package:takken_talk/state/app_state.dart';
 import 'package:takken_talk/today.dart';
 
 // 広告と Pro の学習ツール:
-//   (a) 新しい学習者（Pro でない）: ホームの下にバナー、「模擬試験」は Pro の案内を開く
-//   (b) Pro の学習者: 広告なし、苦手分析でプランが出る（AI はモックなので記録から作るプラン）、模擬試験を始めて何問か答えて出し、点数と講評
+//   (a) 新しい学習者（Pro でない）: ホームの下にバナー、「模擬試験」は入口で「1回 無料で受ける」
+//   (b) Pro の学習者: 広告なし、苦手分析でプランが出る（AI はモックなので記録から作るプラン）、4択の模擬試験を始めて何問か塗って出し、点数と肢ごとの解説
 // 手元のサイトに向けて動かす。Pro の学習者は先に作ってトークンを渡す（サイトのリポジトリで）:
 //   curl -X POST http://localhost:3140/api/v1/users → { userId, token }
 //   npx wrangler d1 execute pairof-shikaku --local --command "UPDATE users SET pro_until = 9999999999999 WHERE id = '<userId>'"
@@ -84,17 +84,16 @@ void main() {
     final loaded = await waitFor(tester, find.byType(AdWidget), 20);
     // ignore: avoid_print
     print('AD LOADED: $loaded');
-    await tester.scrollUntilVisible(find.text('模擬試験（本番の比率で50問）'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(find.text('模擬試験（4択・50問・2時間）'), 200, scrollable: find.byType(Scrollable).first);
     await settle(tester, 2);
     await shot(tester, 'p01_home_free');
 
-    await tapTool(tester, '模擬試験（本番の比率で50問）');
+    await tapTool(tester, '模擬試験（4択・50問・2時間）');
     await settle(tester, 3);
-    expect(find.text('模擬試験は Pro の機能です'), findsOneWidget);
-    expect(find.text('広告が出なくなります。'), findsOneWidget);
-    expect(find.byType(AdWidget), findsNothing, reason: 'Pro の画面に広告は出さない');
-    await shot(tester, 'p02_pro_screen');
-    await tester.tap(find.byType(CloseButton));
+    expect(find.text('模擬試験を 1 回 無料で受ける'), findsOneWidget, reason: 'Pro でなくても1回は受けられる');
+    expect(find.byType(AdWidget), findsNothing, reason: '模擬試験に広告は出さない');
+    await shot(tester, 'p02_mock_free');
+    await tester.pageBack();
     await settle(tester, 2);
 
     // 苦手分析は Pro でなくても開ける（予測点と科目、Pro で見られるもの）。まだ答えていないので案内も
@@ -185,74 +184,68 @@ void main() {
     await tester.pageBack();
     await settle(tester, 3);
 
-    // 模擬試験
-    await tapTool(tester, '模擬試験（本番の比率で50問）');
+    // 模擬試験（4択・50問・2時間）
+    await tapTool(tester, '模擬試験（4択・50問・2時間）');
     await settle(tester, 3);
-    expect(find.text('本番と同じ比率で50問・30分'), findsOneWidget);
+    expect(find.text('始める（2時間）'), findsOneWidget);
     await shot(tester, 'p05_mock_intro');
-    await tester.tap(find.text('始める（30分）'));
-    expect(await waitFor(tester, find.byKey(const ValueKey('mock_true'))), isTrue);
-    expect(find.text('1/50'), findsOneWidget);
-    for (final a in [true, false, true, true, false]) {
-      await tester.tap(find.byKey(ValueKey(a ? 'mock_true' : 'mock_false')));
+    await tester.tap(find.text('始める（2時間）'));
+    expect(await waitFor(tester, find.byKey(const ValueKey('mock_opt_1'))), isTrue);
+    expect(find.text('問 1 / 50'), findsOneWidget);
+    for (final c in [1, 2, 3, 4, 2]) {
+      await tester.tap(find.byKey(ValueKey('mock_opt_$c')));
       await settle(tester, 1);
     }
-    expect(find.text('6/50'), findsOneWidget);
+    expect(find.text('問 6 / 50'), findsOneWidget);
+    expect(find.text('5問マーク済み'), findsOneWidget);
     expect(find.byType(AdWidget), findsNothing, reason: '模擬試験に広告は出さない');
+    await tester.tap(find.byKey(const ValueKey('mock_flag')));
+    await settle(tester, 1);
     await shot(tester, 'p06_mock_question');
 
-    // 閉じるボタンでは「やめますか」と聞く
-    await tester.tap(find.byTooltip('やめる'));
+    // 閉じるボタンでは「中断しますか」と聞く
+    await tester.tap(find.byTooltip('中断する'));
     await settle(tester, 1);
-    expect(find.text('模擬試験をやめますか？'), findsOneWidget);
+    expect(find.text('中断しますか？'), findsOneWidget);
     await tester.tap(find.text('続ける'));
     await settle(tester, 1);
 
-    // 見直しの一覧から答えを出す
-    await tester.tap(find.byKey(const ValueKey('mock_review')));
+    // 解答用紙の一覧から答えを出す
+    await tester.tap(find.byKey(const ValueKey('mock_sheet')));
     await settle(tester, 2);
-    expect(find.textContaining('見直し（答えた 5'), findsOneWidget);
-    await shot(tester, 'p07_mock_review');
+    expect(find.textContaining('解答用紙  5 / 50'), findsOneWidget);
+    await shot(tester, 'p07_mock_sheet');
     await tester.tap(find.widgetWithText(FilledButton, '答えを出す').last);
     await settle(tester, 2);
-    expect(find.textContaining('まだ答えていない問題が 45問'), findsOneWidget);
+    expect(find.textContaining('塗っていない問が 45問'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('mock_submit_ok')));
-    expect(await waitFor(tester, find.text('AI の講評'), 40), isTrue);
-    expect(find.textContaining('合格点の目安'), findsWidgets);
-    expect(find.text('問題ごとの答え'), findsOneWidget);
+    expect(await waitFor(tester, find.text('問ごとの答え'), 40), isTrue);
+    expect(find.textContaining('合格ライン'), findsWidgets);
+    await settle(tester, 3);
     await shot(tester, 'p08_mock_result');
 
     // 一覧（すべて・まちがえた・未回答）
-    await scrollTo(tester, find.text('問題ごとの答え'));
+    await scrollTo(tester, find.text('問ごとの答え'));
     await shot(tester, 'p09_mock_result_list');
-    await tester.tap(find.byKey(const ValueKey('mock_filter_blank')));
-    await settle(tester, 1);
-    expect(find.textContaining('あなたの答え 未回答'), findsWidgets);
-    await shot(tester, 'p09b_mock_result_blank');
     await tester.tap(find.byKey(const ValueKey('mock_filter_all')));
     await settle(tester, 1);
 
-    // 1問ずつ: 問題文・○/×（自分の答えと正しい答え）・解説・根拠・出典、前へ・次へ
-    final first = find.textContaining(RegExp(r'^問1  '));
+    // 1問ずつ: 問いの文・肢ごとの ○× と解説、前へ・次へ
+    final first = find.text('問1');
     await tester.ensureVisible(first);
     await settle(tester, 1);
     await tester.tap(first);
     await settle(tester, 2);
     expect(find.text('問1（1/50）'), findsOneWidget);
-    expect(find.text('解説'), findsOneWidget);
     expect(find.text('この論点を先生と学ぶ'), findsOneWidget);
     expect(find.textContaining('あなたの答え'), findsWidgets);
     await shot(tester, 'p10_mock_item');
-    await tester.tap(find.byKey(const ValueKey('mock_item_next')));
-    await settle(tester, 1);
-    expect(find.text('問2（2/50）'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('mock_item_next')));
-    await tester.tap(find.byKey(const ValueKey('mock_item_next')));
-    await tester.tap(find.byKey(const ValueKey('mock_item_next')));
-    await tester.tap(find.byKey(const ValueKey('mock_item_next')));
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.byKey(const ValueKey('mock_item_next')));
+    }
     await settle(tester, 1);
     expect(find.text('問6（6/50）'), findsOneWidget);
-    expect(find.text('この問題は未回答でした。'), findsOneWidget);
+    expect(find.text('未回答'), findsOneWidget);
     await shot(tester, 'p11_mock_item_blank');
     await tester.tap(find.byKey(const ValueKey('mock_item_prev')));
     await settle(tester, 1);
