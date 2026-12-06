@@ -17,6 +17,21 @@ enum InspectionStep {
   bool get isImpulse => this == knock || this == clap;
 }
 
+/// 間取り図の形。結果を図の上に出すときに使う(採点には使わない)。
+enum RoomLayout {
+  oneRoom('ワンルーム'),
+  oneK('1K'),
+  oneLdk('1LDK');
+
+  const RoomLayout(this.label);
+
+  final String label;
+
+  static RoomLayout fromName(String? name) =>
+      RoomLayout.values.where((l) => l.name == name).firstOrNull ??
+      RoomLayout.oneK;
+}
+
 /// 1物件(1部屋)分の内見診断。
 class Inspection {
   const Inspection({
@@ -24,6 +39,7 @@ class Inspection {
     required this.name,
     required this.createdAt,
     this.memo = '',
+    this.layout = RoomLayout.oneK,
     this.ambient,
     this.window,
     this.knock,
@@ -35,6 +51,7 @@ class Inspection {
   final String name;
   final DateTime createdAt;
   final String memo;
+  final RoomLayout layout;
   final MeasurementResult? ambient;
   final MeasurementResult? window;
   final ImpulseResult? knock;
@@ -51,6 +68,7 @@ class Inspection {
   Inspection copyWith({
     String? name,
     String? memo,
+    RoomLayout? layout,
     MeasurementResult? ambient,
     MeasurementResult? window,
     ImpulseResult? knock,
@@ -62,6 +80,7 @@ class Inspection {
       name: name ?? this.name,
       createdAt: createdAt,
       memo: memo ?? this.memo,
+      layout: layout ?? this.layout,
       ambient: ambient ?? this.ambient,
       window: window ?? this.window,
       knock: knock ?? this.knock,
@@ -75,6 +94,7 @@ class Inspection {
     'name': name,
     'createdAt': createdAt.toIso8601String(),
     'memo': memo,
+    'layout': layout.name,
     'ambient': ambient?.toJson(),
     'window': window?.toJson(),
     'knock': knock?.toJson(),
@@ -83,8 +103,9 @@ class Inspection {
   };
 
   factory Inspection.fromJson(Map<String, Object?> json) {
-    MeasurementResult? measurement(Object? v) =>
-        v == null ? null : MeasurementResult.fromMap(v as Map<Object?, Object?>);
+    MeasurementResult? measurement(Object? v) => v == null
+        ? null
+        : MeasurementResult.fromMap(v as Map<Object?, Object?>);
     ImpulseResult? impulse(Object? v) =>
         v == null ? null : ImpulseResult.fromMap(v as Map<Object?, Object?>);
     return Inspection(
@@ -92,6 +113,7 @@ class Inspection {
       name: json['name'] as String,
       createdAt: DateTime.parse(json['createdAt'] as String),
       memo: (json['memo'] as String?) ?? '',
+      layout: RoomLayout.fromName(json['layout'] as String?),
       ambient: measurement(json['ambient']),
       window: measurement(json['window']),
       knock: impulse(json['knock']),
