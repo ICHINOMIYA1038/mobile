@@ -9,7 +9,7 @@ import 'package:theater_log/screens/account_screen.dart';
 import 'package:theater_log/screens/log_edit_screen.dart';
 import 'package:theater_log/screens/log_screen.dart';
 import 'package:theater_log/screens/recap_screen.dart';
-import 'package:theater_log/screens/stamp_book_screen.dart';
+import 'package:theater_log/screens/summary_screen.dart';
 import 'package:theater_log/theme.dart';
 import 'package:theater_log/widgets/community_widgets.dart';
 
@@ -25,7 +25,8 @@ Widget _scope(TheaterLog log, Widget child) => AppScope(
 );
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  // 1 本以上記録したことのある人の手順を確かめる（初めての人の 2 問は first_log_test.dart）
+  setUp(() => SharedPreferences.setMockInitialValues({'log_flow_first_done': true}));
   // 小さな画面（iPhone SE）と大きな文字の設定で、主な画面がはみ出さないこと
   final problems = <String>[];
   tearDownAll(() => expect(problems, isEmpty, reason: problems.join('\n')));
@@ -101,7 +102,7 @@ void main() {
       for (var i = 0; i < 6; i++) {
         await log.upsert(TheaterLogEntry(id: 'e$i', title: '長い題名の公演 第$i 回 ふたたび', watchedOn: DateTime(2026, 11, 1 + i), venue: '東京芸術劇場 シアターイースト', group: '劇団', rating: 4, note: '感想'));
       }
-      for (final (name, w) in [('stamp book', const StampBookScreen()), ('account', const AccountScreen()), ('recap', const RecapScreen())]) {
+      for (final (name, w) in [('summary', const SummaryScreen()), ('account', const AccountScreen()), ('recap', const RecapScreen())]) {
         await tester.pumpWidget(_scope(log, w));
         await tester.pumpAndSettle();
         check(tester, name);

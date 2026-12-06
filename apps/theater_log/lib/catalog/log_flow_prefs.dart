@@ -14,4 +14,21 @@ class LogFlowPrefs {
   }
 
   static Future<void> showPhotos(bool show) async => (await SharedPreferences.getInstance()).setBool(_hidePhotos, !show);
+
+  /// 1 本でも記録したことがある。初めての人だけ、問いを「何を」「いつ」の 2 つにしぼる
+  static const _firstDone = 'log_flow_first_done';
+
+  static Future<bool> firstDone() async {
+    try {
+      return (await SharedPreferences.getInstance()).getBool(_firstDone) ?? false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static Future<void> markFirstDone() async {
+    try {
+      await (await SharedPreferences.getInstance()).setBool(_firstDone, true);
+    } catch (_) {}
+  }
 }
