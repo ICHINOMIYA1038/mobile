@@ -6,6 +6,7 @@ import '../../data/ng_settings_repository.dart';
 import '../../data/ng_tags.dart';
 import '../../data/notification_service.dart';
 import '../../data/purchase_repository.dart';
+import '../../data/sound_settings_repository.dart';
 import '../../data/talked_repository.dart';
 import '../theme.dart';
 import '../widgets/dashed_border.dart';
@@ -25,9 +26,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _historyRepository = HistoryRepository();
   final _talkedRepository = TalkedRepository();
   final _purchases = PurchaseRepository.instance;
+  final _soundSettings = SoundSettingsRepository();
 
   Set<String> _disabledTagIds = {};
   bool _reminderEnabled = false;
+  bool _sfxEnabled = true;
   int _reminderMinutes = 19 * 60;
   bool _privacyOptionsRequired = false;
   bool _loading = true;
@@ -80,14 +83,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final reminderEnabled = await _notificationService.loadEnabled();
     final minutes = await _notificationService.loadMinutesSinceMidnight();
     final privacyRequired = await AdService.isPrivacyOptionsRequired();
+    final sfx = await _soundSettings.loadEnabled();
     if (!mounted) return;
     setState(() {
+      _sfxEnabled = sfx;
       _disabledTagIds = disabled;
       _reminderEnabled = reminderEnabled;
       _reminderMinutes = minutes;
       _privacyOptionsRequired = privacyRequired;
       _loading = false;
     });
+  }
+
+  Future<void> _onSfxChanged(bool enabled) async {
+    setState(() => _sfxEnabled = enabled);
+    await _soundSettings.setEnabled(enabled);
   }
 
   Future<void> _toggleTag(String tagId) async {
@@ -227,6 +237,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ],
                           ),
+                  ),
+                  const SizedBox(height: 16),
+                  _SettingsSection(
+                    borderColor: borderColor,
+                    fillColor: colors.cardBackground,
+                    title: 'ガチャの演出',
+                    child: SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('効果音'),
+                      subtitle: const Text('マナーモードのときは鳴りません'),
+                      value: _sfxEnabled,
+                      onChanged: _onSfxChanged,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   _SettingsSection(

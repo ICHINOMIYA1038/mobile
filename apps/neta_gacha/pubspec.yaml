@@ -50,6 +50,7 @@ dependencies:
   app_polish:
     path: ../../packages/app_polish
   wakelock_plus: ^1.7.0
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:
@@ -97,6 +98,9 @@ flutter:
 
   assets:
     - assets/prompts/
+    # ガチャ演出（Blender で描いた 1080x1920 の HEVC・効果音・最後のコマの静止画）。
+    # 作り直しの元は reports/2026-12-07-app-quality/gacha-fx/neta_gacha/v2/。
+    - assets/gacha_fx/
 
   # UI用の丸ゴシック(Zen Maru Gothic)と、お題カード用の手書き風(Yomogi)。
   # どちらもGoogle Fonts配布のOFLライセンスフォント(assets/fonts/OFL-*.txt同梱)。

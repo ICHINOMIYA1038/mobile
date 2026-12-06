@@ -11,6 +11,7 @@ import '../data/ng_settings_repository.dart';
 import '../data/prompt_repository.dart';
 import '../data/talked_repository.dart';
 import '../models/prompt.dart';
+import '../models/rarity.dart';
 
 /// ガチャの抽選を司る。ガチャ画面と配信モードで同じ 1 個を使う。
 ///
@@ -62,6 +63,9 @@ class GachaController extends ChangeNotifier {
   /// 今のお題を引いた場面（札に出す名前に使う）。
   String? currentSituationId;
   bool currentIsFavorite = false;
+
+  /// 今の札のレア度。引くたびに抽選する（[Rarity] の説明を参照）。
+  Rarity currentRarity = Rarity.n;
 
   /// 抽選のたびに増える通し番号。0 はまだ引いていない。演出の再生の合図に使う。
   int drawSequence = 0;
@@ -179,6 +183,7 @@ class GachaController extends ChangeNotifier {
     currentPrompt = picked;
     currentSituationId = _situationId;
     currentIsFavorite = _favoriteIds.contains(picked.id);
+    currentRarity = Rarity.roll(_random);
     drawSequence++;
     await _historyRepository.recordShown(_situationId, picked.id);
     notifyListeners();

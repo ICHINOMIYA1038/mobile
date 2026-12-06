@@ -151,3 +151,14 @@ flutter test
   商品が無い間は「ただいま購入できません」と出るだけで、ほかは動く）
 - Info.plist の iPhone の向きに横を追加（配信モードのため。ふだんは縦に固定）
 - 提出前にストアのスクショを撮り直す（`integration_test/screenshots_test.dart` は新しい画面に合わせ済み）
+
+## 2026-12-07 ガチャ演出の動画（feat/gacha-fx-video）
+
+- 引くたびにレア度を抽選（N 50%・R 30%・SR 15%・SSR 5%、`lib/models/rarity.dart`）。有料で引く回数を増やす仕組みは無い
+- ノブを回すと、レア度の Blender 動画（`assets/gacha_fx/`、1080x1920 HEVC・効果音 m4a・最後のコマの静止画、合計 3.5MB）を
+  全画面で流し、最後のコマの札に文字を重ねる。どこを押しても最後のコマへ飛び、もう一度押すと閉じる（`lib/ui/gacha/gacha_fx.dart`）
+- 画面が 9:16 でないときは cover で切り抜き、札の縁の内側半分より内側は切らない（`gachaFxVideoRect`）。札の位置は同じ計算で写す
+- 効果音は設定の「効果音」でオン・オフ（既定オン）。iOS の音は ambient にしてあり、マナーモードでは鳴らず、配信の BGM も止めない
+- 動きを減らす設定・配信モードでは動画を使わない（今までの Flutter の演出）
+- 端末での確認は `flutter test integration_test/gacha_fx_test.dart -d <シミュレーター>`。動画の元と札の位置は
+  reports/2026-12-07-app-quality/gacha-fx/neta_gacha/v2/（handoff.json）
