@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../funnel.dart';
@@ -185,6 +188,10 @@ class _StudyScreenState extends State<StudyScreen> {
   void _next() {
     setState(() => _index++);
     if (_scroll.hasClients) _scroll.jumpTo(0);
+    // 全問正解で結果を開いた直後。依頼を出すかどうかは ReviewPrompter が決める
+    if (_index >= _questions.length && _draft.correct == _questions.length) {
+      unawaited(ReviewPrompter.instance.recordWin());
+    }
   }
 
   /// 解き終えたその場で、次の論点の説明と3問へ進む。初日に3回以上答えた人ほど後日戻るため（pairof-shikaku の docs/takken-retention.md）
@@ -287,6 +294,14 @@ class _StudyScreenState extends State<StudyScreen> {
         disabled: _sending,
         onAnswer: _answer,
         shownOn: 'study',
+        onAskWhy: () => showExplainSheet(
+          context,
+          questionId: q.id,
+          statement: q.statement,
+          where: q.topic,
+          graded: graded,
+          askNow: true,
+        ),
       ),
       const SizedBox(height: 12),
       OutlinedButton.icon(

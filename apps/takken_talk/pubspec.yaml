@@ -39,6 +39,8 @@ dependencies:
   firebase_crashlytics: ^5.2.7
   app_insights:
     path: ../../packages/app_insights
+  app_polish:
+    path: ../../packages/app_polish
   http: ^1.6.0
   shared_preferences: ^2.5.5
   purchases_flutter: ^10.9.1

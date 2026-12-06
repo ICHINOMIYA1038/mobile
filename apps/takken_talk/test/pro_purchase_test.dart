@@ -16,10 +16,10 @@ import 'package:takken_talk/state/app_state.dart';
 
 const _price = '¥3,000';
 
-Package _package({double price = 3000, String label = _price}) => Package(
+Package _package({double price = 3000, String label = _price, IntroductoryPrice? intro}) => Package(
   r'$rc_monthly',
   PackageType.monthly,
-  StoreProduct(AppConfig.proProductId, '', 'Pro', price, label, 'JPY'),
+  StoreProduct(AppConfig.proProductId, '', 'Pro', price, label, 'JPY', introductoryPrice: intro),
   const PresentedOfferingContext('default', null, null),
 );
 
@@ -37,6 +37,7 @@ void main() {
   tearDown(() {
     PurchaseService.offeringsForTest = null;
     PurchaseService.purchaseForTest = null;
+    PurchaseService.introEligibleForTest = null;
   });
 
   Future<void> open(WidgetTester tester, {String priceLabel = _price, Map<String, dynamic>? homeData}) async {
@@ -59,7 +60,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    expect(find.text(priceLabel), findsOneWidget);
+    if (priceLabel.isNotEmpty) expect(find.text(priceLabel), findsOneWidget);
   }
 
   bool canClose(WidgetTester tester) => tester.widget<PopScope>(find.descendant(of: find.byType(ProScreen), matching: find.byWidgetPredicate((w) => w is PopScope))).canPop;
@@ -132,5 +133,43 @@ void main() {
     await tester.pump();
     expect(find.text('購入を受け付けました'), findsOneWidget);
     expect(canClose(tester), isTrue);
+  });
+
+  group('無料体験', () {
+    const week = IntroductoryPrice(0, '¥0', 'P1W', 1, PeriodUnit.week, 1);
+    setUp(() {
+      PurchaseService.offeringsForTest = () async => Offerings({
+        'default': Offering('default', '', const {}, [_package(intro: week)]),
+      });
+    });
+
+    testWidgets('無料の導入オファーがあり使えるなら「7日間 無料で試す」と、その後の価格・自動更新を出す', (tester) async {
+      PurchaseService.introEligibleForTest = (_) async => true;
+      Package? bought;
+      PurchaseService.purchaseForTest = (p) async {
+        bought = p;
+        throw PurchaseCancelledException();
+      };
+      await open(tester, priceLabel: '');
+      expect(find.text('7日間 無料で試す'), findsOneWidget);
+      expect(find.text('その後 月額 $_price（自動更新）'), findsOneWidget);
+      expect(find.textContaining('月額 $_price で自動更新されます'), findsOneWidget);
+      await tester.tap(find.text('7日間 無料で試す'));
+      await tester.pumpAndSettle();
+      expect(bought?.storeProduct.identifier, AppConfig.proProductId);
+    });
+
+    testWidgets('使えない人（または分からないとき）は今までの表示', (tester) async {
+      PurchaseService.introEligibleForTest = (_) async => false;
+      await open(tester);
+      expect(find.textContaining('無料で試す'), findsNothing);
+    });
+  });
+
+  test('無料体験の長さの表示', () {
+    expect(freeTrialLength(const IntroductoryPrice(0, '¥0', 'P1W', 1, PeriodUnit.week, 1)), '7日間');
+    expect(freeTrialLength(const IntroductoryPrice(0, '¥0', 'P3D', 1, PeriodUnit.day, 3)), '3日間');
+    expect(freeTrialLength(const IntroductoryPrice(100, '¥100', 'P1M', 1, PeriodUnit.month, 1)), isNull, reason: '有料の導入価格は無料と言わない');
+    expect(freeTrialLength(null), isNull);
   });
 }
