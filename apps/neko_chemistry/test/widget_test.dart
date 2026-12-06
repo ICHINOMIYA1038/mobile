@@ -3,7 +3,9 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:neko_chemistry/data/progress_repository.dart';
+import 'package:neko_chemistry/data/purchase_repository.dart';
 import 'package:neko_chemistry/logic/quiz_controller.dart';
 import 'package:neko_chemistry/main.dart';
 import 'package:neko_chemistry/ui/screens/quiz_screen.dart';
@@ -25,9 +27,40 @@ Future<void> _pumpUntil(WidgetTester tester, Finder finder) async {
 /// タップ前にスクロールして画面内に入れる(実機ではSingleChildScrollViewが
 /// 普通にスクロールするだけで問題ない)。
 Future<void> _tapAfterScroll(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    // ListView は画面外を作らないので、見つかるまで下へ送る。
+    await tester.scrollUntilVisible(
+      finder,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
   await tester.ensureVisible(finder);
   await tester.pump();
   await tester.tap(finder);
+}
+
+/// ストアにつながらない環境（テスト・シミュレーター）を模す。
+class NoStoreIap implements InAppPurchase {
+  @override
+  Future<bool> isAvailable() async => false;
+
+  @override
+  Stream<List<PurchaseDetails>> get purchaseStream => const Stream.empty();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnsupportedError('ストアが無い環境では呼ばれないはず: ${invocation.memberName}');
+}
+
+Widget _app() =>
+    NekoChemistryApp(purchases: PurchaseRepository(iap: NoStoreIap())..init());
+
+/// フッターのタブを押す。
+Future<void> _tab(WidgetTester tester, String label) async {
+  await tester.tap(find.widgetWithText(NavigationDestination, label));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
 }
 
 void main() {
@@ -40,44 +73,55 @@ void main() {
   // 2つ目以降のasset読み込みが解決しなくなることがある。毎回クリアする。
   tearDown(() => rootBundle.clear());
 
-  testWidgets('初回起動時はオンボーディングが表示され、完了後は二度と表示されない', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('初回起動時はオンボーディングが表示され、完了後は二度と表示されない', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const NekoChemistryApp());
+    await tester.pumpWidget(_app());
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('ようこそ!'), findsOneWidget);
-    expect(find.text('高校化学'), findsNothing);
+    await _pumpUntil(tester, find.text('次のテストは\nいつ？'));
+    expect(find.text('次のテストは\nいつ？'), findsOneWidget);
+    expect(find.text('今日の 12 問'), findsNothing);
 
-    // 最後のページまで「次へ」を押し進める。
-    for (var i = 0; i < 3; i++) {
-      await tester.tap(find.text('次へ'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-    }
+    await tester.tap(find.text('2 週間後'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('範囲は？'), findsOneWidget);
+
+    await tester.tap(find.text('物質量'));
+    await tester.pump();
+    await tester.tap(find.text('酸と塩基'));
+    await tester.pump();
+    await _tapAfterScroll(tester, find.text('次へ'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // 2 単元 60 問を 2 週間で：1 日 12 問で 1 周できる見通しが出る。
+    expect(find.text('テストまで あと 14 日'), findsOneWidget);
+    await _pumpUntil(tester, find.textContaining('範囲の 60 問をひと通り'));
+    expect(find.textContaining('範囲の 60 問をひと通り'), findsOneWidget);
 
     await _tapAfterScroll(tester, find.text('はじめる'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(find.text('高校化学'), findsOneWidget);
+    await _pumpUntil(tester, find.text('今日の 12 問'));
+    expect(find.text('今日の 12 問'), findsOneWidget);
+    expect(find.text('12 問をはじめる'), findsOneWidget);
 
     final seen = await ProgressRepository().hasSeenOnboarding();
     expect(seen, isTrue);
   });
 
-  testWidgets('ホーム画面が表示され、ランダム挑戦→出題設定→クイズ画面と遷移する', (
+  testWidgets('今日の画面が出て、範囲のタブからランダム挑戦→出題設定→クイズ画面と遷移する', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const NekoChemistryApp());
+    await tester.pumpWidget(_app());
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('高校化学'), findsOneWidget);
+    await _pumpUntil(tester, find.text('今日の 12 問'));
+    expect(find.text('今日の 12 問'), findsOneWidget);
+    await _tab(tester, '範囲');
+    await _pumpUntil(tester, find.text('ランダムに挑戦'));
     expect(find.text('ランダムに挑戦'), findsOneWidget);
-    expect(find.text('分野を選んで挑戦'), findsOneWidget);
 
     await _tapAfterScroll(tester, find.text('ランダムに挑戦'));
     await tester.pump();
@@ -121,9 +165,7 @@ void main() {
     expect(find.text('第1問 / 510'), findsNothing);
   });
 
-  testWidgets('★でブックマークした問題は、ブックマーク復習モードでだけ出題される', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('★でブックマークした問題は、ブックマーク復習モードでだけ出題される', (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: QuizScreen(controller: QuizController(questionCount: 1)),
@@ -157,9 +199,11 @@ void main() {
   });
 
   testWidgets('出題数を選ぶとその件数だけ出題される', (WidgetTester tester) async {
-    await tester.pumpWidget(const NekoChemistryApp());
+    await tester.pumpWidget(_app());
     await tester.pump();
     await tester.pump();
+    await _tab(tester, '範囲');
+    await _pumpUntil(tester, find.text('ランダムに挑戦'));
 
     await _tapAfterScroll(tester, find.text('ランダムに挑戦'));
     await tester.pump();
@@ -177,9 +221,11 @@ void main() {
   });
 
   testWidgets('分野を選んで挑戦すると、選んだ単元だけ出題される', (WidgetTester tester) async {
-    await tester.pumpWidget(const NekoChemistryApp());
+    await tester.pumpWidget(_app());
     await tester.pump();
     await tester.pump();
+    await _tab(tester, '範囲');
+    await _pumpUntil(tester, find.text('ランダムに挑戦'));
 
     await _tapAfterScroll(tester, find.text('分野を選んで挑戦'));
     await tester.pump();
@@ -200,51 +246,52 @@ void main() {
     expect(find.text('第1問 / 20'), findsOneWidget);
   });
 
-  testWidgets('フッターの常時ナビゲーションから設定画面に遷移できる', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const NekoChemistryApp());
+  testWidgets('今日の画面の右上から設定画面に遷移できる', (WidgetTester tester) async {
+    await tester.pumpWidget(_app());
     await tester.pump();
     await tester.pump();
 
-    await tester.tap(find.widgetWithText(NavigationDestination, '設定'));
+    await _pumpUntil(tester, find.byTooltip('設定'));
+    await tester.tap(find.byTooltip('設定'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await _pumpUntil(tester, find.text('復習リマインダー'));
+    expect(find.text('購入を復元'), findsOneWidget);
 
     expect(find.text('復習リマインダー'), findsOneWidget);
     expect(find.text('学習データをリセット'), findsOneWidget);
   });
 
-  testWidgets('進捗画面に学習カレンダーと実績バッジのセクションが表示される', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const NekoChemistryApp());
+  testWidgets('進捗画面に学習カレンダーと実績バッジのセクションが表示される', (WidgetTester tester) async {
+    await tester.pumpWidget(_app());
     await tester.pump();
     await tester.pump();
 
-    await tester.tap(find.widgetWithText(NavigationDestination, '進捗'));
+    await _tab(tester, '猫');
+    await _pumpUntil(tester, find.text('猫の部屋'));
+    await _tapAfterScroll(tester, find.text('進捗'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await _pumpUntil(tester, find.text('累計回答'));
 
     // ListViewは画面外のウィジェットを遅延構築するため、スクロールしながら探す。
     await tester.dragUntilVisible(
       find.text('学習カレンダー'),
-      find.byType(ListView),
+      find.byType(ListView).last,
       const Offset(0, -300),
     );
     expect(find.text('学習カレンダー'), findsOneWidget);
 
     await tester.dragUntilVisible(
       find.text('実績バッジ'),
-      find.byType(ListView),
+      find.byType(ListView).last,
       const Offset(0, -300),
     );
     expect(find.text('実績バッジ'), findsOneWidget);
 
     await tester.dragUntilVisible(
       find.text('猫のきせかえ'),
-      find.byType(ListView),
+      find.byType(ListView).last,
       const Offset(0, -300),
     );
     expect(find.text('猫のきせかえ'), findsOneWidget);
@@ -253,17 +300,20 @@ void main() {
   testWidgets('進捗画面にまだ十分なデータがないときは猫タイプ診断が「診断できません」表示になる', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const NekoChemistryApp());
+    await tester.pumpWidget(_app());
     await tester.pump();
     await tester.pump();
 
-    await tester.tap(find.widgetWithText(NavigationDestination, '進捗'));
+    await _tab(tester, '猫');
+    await _pumpUntil(tester, find.text('猫の部屋'));
+    await _tapAfterScroll(tester, find.text('進捗'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await _pumpUntil(tester, find.text('累計回答'));
 
     await tester.dragUntilVisible(
       find.textContaining('猫タイプ診断'),
-      find.byType(ListView),
+      find.byType(ListView).last,
       const Offset(0, -200),
     );
     expect(find.textContaining('5問以上解くと診断できます'), findsOneWidget);
@@ -271,32 +321,33 @@ void main() {
     // 学習記録シェアカードのボタンも表示されていること。
     await tester.dragUntilVisible(
       find.text('学習記録をシェア'),
-      find.byType(ListView),
+      find.byType(ListView).last,
       const Offset(0, -200),
     );
     expect(find.text('学習記録をシェア'), findsOneWidget);
   });
 
   testWidgets('設定画面で通知時刻を選ぶ項目が表示される', (WidgetTester tester) async {
-    await tester.pumpWidget(const NekoChemistryApp());
+    await tester.pumpWidget(_app());
     await tester.pump();
     await tester.pump();
 
-    await tester.tap(find.widgetWithText(NavigationDestination, '設定'));
+    await _pumpUntil(tester, find.byTooltip('設定'));
+    await tester.tap(find.byTooltip('設定'));
     await tester.pump();
     await _pumpUntil(tester, find.text('通知時刻'));
 
     expect(find.text('通知時刻'), findsOneWidget);
   });
 
-  testWidgets('暗記カードで「覚えた」を押すと次のカードに進み、記録が保存される', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const NekoChemistryApp());
+  testWidgets('暗記カードで「覚えた」を押すと次のカードに進み、記録が保存される', (WidgetTester tester) async {
+    await tester.pumpWidget(_app());
     await tester.pump();
     await tester.pump();
 
-    await tester.tap(find.widgetWithText(NavigationDestination, '用語集'));
+    await _tab(tester, '範囲');
+    await _pumpUntil(tester, find.text('用語集・周期表'));
+    await _tapAfterScroll(tester, find.text('用語集・周期表'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('暗記カード'));
@@ -315,11 +366,13 @@ void main() {
   });
 
   testWidgets('用語集の元素周期表タブから元素の詳細が見られる', (WidgetTester tester) async {
-    await tester.pumpWidget(const NekoChemistryApp());
+    await tester.pumpWidget(_app());
     await tester.pump();
     await tester.pump();
 
-    await tester.tap(find.widgetWithText(NavigationDestination, '用語集'));
+    await _tab(tester, '範囲');
+    await _pumpUntil(tester, find.text('用語集・周期表'));
+    await _tapAfterScroll(tester, find.text('用語集・周期表'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('元素周期表'));

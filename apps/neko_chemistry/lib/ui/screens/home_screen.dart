@@ -1,12 +1,22 @@
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/progress_repository.dart';
+import '../../data/units.dart';
+import '../../logic/daily_planner.dart';
 import '../../logic/quiz_controller.dart';
+import '../../logic/today_service.dart';
+import '../pro.dart';
 import '../theme.dart';
+import '../widgets/app_shell.dart';
 import '../widgets/cat_mascot.dart';
+import '../widgets/growing_cat.dart';
+import '../widgets/neko_button.dart';
+import '../widgets/plan_parts.dart';
 import 'quiz_screen.dart';
-import 'quiz_setup_screen.dart';
+import 'settings_screen.dart';
 
+/// 今日の 12 問。ホームの中心。
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -15,190 +25,337 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _progressRepository = ProgressRepository();
-
-  int _weakCount = 0;
-  int _bookmarkCount = 0;
-  StreakData _streak = const StreakData();
+  final _service = TodayService();
+  TodaySnapshot? _snap;
   CatAccessory _accessory = CatAccessory.none;
+  bool _loadStarted = false;
 
   @override
-  void initState() {
-    super.initState();
-    _loadProgress();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_loadStarted) {
+      _loadStarted = true;
+      _load();
+    }
   }
 
-  Future<void> _loadProgress() async {
-    final weakIds = await _progressRepository.loadWeakQuestionIds();
-    final bookmarkIds = await _progressRepository.loadBookmarkedQuestionIds();
-    final streak = await _progressRepository.loadStreak();
-    final accessoryId = await _progressRepository.loadSelectedAccessory();
+  Future<void> _load() async {
+    final snap = await _service.load(pro: ProScope.isPro(context));
+    final accessoryId = await ProgressRepository().loadSelectedAccessory();
     if (!mounted) return;
     setState(() {
-      _weakCount = weakIds.length;
-      _bookmarkCount = bookmarkIds.length;
-      _streak = streak;
+      _snap = snap;
       _accessory = CatAccessory.fromId(accessoryId);
     });
   }
 
-  void _openSetup({required bool byUnit}) {
-    Navigator.of(context)
-        .push(
-          MaterialPageRoute(settings: const RouteSettings(name: 'quiz_setup'), builder: (_) => QuizSetupScreen(byUnit: byUnit)),
-        )
-        .then((_) => _loadProgress());
+  Future<void> _start() async {
+    final s = _snap;
+    if (s == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'daily_quiz'),
+        builder: (_) => QuizScreen(
+          controller: QuizController(
+            dailyIds: s.daily.remaining,
+            dailyTotal: s.daily.ids.length,
+          ),
+        ),
+      ),
+    );
+    await _load();
+  }
+
+  Future<void> _addRound() async {
+    await _service.addRound(pro: ProScope.isPro(context));
+    await _load();
+    if (mounted) await _start();
   }
 
   @override
   Widget build(BuildContext context) {
-    const frameSize = Size(220, 160);
-    final colors = AppColors.of(context);
-
+    final s = _snap;
     return Scaffold(
-      appBar: AppBar(),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+      appBar: AppBar(
+        actions: [
+          IconButton(
+            tooltip: '設定',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => Navigator.of(context)
+                .push(
+                  MaterialPageRoute(
+                    settings: const RouteSettings(name: 'settings'),
+                    builder: (_) => const SettingsScreen(),
+                  ),
+                )
+                .then((_) => _load()),
+          ),
+        ],
+      ),
+      body: s == null
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
                 children: [
                   Text(
-                    '猫と学ぶ',
+                    jpDate(s.today),
+                    style: TextStyle(
+                      color: AppColors.of(
+                        context,
+                      ).textPrimary.withValues(alpha: 0.6),
+                      fontSize: 15,
+                    ),
+                  ),
+                  Text(
+                    '今日の $kDailySize 問',
                     style: Theme.of(
                       context,
-                    ).textTheme.titleLarge?.copyWith(color: labMint),
+                    ).textTheme.headlineMedium?.copyWith(fontSize: 32),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    '高校化学',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.headlineMedium?.copyWith(fontSize: 34),
-                  ),
-                  if (_streak.current > 0) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.local_fire_department,
-                          color: nekoOrange,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${_streak.current}日連続学習中',
-                          style: const TextStyle(
-                            color: nekoOrange,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: 32),
-                  SizedBox(
-                    width: frameSize.width,
-                    height: frameSize.height,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Positioned.fill(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: colors.cardBackground,
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(
-                                color: nekoOrange.withValues(alpha: 0.35),
-                                width: 2,
-                              ),
-                            ),
-                            child: const Center(
-                              child: Text(
-                                'H₂O\nNaCl\nCH₄',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: labMint,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 20,
-                                  height: 1.6,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        CatMascot(trackSize: frameSize, accessory: _accessory),
-                      ],
+                  _CatRow(snap: s, accessory: _accessory),
+                  FadeSlideIn(
+                    index: 0,
+                    child: _TodayCard(
+                      snap: s,
+                      onStart: _start,
+                      onMore: _addRound,
                     ),
                   ),
-                  const SizedBox(height: 40),
-                  _ModeCard(
-                    icon: Icons.shuffle,
-                    title: 'ランダムに挑戦',
-                    subtitle: '全単元からランダムに出題',
-                    color: nekoOrange,
-                    onTap: () => _openSetup(byUnit: false),
-                  ),
-                  const SizedBox(height: 12),
-                  _ModeCard(
-                    icon: Icons.category,
-                    title: '分野を選んで挑戦',
-                    subtitle: '苦手な単元を選んで集中特訓',
-                    color: labMint,
-                    onTap: () => _openSetup(byUnit: true),
-                  ),
-                  const SizedBox(height: 16),
-                  OutlinedButton(
-                    onPressed: _weakCount == 0
-                        ? null
-                        : () {
-                            Navigator.of(context)
-                                .push(
-                                  MaterialPageRoute(settings: const RouteSettings(name: 'quiz'), 
-                                    builder: (_) => QuizScreen(
-                                      controller: QuizController(
-                                        weakReviewOnly: true,
-                                      ),
-                                    ),
-                                  ),
-                                )
-                                .then((_) => _loadProgress());
-                          },
-                    child: Text(
-                      _weakCount == 0
-                          ? '苦手問題はまだありません'
-                          : '苦手問題を復習する($_weakCount問)',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: _bookmarkCount == 0
-                        ? null
-                        : () {
-                            Navigator.of(context)
-                                .push(
-                                  MaterialPageRoute(settings: const RouteSettings(name: 'quiz'), 
-                                    builder: (_) => QuizScreen(
-                                      controller: QuizController(
-                                        bookmarkOnly: true,
-                                      ),
-                                    ),
-                                  ),
-                                )
-                                .then((_) => _loadProgress());
-                          },
-                    child: Text(
-                      _bookmarkCount == 0
-                          ? 'ブックマークはまだありません'
-                          : 'ブックマークを復習する($_bookmarkCount問)',
-                    ),
-                  ),
+                  const SizedBox(height: 14),
+                  FadeSlideIn(index: 1, child: _RangeCard(snap: s)),
+                  const SizedBox(height: 14),
+                  FadeSlideIn(index: 2, child: _StreakRow(streak: s.streak)),
                 ],
               ),
             ),
+    );
+  }
+}
+
+class _CatRow extends StatelessWidget {
+  const _CatRow({required this.snap, required this.accessory});
+
+  final TodaySnapshot snap;
+  final CatAccessory accessory;
+
+  String get _say {
+    final d = snap.daily;
+    if (d.isDone) return '今日の分、できたね！';
+    if (d.answered.isNotEmpty) return 'あと ${d.remaining.length} 問！';
+    if (snap.reviewCount > 0) return '苦手が ${snap.reviewCount} 問、戻ってきたよ';
+    final days = snap.outlook.daysLeft;
+    if (days != null && days >= 0 && days <= 3) return 'テストまで あと $days 日！';
+    return 'いっしょに解こう';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        GrowingCat(growth: snap.growth, accessory: accessory, size: 128),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 64),
+            child: PopIn(
+              key: ValueKey(_say),
+              child: _Bubble(text: _say),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.of(context).cardBackground,
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(18),
+          topRight: Radius.circular(18),
+          bottomRight: Radius.circular(18),
+          bottomLeft: Radius.circular(4),
+        ),
+        border: Border.all(color: nekoOrange.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: AppColors.of(context).textPrimary,
+        ),
+      ),
+    );
+  }
+}
+
+class _TodayCard extends StatelessWidget {
+  const _TodayCard({
+    required this.snap,
+    required this.onStart,
+    required this.onMore,
+  });
+
+  final TodaySnapshot snap;
+  final VoidCallback onStart;
+  final VoidCallback onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final d = snap.daily;
+    final remaining = d.remaining.length;
+    final minutes = (remaining * 40 / 60).ceil();
+
+    Widget dotLabel(Color c, String t) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(t, style: TextStyle(fontSize: 14, color: colors.textPrimary)),
+      ],
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: colors.cardBackground,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: d.isDone
+          ? Column(
+              children: [
+                Row(
+                  children: [
+                    const PopIn(child: _DoneStamp()),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        '${d.ids.length} 問中 ${d.correct} 問 正解',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                NekoButton(
+                  key: const ValueKey('more_round'),
+                  label: 'もう $kDailySize 問',
+                  color: labMint,
+                  onTap: onMore,
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    CountUp(
+                      value: remaining,
+                      style: const TextStyle(
+                        fontSize: 56,
+                        fontWeight: FontWeight.w900,
+                        color: nekoOrange,
+                        height: 1,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '問',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '約 $minutes 分',
+                      style: TextStyle(
+                        color: colors.textPrimary.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 4,
+                  children: [
+                    if (snap.reviewCount > 0)
+                      dotLabel(Colors.redAccent, '苦手の戻り ${snap.reviewCount}'),
+                    dotLabel(labMint, '範囲から ${snap.newCount}'),
+                  ],
+                ),
+                if (d.answered.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _ProgressDots(total: d.ids.length, done: d.answered.length),
+                ],
+                const SizedBox(height: 16),
+                NekoButton(
+                  key: const ValueKey('start_daily'),
+                  label: d.answered.isEmpty
+                      ? '${d.ids.length} 問をはじめる'
+                      : 'つづきから（${d.answered.length + 1} 問目）',
+                  onTap: d.ids.isEmpty ? null : onStart,
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _DoneStamp extends StatelessWidget {
+  const _DoneStamp();
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: -0.15,
+      child: Container(
+        width: 76,
+        height: 76,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: const Color(0xFFD9433B), width: 4),
+        ),
+        child: const Text(
+          'できた',
+          style: TextStyle(
+            color: Color(0xFFD9433B),
+            fontWeight: FontWeight.w900,
+            fontSize: 18,
           ),
         ),
       ),
@@ -206,84 +363,195 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _ModeCard extends StatelessWidget {
-  const _ModeCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    required this.onTap,
-  });
+class _ProgressDots extends StatelessWidget {
+  const _ProgressDots({required this.total, required this.done});
+  final int total;
+  final int done;
 
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color color;
-  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < total; i++)
+          Expanded(
+            child: Container(
+              height: 6,
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              decoration: BoxDecoration(
+                color: i < done
+                    ? nekoOrange
+                    : nekoOrange.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _RangeCard extends StatelessWidget {
+  const _RangeCard({required this.snap});
+  final TodaySnapshot snap;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
+    final plan = snap.plan;
+    final o = snap.outlook;
+    final days = o.daysLeft;
+    final units = plan == null || plan.units.isEmpty
+        ? 'ぜんぶの単元'
+        : [
+            for (final u in kAllUnits)
+              if (plan.units.contains(u)) u,
+          ].join('・');
+
+    return Pressable(
+      onTap: () => ShellTabs.select(context, 1),
       child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: colors.cardBackground,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: color.withValues(alpha: 0.4), width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          border: Border.all(color: labMint.withValues(alpha: 0.4), width: 1.5),
         ),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: color),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: plan == null
+            ? Row(
                 children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                      color: colors.textPrimary,
+                  const Icon(Icons.event, color: labMint),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'テストの日と範囲を決める',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                        color: colors.textPrimary,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  Icon(
+                    Icons.chevron_right,
+                    color: colors.textPrimary.withValues(alpha: 0.4),
+                  ),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          plan.testDate == null
+                              ? 'テストの範囲'
+                              : 'テスト ${shortDate(plan.testDate!)} まで',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      if (days != null)
+                        Text(
+                          days > 0
+                              ? 'あと $days 日'
+                              : days == 0
+                              ? '今日！'
+                              : 'おつかれさま',
+                          style: const TextStyle(
+                            color: nekoOrange,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 20,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
                   Text(
-                    subtitle,
+                    units,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       color: colors.textPrimary.withValues(alpha: 0.7),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(
+                              begin: 0,
+                              end: o.rangeTotal == 0
+                                  ? 0
+                                  : o.rangeDone / o.rangeTotal,
+                            ),
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 900),
+                            curve: Curves.easeOutCubic,
+                            builder: (_, v, _) => LinearProgressIndicator(
+                              value: v,
+                              minHeight: 8,
+                              color: labMint,
+                              backgroundColor: labMint.withValues(alpha: 0.15),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        '${o.rangeDone} / ${o.rangeTotal}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
-            ),
-            Icon(
-              Icons.chevron_right,
-              color: colors.textPrimary.withValues(alpha: 0.4),
-            ),
-          ],
-        ),
       ),
+    );
+  }
+}
+
+class _StreakRow extends StatelessWidget {
+  const _StreakRow({required this.streak});
+  final StreakData streak;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final n = streak.current;
+    return Row(
+      children: [
+        for (var i = 0; i < 7; i++)
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Icon(
+              Icons.pets,
+              size: 18,
+              color: i < (n % 7 == 0 && n > 0 ? 7 : n % 7)
+                  ? nekoOrange
+                  : nekoOrange.withValues(alpha: 0.18),
+            ),
+          ),
+        const SizedBox(width: 8),
+        Text(
+          n > 0 ? '$n 日つづいてる' : '今日からはじめよう',
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: colors.textPrimary.withValues(alpha: 0.8),
+          ),
+        ),
+      ],
     );
   }
 }
