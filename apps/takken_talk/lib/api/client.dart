@@ -94,7 +94,7 @@ class ApiClient {
   }
 
   /// JSON の通信。401（知らないトークン）なら学習者を作り直して1回だけやり直す。
-  /// timeout: AI が文章を書く通信（Pro の学習プラン・模擬試験の講評）は長めに待つ
+  /// timeout: AI が文章を書く通信（Pro の学習プラン）と模擬試験の採点は長めに待つ
   Future<Map<String, dynamic>> _json(String method, String path, {Object? body, bool retried = false, Duration timeout = const Duration(seconds: 30)}) async {
     if (_token == null) await ensureUser();
     final req = http.Request(method, Uri.parse('$baseUrl$path'))..headers.addAll(_headers);
@@ -166,7 +166,7 @@ class ApiClient {
   /// 試験日（YYYY-MM-DD か null）・呼び名・進め方（drill / standard / fast）。渡したものだけ変える
   Future<void> patchSettings(Map<String, Object?> changes) => _json('PATCH', '$_examPath/settings', body: changes);
 
-  // ---------- Pro だけの機能（/pro/…。Pro でなければ模擬試験は 403 pro_required、分析は pro: false で科目ごとの数字だけ） ----------
+  // ---------- Pro だけの機能（/pro/…。Pro でなければ分析は pro: false で科目ごとの数字だけ） ----------
 
   /// 苦手分析と学習プラン → { pro, report, plan, plansLeft }（形はサイトの src/lib/server/analysis.ts の Report と pro.ts の Plan。docs/pro-analysis.md）。
   /// プランはその日の最初の GET で AI が作る（10〜20秒かかる）。refresh で作り直す（1日3回まで。plansLeft）。Pro でない人は report の予測点と科目だけ
@@ -180,16 +180,21 @@ class ApiClient {
   Future<Map<String, dynamic>> checkPlanTask({required num planAt, required String taskId, required bool done}) =>
       _json('POST', '$_examPath/pro/plan/check', body: {'planAt': planAt, 'taskId': taskId, 'done': done});
 
-  /// 模擬試験を始める → { id, seconds, passLine, questions[{ …PublicQuestion, subject, origin }] }
-  Future<Map<String, dynamic>> startMock() => _json('POST', '$_examPath/pro/mock');
+  // ---------- 4択の模擬試験（/mock4。本試験と同じ 4択・50問・2時間。Pro でなくても1回だけ） ----------
 
-  /// 答えを出す（answers: 問題 id → true / false / null）→ 結果（score・bySubject・review・items）。AI が講評を書くので長めに待つ
-  Future<Map<String, dynamic>> submitMock(String id, Map<String, bool?> answers, int seconds) =>
-      _json('POST', '$_examPath/pro/mock/${Uri.encodeComponent(id)}', body: {'answers': answers, 'seconds': seconds}, timeout: const Duration(seconds: 60));
+  /// 入口 → { pro, freeLeft, canStart, size, minutes, passLine, plan[{ key, label, planned }], history[{ id, finishedAt, score, total, passLine }], open: { id, startedAt, deadline } | null }
+  Future<Map<String, dynamic>> mock4Index() => _json('GET', '$_examPath/mock4');
 
-  /// 終えた模擬試験の記録 → { pro, history[{ id, finishedAt, score, total, passLine }] }
-  Future<Map<String, dynamic>> mockHistory() => _json('GET', '$_examPath/pro/mock');
-  Future<Map<String, dynamic>> mockResult(String id) => _json('GET', '$_examPath/pro/mock/${Uri.encodeComponent(id)}');
+  /// 始める（時間内の解きかけがあればそれ）→ { id, seconds（残り秒）, minutes, passLine, free, questions[{ id, no, subjectLabel, stem, options[4], origin }] }。
+  /// Pro でなく無料の回も使い切っていれば 403 pro_required
+  Future<Map<String, dynamic>> startMock4() => _json('POST', '$_examPath/mock4');
+
+  /// 答えを出す（answers: 問の id → 1〜4 / null）→ 結果（score・passed・bySubject・review・questions に choice・answer・correct・optionNotes）
+  Future<Map<String, dynamic>> submitMock4(String id, Map<String, int?> answers, int seconds) =>
+      _json('POST', '$_examPath/mock4/${Uri.encodeComponent(id)}', body: {'answers': answers, 'seconds': seconds}, timeout: const Duration(seconds: 60));
+
+  /// その模擬試験（解きかけなら問だけ、終わっていれば結果）
+  Future<Map<String, dynamic>> mock4(String id) => _json('GET', '$_examPath/mock4/${Uri.encodeComponent(id)}');
 
   // ---------- 自分 ----------
 
