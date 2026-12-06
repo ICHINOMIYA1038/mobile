@@ -134,16 +134,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) await syncReminder(AppScope.read(context));
   }
 
-  /// 試験日が未設定のときに開く日（今年か来年の10月の第3日曜日）
-  static DateTime _defaultExamDay() {
+  /// 試験日が未設定のときに開く日。サーバーの次の試験日、無ければ次の 1・5・9 月の第4日曜日（FP1級の学科の目安）
+  DateTime _defaultExamDay() {
     final now = DateTime.now();
-    DateTime third(int y) {
-      final first = DateTime(y, 10, 1);
-      return first.add(Duration(days: (7 - first.weekday) % 7 + 14));
+    final today = DateTime(now.year, now.month, now.day);
+    final server = DateTime.tryParse(AppScope.read(context).home?['examDate'] as String? ?? '');
+    if (server != null && !server.isBefore(today)) return server;
+    DateTime fourth(int y, int m) {
+      final first = DateTime(y, m, 1);
+      return first.add(Duration(days: (7 - first.weekday) % 7 + 21));
     }
 
-    final d = third(now.year);
-    return d.isBefore(now) ? third(now.year + 1) : d;
+    for (var y = now.year; y <= now.year + 1; y++) {
+      for (final m in const [1, 5, 9]) {
+        final d = fourth(y, m);
+        if (!d.isBefore(today)) return d;
+      }
+    }
+    return fourth(now.year + 2, 1);
   }
 
   Future<void> _setPace(String key) async {
