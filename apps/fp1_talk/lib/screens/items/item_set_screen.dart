@@ -1,14 +1,20 @@
 import 'dart:async';
 
 import 'package:app_insights/app_insights.dart';
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../state/app_state.dart';
 import '../../theme.dart';
+import '../../today.dart';
 import '../../widgets/calculator.dart';
+import '../../widgets/choice_options.dart';
 import '../../widgets/exam_text.dart';
+import '../../widgets/explain_steps.dart';
+import '../../widgets/hanamaru.dart';
 import '../../widgets/readable.dart';
 import '../common/parts.dart';
+import '../common/reminder_sheet.dart';
 import '../kakomon/explain_sheet.dart';
 import '../pro/mock_result_screen.dart';
 
@@ -21,20 +27,27 @@ import '../pro/mock_result_screen.dart';
 /// - 模擬試験（mock）: 答え合わせはせずに選ぶ・書くだけ。上に残り時間、「答えを出す」でまとめて採点（時間が来たら自動で出す）
 /// - 模擬試験の見直し（review）: 結果の答え・正解・解説を1問ずつ（AIに聞く もできる）
 ///
+/// - 今日の N 問（today）: ホームの今日の分。答えは端末にも残し、最後に花丸・正解の数え上げ・続けた日数の結果
+///
+/// 四答択一は答えた瞬間に赤ペンの丸（不正解は札が揺れて正しい番号に丸）。まちがえたら「なぜ「n」なの？」で AI がすぐ解説する。
 /// 計算に集中する画面なので広告は出さない。
 class ItemSetScreen extends StatefulWidget {
-  const ItemSetScreen({super.key, required this.set, required this.label, this.startAt = 0}) : mock = null, review = null;
+  const ItemSetScreen({super.key, required this.set, required this.label, this.startAt = 0}) : mock = null, review = null, today = null;
 
   /// 模擬試験を解く（POST /pro/mock の返り値: id・deadline・now・items・cases）
-  const ItemSetScreen.mock({super.key, required Map<String, dynamic> this.mock, required this.label}) : set = '', review = null, startAt = 0;
+  const ItemSetScreen.mock({super.key, required Map<String, dynamic> this.mock, required this.label}) : set = '', review = null, startAt = 0, today = null;
 
   /// 模擬試験の結果を1問ずつ見る（`POST /pro/mock/<id>` の返り値。items[].response・result）
-  const ItemSetScreen.review({super.key, required Map<String, dynamic> this.review, required this.label, this.startAt = 0}) : set = '', mock = null;
+  const ItemSetScreen.review({super.key, required Map<String, dynamic> this.review, required this.label, this.startAt = 0}) : set = '', mock = null, today = null;
+
+  /// 今日の N 問を解く（today.dart の TodaySession。答えるたびに端末に残す）
+  const ItemSetScreen.today({super.key, required TodaySession this.today}) : set = '', label = '', mock = null, review = null, startAt = 0;
 
   final String set;
   final String label;
   final Map<String, dynamic>? mock;
   final Map<String, dynamic>? review;
+  final TodaySession? today;
   final int startAt;
 
   @override
@@ -86,6 +99,10 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
 
   bool get _isMock => widget.mock != null;
   bool get _isReview => widget.review != null;
+  bool get _isToday => widget.today != null;
+
+  /// 今日の N 問の結果を見せている
+  bool _summary = false;
 
   @override
   void initState() {
@@ -116,6 +133,15 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
           if (proc != null) _ctl(_process, id, label).text = proc.join('\n');
         }
       }
+    } else if (widget.today case final t?) {
+      _data = {'items': t.items, 'cases': const <String, dynamic>{}};
+      for (final MapEntry(:key, :value) in t.results.entries) {
+        _results[key] = value;
+        if (value['choice'] is num) _sent[key] = {'choice': (value['choice'] as num).toInt()};
+      }
+      final first = t.items.indexWhere((i) => !t.results.containsKey(i['id']));
+      _pos = first < 0 ? 0 : first;
+      _summary = t.complete;
     } else {
       _load();
     }
@@ -321,7 +347,13 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
     });
     try {
       final r = await AppScope.read(context).api.itemAnswer(id, choice: choice, parts: choice == null ? parts : null, process: choice == null && process.isNotEmpty ? process : null);
-      AppInsights.logEvent('item_answer', parameters: {'format': it['format'] as String? ?? '', 'correct': r['correct'] == true ? 1 : 0});
+      AppInsights.logEvent('item_answer', parameters: {'format': it['format'] as String? ?? '', 'correct': r['correct'] == true ? 1 : 0, 'today': _isToday ? 1 : 0});
+      if (widget.today case final t?) {
+        t.results[id] = {...r, 'choice': ?choice};
+        await t.save();
+        // 今日の分を終えた日は、その日の通知を鳴らさない
+        if (t.complete && mounted) unawaited(syncReminder(AppScope.read(context)));
+      }
       if (mounted) {
         setState(() {
           _results[id] = r;
@@ -349,7 +381,7 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
                 Text(widget.label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                 Text('残り ${_clock(left)}', key: const Key('mock-clock'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: left < 600 ? Palette.danger : Palette.inkSoft, fontFeatures: const [FontFeature.tabularFigures()])),
               ])
-            : Text(widget.label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            : Text(_isToday ? '今日の${_items.length}問' : widget.label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         actions: [
           if (_isMock || _isReview)
             IconButton(
@@ -397,7 +429,7 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
                           controller: _scroll,
                           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                           padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-                          children: [Readable(child: _question(items[_pos.clamp(0, items.length - 1)], items.length))],
+                          children: [Readable(child: _summary ? _todaySummary() : _question(items[_pos.clamp(0, items.length - 1)], items.length))],
                         ),
                       ),
                     ),
@@ -438,8 +470,8 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
     final isChoice = _choiceFormats.contains(it['format']);
     final cases = (_data?['cases'] as Map?)?.cast<String, dynamic>() ?? const {};
     final theCase = it['caseId'] != null ? (cases[it['caseId']] as Map?)?.cast<String, dynamic>() : null;
-    final chapterLabel = ((_data?['chapters'] as Map?)?[it['chapterId']] as String?) ?? (it['chapter'] as String?) ?? '';
-    final answered = _isMock ? _items.where(_answeredInMock).length : _items.where((x) => _results.containsKey(x['id']) || x['lastScore'] != null).length;
+    final chapterLabel = ((_data?['chapters'] as Map?)?[it['chapterId']] as String?) ?? (it['chapter'] as String?) ?? _chapterName(it['chapterId']);
+    final answered = _isMock ? _items.where(_answeredInMock).length : _items.where((x) => _results.containsKey(x['id']) || (!_isToday && x['lastScore'] != null)).length;
     final points = ((it['points'] as List?) ?? const []).fold<num>(0, (a, b) => a + (b as num));
     final estimated = (_data?['section'] as Map?)?['estimated'] == true;
     return Column(
@@ -456,6 +488,7 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
               style: const TextStyle(fontSize: 12, color: Palette.inkSoft),
             ),
         ]),
+        if (!_isMock && total <= 30) ...[const SizedBox(height: 8), _segments()],
         const SizedBox(height: 8),
         if (theCase != null) ...[_case(theCase), const SizedBox(height: 12)],
         Card(
@@ -490,7 +523,7 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
         Row(children: [
           Expanded(child: OutlinedButton(onPressed: _pos == 0 ? null : () => _go(_pos - 1), child: const Text('前の問題'))),
           const SizedBox(width: 12),
-          Expanded(child: FilledButton(key: const Key('item-next'), onPressed: _pos >= total - 1 ? null : () => _go(_pos + 1), child: const Text('次の問題'))),
+          Expanded(child: _isToday ? _todayNext(total) : FilledButton(key: const Key('item-next'), onPressed: _pos >= total - 1 ? null : () => _go(_pos + 1), child: const Text('次の問題'))),
         ]),
       ],
     );
@@ -541,50 +574,25 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
   // ---------- 四答択一 ----------
 
   List<Widget> _options(Map<String, dynamic> it, Map<String, dynamic>? res) {
+    final id = it['id'] as String;
     final options = ((it['options'] as List?) ?? const []).cast<String>();
     final notes = ((res?['optionNotes'] as List?) ?? const []).map((e) => e?.toString()).toList();
-    final answer = (res?['answer'] as num?)?.toInt();
-    final chose = (res?['choice'] as num?)?.toInt();
     return [
       const SizedBox(height: 4),
-      for (final (i, o) in options.indexed) ...[
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: _OptionButton(
-            key: Key('option-${i + 1}'),
-            no: i + 1,
-            text: o,
-            state: _isMock
-                ? (_choice[it['id']] == i + 1 ? _Opt.selected : _Opt.idle)
-                : res == null
-                ? _Opt.idle
-                : answer == i + 1
-                    ? _Opt.right
-                    : chose == i + 1
-                        ? _Opt.wrong
-                        : _Opt.dim,
-            mark: _isMock
-                ? (_choice[it['id']] == i + 1 ? '選んだ答え' : null)
-                : res == null
+      ChoiceOptions(
+        // 問題が替わったら作り直す（赤ペンの丸は答えた問だけ描く）
+        key: ValueKey('choices_$id'),
+        options: options,
+        answer: _isMock ? null : (res?['answer'] as num?)?.toInt(),
+        chose: (res?['choice'] as num?)?.toInt(),
+        selected: _isMock ? _choice[id] : null,
+        notes: notes,
+        onPick: _isMock
+            ? (_submitting ? null : (n) => setState(() => _choice[id] = n))
+            : res != null || _sending
                 ? null
-                : answer == i + 1
-                ? '正解'
-                : chose == i + 1
-                ? 'あなたの答え'
-                : null,
-            onTap: _isMock
-                ? (_submitting ? null : () => setState(() => _choice[it['id'] as String] = i + 1))
-                : res != null || _sending
-                ? null
-                : () => _send(it, choice: i + 1),
-          ),
-        ),
-        if (i < notes.length && (notes[i] ?? '').isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(36, 6, 4, 2),
-            child: Text(notes[i]!, style: const TextStyle(fontSize: 13.5, height: 1.65, color: Palette.ink)),
-          ),
-      ],
+                : (n) => _send(it, choice: n),
+      ),
     ];
   }
 
@@ -779,6 +787,8 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
     final correct = res['correct'] == true;
     final n = _parts(it).length;
     final score = (res['score'] as num?)?.toDouble() ?? 0;
+    final explanation = (res['explanation'] as String?) ?? '';
+    final canAsk = _sent[it['id']] != null;
     return Container(
       key: const Key('item-result'),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -790,17 +800,31 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            correct ? '正解' : isChoice ? '不正解（正解は ${res['answer']}）' : '${(score * n).round()} / $n欄 正解',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: correct ? Palette.success : Palette.danger),
-          ),
-          if ((res['explanation'] as String?)?.isNotEmpty == true) ...[
-            const SizedBox(height: 6),
-            Text(res['explanation'] as String, style: const TextStyle(fontSize: 14, height: 1.7, color: Palette.ink)),
+          if (isChoice)
+            _ChoiceSteps(answer: res['answer'], correct: correct, steps: ExplainSteps.fromText(explanation))
+          else ...[
+            Text(
+              correct ? '正解' : '${(score * n).round()} / $n欄 正解',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: correct ? Palette.success : Palette.danger),
+            ),
+            if (explanation.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(explanation, style: const TextStyle(fontSize: 14, height: 1.7, color: Palette.ink)),
+            ],
+          ],
+          // まちがえた四答択一は、1タップで AI に「なぜ？」（押したらすぐ聞く）
+          if (isChoice && !correct && canAsk && res['answer'] != null) ...[
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              key: const ValueKey('ask_why'),
+              onPressed: () => _askAi(it, res, now: true),
+              icon: const Icon(Icons.forum_outlined, size: 20),
+              label: Text('なぜ「${res['answer']}」なの？'),
+            ),
           ],
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 4, children: [
-            if (!_isReview)
+            if (!_isReview && !_isToday)
               TextButton.icon(
                 onPressed: () => setState(() => _results.remove(it['id'])),
                 icon: const Icon(Icons.replay, size: 18),
@@ -809,7 +833,7 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
               ),
             TextButton.icon(
               key: const Key('item-ask'),
-              onPressed: _sent[it['id']] == null ? null : () => _askAi(it, res),
+              onPressed: canAsk ? () => _askAi(it, res) : null,
               icon: const Icon(Icons.auto_awesome_outlined, size: 18),
               label: const Text('AIに聞く'),
               style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
@@ -828,11 +852,170 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
       ),
     );
   }
+
+  String _chapterName(Object? chapterId) {
+    final c = chapterId is String ? AppScope.read(context).chapter(chapterId) : null;
+    return c == null ? '' : '第${c.order}章 ${c.short.isNotEmpty ? c.short : c.title}';
+  }
+
+  /// 30問までは1問1マス。答えた問は正解・不正解の色で、いまの問は濃い枠
+  Widget _segments() {
+    final items = _items;
+    return SizedBox(
+      height: 8,
+      child: Row(children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) const SizedBox(width: 3),
+          Expanded(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              decoration: BoxDecoration(
+                color: switch (_results[items[i]['id']]?['correct']) {
+                  true => Palette.success,
+                  false => Palette.danger,
+                  _ => Palette.fillStrong,
+                },
+                border: i == _pos ? Border.all(color: Palette.primaryStrong, width: 1.5) : null,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ),
+        ],
+      ]),
+    );
+  }
+
+  // ---------- 今日の N 問 ----------
+
+  /// 今日の分の「次へ」。最後の問で全部答えていれば結果へ、答えていない問が残っていればそこへ
+  Widget _todayNext(int total) {
+    final t = widget.today!;
+    if (_pos < total - 1) return FilledButton(key: const Key('item-next'), onPressed: () => _go(_pos + 1), child: const Text('次の問題'));
+    if (t.complete) return FilledButton(key: const Key('today-result'), onPressed: _openSummary, child: const Text('結果を見る'));
+    final rest = t.items.indexWhere((i) => !t.results.containsKey(i['id']));
+    return FilledButton(key: const Key('item-next'), onPressed: rest < 0 ? null : () => _go(rest), child: const Text('残りの問題へ'));
+  }
+
+  void _openSummary() {
+    final t = widget.today!;
+    setState(() => _summary = true);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    AppInsights.logEvent('today_result', parameters: {'correct': t.correct, 'total': t.items.length});
+    // レビュー依頼はホームに戻って花丸がついたとき（today_section.dart）。ここでは毎日の通知を1回だけ聞く
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) offerReminderOnce(context);
+    });
+  }
+
+  /// 今日の N 問の結果: 花丸・正解数の数え上げ・続けた日数。次はホームに戻るか、もう少し解くか
+  Widget _todaySummary() {
+    final t = widget.today!;
+    final n = t.items.length;
+    final missed = n - t.correct;
+    final nextChapter = t.items.last['chapterId'] as String?;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        const Center(child: PopIn(child: Hanamaru(size: 72))),
+        const SizedBox(height: 12),
+        Text('今日の$n問 おわり', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Palette.ink)),
+        const SizedBox(height: 4),
+        TodayScore(correct: t.correct, total: n),
+        const SizedBox(height: 12),
+        TodayStreak(userId: t.userId, day: t.day),
+        if (missed > 0) ...[
+          const SizedBox(height: 8),
+          const Text('まちがえた問は、あとの日にもう一度出ます', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Palette.inkSoft)),
+        ],
+        const SizedBox(height: 20),
+        FilledButton(key: const Key('today-home'), onPressed: () => Navigator.of(context).pop(), child: const Text('ホームに戻る')),
+        if (nextChapter != null) ...[
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: () => openItems(context, set: nextChapter, label: _chapterName(nextChapter).isEmpty ? '続きの問題' : _chapterName(nextChapter)),
+            child: const Text('もう少し解く'),
+          ),
+        ],
+        const SizedBox(height: 24),
+        const Text('解いた問題', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        for (final (i, it) in t.items.indexed)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              t.results[it['id']]?['correct'] == true ? Icons.check_circle_outline : Icons.replay,
+              color: t.results[it['id']]?['correct'] == true ? Palette.primary : Palette.hanamaru,
+            ),
+            title: Text(
+              (it['stem'] as String? ?? '').replaceAll(RegExp(r'\s+'), ' '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14, height: 1.5),
+            ),
+            trailing: const Icon(Icons.chevron_right, color: Palette.inkFaint),
+            onTap: () {
+              setState(() => _summary = false);
+              _go(i);
+            },
+          ),
+      ],
+    );
+  }
+}
+
+/// 四答択一の答え合わせの段（結論・解説・ひっかけ・覚え方）。中身のある段だけ、上から順に出す
+class _ChoiceSteps extends StatelessWidget {
+  const _ChoiceSteps({required this.answer, required this.correct, required this.steps});
+  final Object? answer;
+  final bool correct;
+  final ExplainSteps steps;
+
+  @override
+  Widget build(BuildContext context) {
+    const body = TextStyle(fontSize: 14.5, height: 1.7, color: Palette.ink);
+    final rows = <(String, Widget)>[
+      (
+        '結論',
+        Text.rich(TextSpan(children: [
+          TextSpan(text: correct ? '正解' : '不正解', style: TextStyle(fontWeight: FontWeight.w800, color: correct ? Palette.success : Palette.danger)),
+          const TextSpan(text: '　答えは '),
+          TextSpan(text: '$answer', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Palette.hanamaru)),
+        ]), style: body),
+      ),
+      if (steps.conclusion.isNotEmpty) ('解説', Text(steps.conclusion, style: body)),
+      if (steps.trap != null) ('ひっかけ', Text(steps.trap!, style: body)),
+      if (steps.memo != null) ('覚え方', Text(steps.memo!, style: body)),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, (label, child)) in rows.indexed)
+          FadeSlideIn(
+            index: i,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(
+                  width: 64,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.inkSoft)),
+                  ),
+                ),
+                Expanded(child: child),
+              ]),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 extension on _ItemSetScreenState {
   /// 答え合わせのあと、その問（設例・自分の答え・正解・解説）を文脈に AI に聞く
-  void _askAi(Map<String, dynamic> it, Map<String, dynamic> res) {
+  /// now: まちがえた問の「なぜ？」から。開いたらすぐ聞く
+  void _askAi(Map<String, dynamic> it, Map<String, dynamic> res, {bool now = false}) {
     final id = it['id'] as String;
     final sent = _sent[id];
     if (sent == null) return;
@@ -842,62 +1025,9 @@ extension on _ItemSetScreenState {
       context,
       itemId: id,
       statement: stem,
-      where: '${widget.label}${chapterLabel.isEmpty ? '' : '・$chapterLabel'}',
+      where: '${_isToday ? '今日の問題' : widget.label}${chapterLabel.isEmpty ? '' : '・$chapterLabel'}',
       answer: ExplainAnswer.fromItem(res, sent),
-    );
-  }
-}
-
-enum _Opt { idle, right, wrong, dim, selected }
-
-class _OptionButton extends StatelessWidget {
-  const _OptionButton({super.key, required this.no, required this.text, required this.state, this.mark, this.onTap});
-  final int no;
-  final String text;
-  final _Opt state;
-  final String? mark;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final (bg, border) = switch (state) {
-      _Opt.right => (Palette.successSoft, Palette.success),
-      _Opt.wrong => (Palette.dangerSoft, Palette.danger),
-      _Opt.selected => (Palette.primarySoft, Palette.primary),
-      _ => (Palette.paper, Palette.lineStrong),
-    };
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: border, width: state == _Opt.idle || state == _Opt.dim ? 1 : 2)),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              width: 26,
-              height: 26,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: state == _Opt.right ? Palette.success : state == _Opt.wrong ? Palette.danger : state == _Opt.selected ? Palette.primary : Palette.primarySoft),
-              child: Text('$no', style: TextStyle(fontWeight: FontWeight.w800, color: state == _Opt.right || state == _Opt.wrong || state == _Opt.selected ? Colors.white : Palette.primaryStrong)),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(text, style: TextStyle(fontSize: 15, height: 1.65, color: state == _Opt.dim ? Palette.inkSoft : Palette.ink)),
-                if (mark != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(mark!, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: state == _Opt.right ? Palette.success : state == _Opt.selected ? Palette.primary : Palette.danger)),
-                  ),
-              ]),
-            ),
-          ]),
-        ),
-      ),
+      askNow: now,
     );
   }
 }

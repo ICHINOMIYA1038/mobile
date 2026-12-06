@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config.dart';
+import '../today.dart';
 
 class ApiException implements Exception {
   ApiException(this.status, this.code, [this.message]);
@@ -73,6 +74,8 @@ class ApiClient {
   /// トークンを捨てる（学習データの削除のあと）。次の通信の前に ensureUser で作り直す。
   Future<void> forgetUser() async {
     final prefs = await SharedPreferences.getInstance();
+    final previousUser = userId ?? prefs.getString(_prefUserId);
+    if (previousUser != null) await Today.clear(previousUser);
     await prefs.remove(_prefToken);
     await prefs.remove(_prefUserId);
     _token = null;

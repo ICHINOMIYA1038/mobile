@@ -1,16 +1,22 @@
 import 'package:app_insights/app_insights.dart';
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import 'ads/ad_service.dart';
 import 'api/client.dart';
+import 'daily_reminder.dart';
 import 'firebase_options.dart';
+import 'screens/common/reminder_sheet.dart';
 import 'screens/figure_library_screen.dart';
+import 'screens/home/today_section.dart';
 import 'screens/home_screen.dart';
 import 'screens/items_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/review_screen.dart';
 import 'screens/settings_screen.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
+import 'today.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +26,10 @@ Future<void> main() async {
   if (firebase != null) await AppInsights.initialize(options: firebase);
   // 起動してすぐは全画面広告を出さないため、時刻だけ覚える（広告の SDK は最初の広告まで起動しない）
   AdService.instance.markLaunched();
+  // レビュー依頼の「初回から2日」を数える起点
+  ReviewPrompter.instance.markLaunch();
+  // 毎日の通知を押して起動したかを、最初の画面より先に知る
+  await DailyReminder.instance.init();
   final state = AppState(ApiClient());
   runApp(AppScope(state: state, child: const App()));
   state.init();
@@ -36,7 +46,7 @@ class App extends StatelessWidget {
       theme: buildTheme(),
       // 画面遷移を screen_view として記録する。RouteSettings.name を付けたルートだけが
       // 記録されるので、画面を追加したら名前も必ず付けること。
-      navigatorObservers: AppInsights.navigatorObservers,
+      navigatorObservers: [...AppInsights.navigatorObservers, todayRouteObserver],
       home: const _Root(),
     );
   }
@@ -52,6 +62,29 @@ class _Root extends StatefulWidget {
 class _RootState extends State<_Root> {
   /// 一度ホームを読めたら、学習データの削除などで取り直しているあいだもタブを出したままにする（知らせが消えないように）
   bool _ready = false;
+
+  /// 初回の画面（試験日 → 1日の量 → 1問目 → 花丸）を見せるか。null は確かめ中
+  bool? _onboarding;
+  bool _checking = false;
+
+  Future<void> _decideOnboarding(AppState state) async {
+    final home = state.home ?? const {};
+    final seen = ((home['progress'] as Map?)?['seen'] as num?)?.toInt() ?? 0;
+    final (items, _) = Today.kisoProgress(state.items);
+    // もう解いたことのある人（前の版から使っている人）には出さない
+    final fresh = seen == 0 && items == 0 && home['resume'] == null;
+    var show = false;
+    try {
+      show = fresh && !await Today.onboarded();
+      if (!fresh) await Today.markOnboarded();
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _onboarding = show;
+        _checking = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +109,21 @@ class _RootState extends State<_Root> {
                 )
               : const CircularProgressIndicator(),
         ),
+      );
+    }
+    if (_onboarding == null) {
+      if (!_checking) {
+        _checking = true;
+        _decideOnboarding(state);
+      }
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_onboarding == true) {
+      return OnboardingScreen(
+        onDone: () {
+          Today.markOnboarded();
+          setState(() => _onboarding = false);
+        },
       );
     }
     return const Shell();
@@ -107,16 +155,40 @@ class _ShellState extends State<Shell> {
   int _tab = 0;
   static const _names = ['home', 'items', 'review', 'figures', 'settings'];
 
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
     Shell._live = this;
+    DailyReminder.instance.tapped.addListener(_openFromNotification);
+    // 開くたびに毎日の通知を予約し直す（その日に終えたら鳴らさない・休みが続けば週1回に）
+    _lifecycle = AppLifecycleListener(onResume: () => syncReminder(AppScope.read(context)));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      syncReminder(AppScope.read(context));
+      _openFromNotification();
+    });
   }
 
   @override
   void dispose() {
     if (Shell._live == this) Shell._live = null;
+    DailyReminder.instance.tapped.removeListener(_openFromNotification);
+    _lifecycle.dispose();
     super.dispose();
+  }
+
+  /// 毎日の通知を押したら、ホームに戻して今日の N 問を開く
+  Future<void> _openFromNotification() async {
+    if (DailyReminder.instance.tapped.value != 'today' || !mounted) return;
+    DailyReminder.instance.tapped.value = null;
+    AppInsights.logEvent('reminder_open');
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    if (_tab != 0) select(0);
+    final d = await loadToday(AppScope.read(context)).catchError((_) => null);
+    if (d == null || !mounted) return;
+    await openToday(context, d);
   }
 
   void select(int i) {

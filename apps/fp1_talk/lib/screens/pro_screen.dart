@@ -39,6 +39,9 @@ class _ProScreenState extends State<ProScreen> {
   bool _busy = false;
   String? _error;
 
+  /// 無料体験の長さ（「7日間」）。商品に無料の導入オファーがあり、この人が使えるときだけ
+  String? _trial;
+
   String get _userId => AppScope.read(context).api.userId ?? '';
 
   @override
@@ -58,7 +61,19 @@ class _ProScreenState extends State<ProScreen> {
     } catch (_) {
       _error = 'プラン情報を取得できませんでした。少し待ってからもう一度お試しください。';
     }
+    _trial = await _trialFor(_pro);
     if (mounted) setState(() => _loading = false);
+  }
+
+  Future<String?> _trialFor(Package? pkg) async {
+    final len = freeTrialLength(pkg?.storeProduct.introductoryPrice);
+    if (pkg == null || len == null) return null;
+    try {
+      final ok = await PurchaseService.introEligible(_userId, pkg.storeProduct.identifier).timeout(const Duration(seconds: 6));
+      return ok ? len : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   Package? get _pro {
@@ -110,7 +125,7 @@ class _ProScreenState extends State<ProScreen> {
     setState(() => _busy = true);
     try {
       await PurchaseService.purchase(_userId, pkg);
-      AppInsights.logEvent('purchase', parameters: {'product': pkg.storeProduct.identifier});
+      AppInsights.logEvent('purchase', parameters: {'product': pkg.storeProduct.identifier, 'trial': _trial == null ? 0 : 1});
       final ok = await _waitForPro();
       if (!mounted) return;
       if (ok) {
@@ -181,6 +196,8 @@ class _ProScreenState extends State<ProScreen> {
               const _Box(child: Text('いまは Pro です。ありがとうございます。', style: TextStyle(fontWeight: FontWeight.w700, color: Palette.success)))
             else if (_loading)
               const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+            else if (pro != null && _trial != null)
+              _TrialBox(length: _trial!, price: pro.storeProduct.priceString, busy: _busy, onBuy: () => _buy(pro))
             else if (pro != null)
               _Box(
                 highlight: true,
@@ -298,6 +315,40 @@ class _Cancel extends StatelessWidget {
                 icon: const Icon(Icons.open_in_new, size: 18),
                 label: const Text('サブスクリプションの管理を開く'),
               ),
+            ),
+          ],
+        ),
+      );
+}
+
+/// 無料体験があるときの購入の箱。無料の長さを大きく、そのあとの価格と自動更新をボタンのすぐ下に（3.1.2）
+class _TrialBox extends StatelessWidget {
+  const _TrialBox({required this.length, required this.price, required this.busy, required this.onBuy});
+  final String length;
+  final String price;
+  final bool busy;
+  final VoidCallback onBuy;
+
+  @override
+  Widget build(BuildContext context) => _Box(
+        highlight: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('$length 無料', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Palette.primaryStrong)),
+            const SizedBox(height: 2),
+            Text('その後 月額 $price（自動更新）', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink)),
+            const SizedBox(height: 12),
+            FilledButton(
+              key: const ValueKey('pro_trial_buy'),
+              onPressed: busy ? null : onBuy,
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)) : Text('$length 無料で試す'),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '無料期間が終わると、月額 $price で自動更新されます。終わる24時間前までに解約すれば、料金はかかりません。',
+              style: const TextStyle(fontSize: 13, height: 1.6, color: Palette.inkSoft),
             ),
           ],
         ),

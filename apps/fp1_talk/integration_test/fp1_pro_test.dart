@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fp1_talk/api/client.dart';
 import 'package:fp1_talk/main.dart';
 import 'package:fp1_talk/state/app_state.dart';
+import 'package:fp1_talk/today.dart';
 
 // FP1 の Pro の学習ツールと本試験形式の「AIに聞く」・復習:
 //   模擬試験（基礎編: 四答択一を選んで出す → 結果 → 問ごとの見直し・AIに聞く／応用編: 欄を書いて出す）→ 苦手分析（200点満点の予測点）
@@ -82,6 +83,7 @@ void main() {
     await prefs.setString('ps_token', _proToken);
     await prefs.setString('ps_user_id', _proUser);
     final state = AppState(ApiClient());
+    await Today.markOnboarded(); // 初回の画面（試験日・1日の量・1問目）は飛ばす
     await tester.pumpWidget(AppScope(state: state, child: const App()));
     await state.init();
     await settle(tester);
