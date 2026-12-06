@@ -149,11 +149,11 @@ class _ResultCard extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Row(
                     children: [
-                      SizedBox(
-                        width: 120,
+                      Expanded(
+                        flex: 3,
                         child: Text(
                           k.label,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: gothic.copyWith(fontSize: 13),
                         ),
@@ -163,7 +163,7 @@ class _ResultCard extends StatelessWidget {
                         style: gothic.copyWith(fontSize: 11, color: cardMuted),
                       ),
                       const SizedBox(width: 4),
-                      Expanded(child: _Meter(value: k.instinctRatio)),
+                      Expanded(flex: 2, child: _Meter(value: k.instinctRatio)),
                       const SizedBox(width: 4),
                       Text(
                         '本',
