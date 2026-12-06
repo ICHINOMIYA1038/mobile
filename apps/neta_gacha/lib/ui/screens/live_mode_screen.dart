@@ -151,7 +151,7 @@ class _LiveModeScreenState extends State<LiveModeScreen>
                       Container(
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.75),
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Text(
