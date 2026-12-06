@@ -1,0 +1,23 @@
+name: app_polish
+resolution: workspace
+description: "全アプリ共通の見栄えの部品（押したときの縮み・登場・紙吹雪など）と App Store のレビュー依頼。"
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.12.2
+  flutter: ">=1.17.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  in_app_review: ^2.0.12
+  package_info_plus: ^10.1.0
+  shared_preferences: ^2.5.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
