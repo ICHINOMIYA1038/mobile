@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/question_card.dart';
 import '../widgets/readable.dart';
 import 'common/parts.dart';
+import 'kakomon/explain_sheet.dart';
 
 /// 復習（サイトの /takken/review）。あとで復習 / 前回まちがえた / 復習の時期 の3つ。
 /// 答えは POST answer で採点する（AI を使わないので、1日に話せる回数は減らない）。
@@ -184,7 +185,21 @@ class _ReviewScreenState extends State<ReviewScreen> {
                     if (it.point != null) Text(it.point!, style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
                   ],
                 ),
-                QuestionCard(question: it.question, graded: _graded[it.question.id], disabled: _sending.contains(it.question.id), onAnswer: (a) => _answer(it.question.id, a), shownOn: 'review'),
+                QuestionCard(
+                  question: it.question,
+                  graded: _graded[it.question.id],
+                  disabled: _sending.contains(it.question.id),
+                  onAnswer: (a) => _answer(it.question.id, a),
+                  shownOn: 'review',
+                  onAskWhy: () => showExplainSheet(
+                    context,
+                    questionId: it.question.id,
+                    statement: it.question.statement,
+                    where: it.point ?? it.question.topic,
+                    graded: _graded[it.question.id],
+                    askNow: true,
+                  ),
+                ),
               ],
             ),
           ),

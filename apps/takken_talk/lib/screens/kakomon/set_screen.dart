@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../ads/ad_banner.dart';
@@ -187,7 +188,8 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
     _go(0);
   }
 
-  void _ask() {
+  /// now: まちがえた問題の「なぜ？」から。開いたらすぐ聞く
+  void _ask({bool now = false}) {
     final cur = _cur;
     if (cur == null) return;
     showExplainSheet(
@@ -197,6 +199,7 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
       where: '${cur.where} について',
       graded: _graded[cur.question.id],
       glossary: _glossary,
+      askNow: now,
     );
   }
 
@@ -288,7 +291,7 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
               const SizedBox(height: 10),
               Row(children: [
                 Expanded(
-                  child: ClipRRect(
+                  child: n <= 30 ? _segments() : ClipRRect(
                     borderRadius: BorderRadius.circular(3),
                     child: TweenAnimationBuilder<double>(
                       tween: Tween(end: filled),
@@ -306,6 +309,30 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
       ),
     );
   }
+
+  /// 30問までは1問1マス。答えた問題は正解・不正解の色で、いまの問題は濃い枠
+  Widget _segments() => SizedBox(
+        height: 8,
+        child: Row(children: [
+          for (var i = 0; i < _order.length; i++) ...[
+            if (i > 0) const SizedBox(width: 3),
+            Expanded(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                decoration: BoxDecoration(
+                  color: switch (_graded[_items![_order[i]].question.id]?.correct) {
+                    true => Palette.success,
+                    false => Palette.danger,
+                    null => Palette.fillStrong,
+                  },
+                  border: i == _pos ? Border.all(color: Palette.primaryStrong, width: 1.5) : null,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
+          ],
+        ]),
+      );
 
   Widget _body() {
     if (_order.isEmpty) {
@@ -359,13 +386,12 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
               showOrigin: false,
               shownOn: 'kakomon',
               glossary: _glossary,
+              onAskWhy: () => _ask(now: true),
+              // 解説の「関連」: この問題の論点を会話で学ぶ入口。その章の会話から来たときは出さない
+              related: cur.pointId != null && cur.chapterId != null && cur.chapterId != widget.fromChapter ? _LearnLink(item: cur, onTap: () => _learn(cur)) : null,
             ),
             const SizedBox(height: 10),
-            // 答えたら、この問題の論点を会話で学ぶ入口（答える前は AI のヒントの案内）。その章の会話から来たときは出さない
-            if (g != null && cur.pointId != null && cur.chapterId != null)
-              cur.chapterId == widget.fromChapter ? const SizedBox.shrink() : _LearnLink(item: cur, onTap: () => _learn(cur))
-            else
-              const Text('わからないときは「AIに聞く」で、この問題を AI が解説します（答える前はヒントだけ）。', style: TextStyle(fontSize: 12, color: Palette.inkFaint)),
+            if (g == null) const Text('わからないときは「AIに聞く」で、この問題を AI が解説します（答える前はヒントだけ）。', style: TextStyle(fontSize: 12, color: Palette.inkFaint)),
           ],
         ),
       ),
@@ -381,14 +407,7 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
       children: [
         const Text('おつかれさまでした', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Palette.ink)),
         const SizedBox(height: 8),
-        Text.rich(
-          TextSpan(children: [
-            TextSpan(text: '$right', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Palette.primary)),
-            TextSpan(text: ' / ${session.length}問 正解'),
-          ]),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 18, color: Palette.ink),
-        ),
+        _ResultScore(key: ValueKey('result_${session.length}_$right'), right: right, total: session.length),
         const SizedBox(height: 20),
         Readable(
           maxWidth: 360,
@@ -519,6 +538,50 @@ class _Before extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
         decoration: BoxDecoration(color: ok ? Palette.successSoft : Palette.dangerSoft, borderRadius: BorderRadius.circular(999)),
         child: Text(ok ? '前回 正解' : '前回 まちがえた', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ok ? Palette.success : Palette.danger)),
+      );
+}
+
+/// 結果の点数。0 から数え上がり、5問以上で8割以上なら紙吹雪。そのあとでレビューの依頼（条件は ReviewPrompter）
+class _ResultScore extends StatefulWidget {
+  const _ResultScore({super.key, required this.right, required this.total});
+  final int right;
+  final int total;
+
+  @override
+  State<_ResultScore> createState() => _ResultScoreState();
+}
+
+class _ResultScoreState extends State<_ResultScore> {
+  int _shown = 0;
+
+  bool get _good => widget.total >= 5 && widget.right * 10 >= widget.total * 8;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _shown = widget.right);
+      if (!_good) return;
+      final still = MediaQuery.disableAnimationsOf(context);
+      // 数え上がりが止まってから
+      Future<void>.delayed(Duration(milliseconds: still ? 0 : 650), () {
+        if (!mounted) return;
+        Celebration.burst(context);
+        Future<void>.delayed(const Duration(milliseconds: 1400), () => ReviewPrompter.instance.recordWin());
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          CountUp(value: _shown, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Palette.primary)),
+          Text(' / ${widget.total}問 正解', style: const TextStyle(fontSize: 18, color: Palette.ink)),
+        ],
       );
 }
 
