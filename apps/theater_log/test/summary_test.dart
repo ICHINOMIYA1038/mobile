@@ -214,4 +214,18 @@ void main() {
     await LogFlowPrefs.markFirstDone();
     expect(await LogFlowPrefs.firstDone(), isTrue);
   });
+
+  testWidgets('まとめを開いたまま記録が増えたら、劇場スタンプとスタンプ帳の数も変わる', (tester) async {
+    tester.view.physicalSize = const Size(430, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final log = TheaterLog();
+    final venues = [Venue(1, '下北沢ほとり座', '東京都')];
+    await tester.pumpWidget(_scope(log, const SummaryScreen(), venues: venues));
+    await tester.pumpAndSettle();
+    expect(find.text('0 / 1'), findsOneWidget);
+    await log.upsert(_e('a', DateTime(2026, 11, 3), venue: '下北沢ほとり座'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 1'), findsOneWidget);
+  });
 }
