@@ -7,9 +7,11 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:takken_talk/api/client.dart';
+import 'package:takken_talk/daily_reminder.dart';
 import 'package:takken_talk/funnel.dart';
 import 'package:takken_talk/screens/home/today_section.dart';
 import 'package:takken_talk/screens/onboarding_screen.dart';
+import 'package:takken_talk/screens/study_screen.dart';
 import 'package:takken_talk/state/app_state.dart';
 import 'package:takken_talk/study_draft.dart';
 import 'package:takken_talk/theme.dart';
@@ -227,6 +229,104 @@ void main() {
     expect(await Today.doneDays('u1'), ['2026-12-07']);
     expect(tester.takeException(), isNull);
   });
+
+  group('毎日の通知', () {
+    final exam = DateTime(2027, 10, 17);
+    test('今日はまだで時刻が先なら今日から。3日先までは毎日、そのあとは週1回', () {
+      final r = DailyReminder.plan(now: DateTime(2026, 12, 7, 9), hour: 20, minute: 0, doneToday: false, size: 10, examDate: exam);
+      expect(r.map((x) => x.at.day), [7, 8, 9, 10, 17, 24, 31, 7]);
+      expect(r.first.at, DateTime(2026, 12, 7, 20));
+      expect(r.first.title, '今日の10問、約6分です');
+      expect(r.first.body, '試験まであと314日。');
+    });
+
+    test('今日の分を終えた日・時刻を過ぎた日は、今日は鳴らさない', () {
+      final done = DailyReminder.plan(now: DateTime(2026, 12, 7, 9), hour: 20, minute: 0, doneToday: true, size: 5, examDate: exam);
+      expect(done.first.at, DateTime(2026, 12, 8, 20));
+      final late = DailyReminder.plan(now: DateTime(2026, 12, 7, 21), hour: 20, minute: 0, doneToday: false, size: 5, examDate: exam);
+      expect(late.first.at, DateTime(2026, 12, 8, 20));
+    });
+
+    test('試験の当日からあとは鳴らさない。試験日が無ければ日数は書かない', () {
+      final r = DailyReminder.plan(now: DateTime(2027, 10, 15, 9), hour: 20, minute: 0, doneToday: false, size: 10, examDate: exam);
+      expect(r.map((x) => x.at.day), [15, 16]);
+      final none = DailyReminder.plan(now: DateTime(2026, 12, 7, 9), hour: 7, minute: 30, doneToday: false, size: 10);
+      expect(none.first.at, DateTime(2026, 12, 8, 7, 30));
+      expect(none.first.body, isNot(contains('試験')));
+    });
+  });
+
+  testWidgets('解く画面: 題名と結果は「今日の N 問」。正解の数え上げと続けた日の花丸、通知は1回だけ聞く', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final reminder = _FakeReminder();
+    DailyReminder.instance = reminder;
+    addTearDown(() => DailyReminder.instance = DailyReminder());
+    final api = ApiClient(baseUrl: 'http://test', client: nextServer([]));
+    await api.ensureUser();
+    // きのうとおとといも終えている
+    await Today.markDone('u1', '2026-12-06');
+    await Today.markDone('u1', '2026-12-05');
+    final qs = [for (var i = 0; i < 5; i++) q('t$i')];
+    final d = StudyDraft(userId: 'u1', session: {'day': '2026-12-07', 'kind': 'today', 'questions': qs}, storageKey: Today.storageKey('u1'));
+    for (final x in qs.take(4)) {
+      d.answers[x['id'] as String] = {'answer': true, 'correct': true, 'explanation': '説明'};
+    }
+    await d.save();
+    await tester.pumpWidget(
+      AppScope(
+        state: AppState(api)..me = {'pro': true},
+        child: MaterialApp(theme: buildTheme(), home: StudyScreen(draft: d)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('今日の5問'), findsOneWidget);
+    await tester.ensureVisible(find.text('○ 正しい'));
+    await tester.tap(find.text('○ 正しい'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('今回の結果を見る'));
+    await tester.tap(find.text('今回の結果を見る'));
+    await tester.pumpAndSettle();
+    expect(find.text('今日の5問 おわり'), findsOneWidget);
+    expect(find.text('5'), findsOneWidget);
+    expect(find.text('3日つづいています'), findsOneWidget);
+    expect(find.textContaining('3問'), findsNothing);
+    // 通知を聞く（既定は 20:00）
+    expect(find.text('毎日この時間に知らせますか？'), findsOneWidget);
+    expect(find.text('20:00'), findsOneWidget);
+    await tester.tap(find.text('知らせる'));
+    await tester.pumpAndSettle();
+    expect(reminder.on, isTrue);
+    expect(reminder.synced, isNotEmpty);
+    expect(reminder.synced.last, isTrue, reason: '今日の分を終えたので今日は鳴らさない');
+    expect(await reminder.takeAsk(), isFalse, reason: '聞くのは1回だけ');
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _FakeReminder extends DailyReminder {
+  bool on = false;
+  final synced = <bool>[];
+
+  @override
+  bool get supported => true;
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  Future<bool> requestPermission() async => true;
+
+  @override
+  Future<bool> isOn() async => on;
+
+  @override
+  Future<bool> setOn(bool v) async => on = v;
+
+  @override
+  Future<void> sync({required bool doneToday, required int size, DateTime? examDate}) async => synced.add(doneToday);
 }
 
 class _CountingPrompter extends ReviewPrompter {

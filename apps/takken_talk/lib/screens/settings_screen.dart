@@ -5,10 +5,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../api/client.dart';
 import '../config.dart';
+import '../daily_reminder.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/readable.dart';
 import 'common/parts.dart';
+import 'common/reminder_sheet.dart';
 import 'kakomon/explain_sheet.dart';
 import 'pro/mock_draft.dart';
 import 'pro_screen.dart';
@@ -33,6 +35,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _pace = 'standard';
   bool _busy = false;
   bool _visible = false;
+  bool _remind = false;
+  (int, int) _remindAt = (DailyReminder.defaultHour, DailyReminder.defaultMinute);
 
   /// GET settings は進め方を返さない（いまは章の会話の画面だけが持つ）ので、この端末で最後に選んだものを覚えておく
   static const _prefPace = 'ps_pace';
@@ -62,8 +66,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final d = await AppScope.read(context).api.settings();
       final prefs = await SharedPreferences.getInstance();
+      final remind = await DailyReminder.instance.isOn();
+      final at = await DailyReminder.instance.time();
       if (!mounted) return;
       setState(() {
+        _remind = remind;
+        _remindAt = at;
         _data = d;
         _error = null;
         _nickname.text = d['nickname'] as String? ?? '';
@@ -103,7 +111,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final v = '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
     if (await _patch({'examDate': v}, ng: '保存できませんでした。日付を確かめてください。')) {
       setState(() => _data = {...?_data, 'examDate': v});
+      // 通知の「試験まであと N 日」を新しい日で
+      if (mounted) await syncReminder(AppScope.read(context), examDate: picked);
     }
+  }
+
+  Future<void> _toggleRemind(bool on) async {
+    setState(() => _remind = on);
+    final ok = await DailyReminder.instance.setOn(on);
+    if (!mounted) return;
+    if (on && !ok) {
+      setState(() => _remind = false);
+      _toast('「設定」アプリで通知を許可すると届きます');
+      return;
+    }
+    await syncReminder(AppScope.read(context));
+  }
+
+  Future<void> _pickRemindTime() async {
+    final t = await pickReminderTime(context, _remindAt.$1, _remindAt.$2);
+    if (t == null || !mounted) return;
+    await DailyReminder.instance.setTime(t.$1, t.$2);
+    setState(() => _remindAt = t);
+    if (mounted) await syncReminder(AppScope.read(context));
   }
 
   /// 試験日が未設定のときに開く日（今年か来年の10月の第3日曜日）
@@ -232,6 +262,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
                   child: Text(d['examDateNote'] as String, style: small),
                 ),
+
+              if (DailyReminder.instance.supported) ...[
+                const _Heading('毎日の通知'),
+                Card(
+                  child: Column(
+                    children: [
+                      SwitchListTile(
+                        value: _remind,
+                        onChanged: _toggleRemind,
+                        secondary: const Icon(Icons.notifications_outlined, color: Palette.primary),
+                        title: const Text('今日の問題を知らせる', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      ),
+                      if (_remind) ...[
+                        const Divider(height: 1),
+                        ListTile(
+                          minTileHeight: 52,
+                          leading: const Icon(Icons.schedule, color: Palette.primary),
+                          title: Text(hhmm(_remindAt.$1, _remindAt.$2), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
+                          trailing: const Text('変える', style: TextStyle(color: Palette.primary, fontWeight: FontWeight.w600)),
+                          onTap: _pickRemindTime,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+                  child: Text('終えた日は鳴りません。', style: small),
+                ),
+              ],
 
               const _Heading('呼び名（任意・20字まで）'),
               Row(

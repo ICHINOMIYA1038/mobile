@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 
 import 'ads/ad_service.dart';
 import 'api/client.dart';
+import 'daily_reminder.dart';
 import 'firebase_options.dart';
 import 'screens/figure_library_screen.dart';
+import 'screens/common/reminder_sheet.dart';
 import 'screens/home/today_section.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
@@ -25,6 +27,8 @@ Future<void> main() async {
   AdService.instance.markLaunched();
   // レビュー依頼の「初回から2日」を数える起点
   ReviewPrompter.instance.markLaunch();
+  // 毎日の通知を押して起動したかを、最初の画面より先に知る
+  await DailyReminder.instance.init();
   final state = AppState(ApiClient());
   runApp(AppScope(state: state, child: const App()));
   state.init();
@@ -147,16 +151,41 @@ class _ShellState extends State<Shell> {
   int _tab = 0;
   static const _names = ['home', 'kakomon', 'review', 'figures', 'settings'];
 
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
     Shell._live = this;
+    DailyReminder.instance.tapped.addListener(_openFromNotification);
+    // 開くたびに毎日の通知を予約し直す（その日に終えたら鳴らさない・休みが続けば週1回に）
+    _lifecycle = AppLifecycleListener(onResume: () => syncReminder(AppScope.read(context)));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      syncReminder(AppScope.read(context));
+      _openFromNotification();
+    });
   }
 
   @override
   void dispose() {
     if (Shell._live == this) Shell._live = null;
+    DailyReminder.instance.tapped.removeListener(_openFromNotification);
+    _lifecycle.dispose();
     super.dispose();
+  }
+
+  /// 毎日の通知を押したら、ホームに戻して今日の N 問を開く
+  Future<void> _openFromNotification() async {
+    if (DailyReminder.instance.tapped.value != 'today' || !mounted) return;
+    DailyReminder.instance.tapped.value = null;
+    AppInsights.logEvent('reminder_open');
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    if (_tab != 0) select(0);
+    final state = AppScope.read(context);
+    final d = await Today.load(state.api, state.home).catchError((_) => null);
+    if (d == null || !mounted) return;
+    await openToday(context, d);
   }
 
   void select(int i) {
