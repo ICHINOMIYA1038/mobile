@@ -11,6 +11,7 @@ import '../widgets/property_card.dart';
 import '../widgets/viewing_pack_sheet.dart';
 import 'home_screen.dart';
 import 'inspection_result_screen.dart';
+import '../readable_width.dart';
 
 /// 物件の比較。回った部屋を物件のチラシのような札で並べ、内見の順から静かな順へ並べ替える。
 ///
@@ -49,7 +50,10 @@ class InspectionListScreen extends StatelessWidget {
                 ? const <Inspection>[]
                 : all.skip(freeCompareLimit).toList();
             return ListView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              padding: readablePadding(
+                context,
+                const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              ),
               children: [
                 Text(
                   compared.length >= 2 ? '静かな順' : '1 件目',

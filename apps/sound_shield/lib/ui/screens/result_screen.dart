@@ -11,6 +11,7 @@ import '../widgets/sound_overlay_strip.dart';
 import '../widgets/time_series_chart.dart';
 import 'noise_scale_screen.dart';
 import 'simulator_screen.dart';
+import '../readable_width.dart';
 
 /// 計測データ(数値+2つのグラフ)専用の画面。対策の予測は別画面([SimulatorScreen])に分離し、
 /// 「何が起きたか」→「どうすればいいか」の2段階で読めるようにしている。
@@ -27,7 +28,7 @@ class ResultScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('計測結果')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: readablePadding(context, EdgeInsets.all(24)),
           children: [
             _Hero(result: result),
             const SizedBox(height: 24),

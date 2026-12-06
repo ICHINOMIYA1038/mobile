@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../../data/sound_meter_service.dart';
 import '../widgets/level_gauge.dart';
 import 'result_screen.dart';
+import '../readable_width.dart';
 
 class MeasuringScreen extends StatefulWidget {
   const MeasuringScreen({
@@ -239,7 +240,7 @@ class _MeasuringScreenState extends State<MeasuringScreen> {
         appBar: AppBar(title: Text(widget.title ?? '計測中')),
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: readablePadding(context, EdgeInsets.all(24)),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

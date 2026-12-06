@@ -9,6 +9,7 @@ import '../../models/countermeasure.dart';
 import '../../models/countermeasure_record.dart';
 import '../../models/measurement_result.dart';
 import 'before_after_screen.dart';
+import '../readable_width.dart';
 
 /// 対策シミュレーター。計測結果に各対策を当てはめ、予測ΔdB・費用・
 /// 「効かない理由」を並べる。
@@ -46,7 +47,7 @@ class SimulatorScreen extends StatelessWidget {
         child: Builder(
           builder: (context) {
             return ListView(
-              padding: const EdgeInsets.all(20),
+              padding: readablePadding(context, EdgeInsets.all(20)),
               children: [
                 Container(
                   padding: const EdgeInsets.all(14),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../data/app_scope.dart';
 import '../../models/measurement_result.dart';
 import 'measuring_screen.dart';
+import '../readable_width.dart';
 
 /// 騒音計の校正。手持ちの騒音計と並べて同じ音を測り、差分を保存する。
 ///
@@ -110,7 +111,7 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
           builder: (context, _) {
             final adj = services.calibration.adjustmentDb;
             return ListView(
-              padding: const EdgeInsets.all(24),
+              padding: readablePadding(context, EdgeInsets.all(24)),
               children: [
                 if (_showResetNotice ?? false) ...[
                   Card(
