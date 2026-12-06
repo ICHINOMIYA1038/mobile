@@ -7,11 +7,14 @@ import '../funnel.dart';
 import '../models/core.dart';
 import '../state/app_state.dart';
 import '../study_draft.dart';
+import '../today.dart';
 import '../theme.dart';
 import '../widgets/question_card.dart';
 import '../widgets/readable.dart';
 import '../widgets/rich_text.dart';
 import 'common/parts.dart';
+import 'common/reminder_sheet.dart';
+import 'home/today_section.dart' show Hanamaru;
 import 'kakomon/explain_sheet.dart';
 import 'pro/analysis_screen.dart';
 import 'study_next_step.dart';
@@ -173,6 +176,8 @@ class _StudyScreenState extends State<StudyScreen> {
           _draft.correct,
           _questions.length,
         );
+        // 今日の分を終えた日は、その日の通知を鳴らさない
+        if (_draft.kind == 'today' && mounted) unawaited(syncReminder(AppScope.read(context)));
       }
     } catch (_) {
       if (mounted) {
@@ -188,8 +193,14 @@ class _StudyScreenState extends State<StudyScreen> {
   void _next() {
     setState(() => _index++);
     if (_scroll.hasClients) _scroll.jumpTo(0);
-    // 全問正解で結果を開いた直後。依頼を出すかどうかは ReviewPrompter が決める
-    if (_index >= _questions.length && _draft.correct == _questions.length) {
+    if (_index < _questions.length) return;
+    if (_draft.kind == 'today') {
+      // レビュー依頼はホームに戻って花丸がついたとき（today_section.dart）。ここでは毎日の通知を1回だけ聞く
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) offerReminderOnce(context);
+      });
+    } else if (_draft.correct == _questions.length) {
+      // 全問正解で結果を開いた直後。依頼を出すかどうかは ReviewPrompter が決める
       unawaited(ReviewPrompter.instance.recordWin());
     }
   }
@@ -241,6 +252,7 @@ class _StudyScreenState extends State<StudyScreen> {
       title: Text(switch (_draft.kind) {
         'starter' => 'はじめの3問',
         'next' => '続きの3問',
+        'today' => '今日の${_questions.length}問',
         _ => '今日の復習',
       }),
     ),
@@ -249,7 +261,7 @@ class _StudyScreenState extends State<StudyScreen> {
         controller: _scroll,
         padding: const EdgeInsets.all(16),
         children: _index >= _questions.length
-            ? _summary(context)
+            ? (_draft.kind == 'today' ? _todaySummary(context) : _summary(context))
             : _question(context),
       ),
     ),
@@ -324,6 +336,55 @@ class _StudyScreenState extends State<StudyScreen> {
           child: Text(_index + 1 == _questions.length ? '今回の結果を見る' : '次の問題'),
         ),
       ],
+    ];
+  }
+
+  /// 今日の N 問の結果: 花丸・正解数の数え上げ・続けた日数。次の行動はホームに戻るか、もう少し解くか
+  List<Widget> _todaySummary(BuildContext context) {
+    final n = _questions.length;
+    final missed = n - _draft.correct;
+    return [
+      const SizedBox(height: 8),
+      const Center(child: PopIn(child: Hanamaru(size: 72))),
+      const SizedBox(height: 12),
+      Text('今日の$n問 おわり', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Palette.ink)),
+      const SizedBox(height: 4),
+      TodayScore(correct: _draft.correct, total: n),
+      const SizedBox(height: 12),
+      TodayStreak(userId: _draft.userId, day: _draft.day),
+      if (missed > 0) ...[
+        const SizedBox(height: 8),
+        const Text('明日は、まちがえた問題から始まります', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Palette.inkSoft)),
+      ],
+      const SizedBox(height: 20),
+      FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('ホームに戻る')),
+      const SizedBox(height: 8),
+      OutlinedButton(
+        onPressed: () => openKakomon(context, set: 'all', label: '続きの問題', mode: 'new'),
+        child: const Text('もう少し解く'),
+      ),
+      const SizedBox(height: 20),
+      if (AppScope.of(context).me?['pro'] != true && AppScope.of(context).home?['study'] is Map) ...[
+        StudyNextStepCard(key: ValueKey(_nextStepRevision), userId: _draft.userId, chapterId: _questions.first['chapterId'] as String?),
+        const SizedBox(height: 20),
+      ],
+      const Text('解いた問題', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 4),
+      for (final q in _questions)
+        ExpansionTile(
+          leading: Icon(
+            _draft.answers[q['id']]?['correct'] == true ? Icons.check_circle_outline : Icons.replay,
+            color: _draft.answers[q['id']]?['correct'] == true ? Palette.primary : Palette.hanamaru,
+          ),
+          title: Text(q['statement'] as String),
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: RichBody(_draft.answers[q['id']]?['explanation'] as String? ?? ''),
+            ),
+          ],
+        ),
+      const SizedBox(height: 24),
     ];
   }
 
@@ -424,4 +485,100 @@ class _StudyScreenState extends State<StudyScreen> {
       child: const Text('ホームに戻る'),
     ),
   ];
+}
+
+/// 正解数を 0 から数え上げて見せる
+class TodayScore extends StatefulWidget {
+  const TodayScore({super.key, required this.correct, required this.total});
+  final int correct;
+  final int total;
+
+  @override
+  State<TodayScore> createState() => _TodayScoreState();
+}
+
+class _TodayScoreState extends State<TodayScore> {
+  int _shown = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _shown = widget.correct);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '正解 ${widget.correct} / ${widget.total}問',
+    excludeSemantics: true,
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        const Text('正解 ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.inkSoft)),
+        CountUp(
+          value: _shown,
+          duration: const Duration(milliseconds: 900),
+          style: const TextStyle(fontSize: 56, height: 1.1, fontWeight: FontWeight.w900, color: Palette.primary, fontFeatures: [FontFeature.tabularFigures()]),
+        ),
+        Text(' / ${widget.total}問', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.inkSoft)),
+      ],
+    ),
+  );
+}
+
+/// 続けた日数を花丸の数で（今日を含む。7つまで並べ、それより多い日は数で）
+class TodayStreak extends StatefulWidget {
+  const TodayStreak({super.key, required this.userId, required this.day});
+  final String userId;
+  final String day;
+
+  @override
+  State<TodayStreak> createState() => _TodayStreakState();
+}
+
+class _TodayStreakState extends State<TodayStreak> {
+  int? _streak;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    // 花丸の日はホームに戻ったときに記録するので、ここでは今日を足して数える
+    final days = {...await Today.doneDays(widget.userId), widget.day}.toList();
+    if (mounted) setState(() => _streak = Today.streak(days, widget.day));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _streak;
+    // 1日目は上の大きな花丸だけ
+    if (s == null || s < 2) return const SizedBox.shrink();
+    final marks = s.clamp(1, 7);
+    return Semantics(
+      label: '$s日つづいています',
+      excludeSemantics: true,
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < marks; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: i == marks - 1 ? const PopIn(child: Hanamaru(size: 26)) : const Hanamaru(size: 26),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text('$s日つづいています', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.hanamaru)),
+        ],
+      ),
+    );
+  }
 }
