@@ -11,7 +11,13 @@ void main() {
   Future<void> openGenerator(WidgetTester tester) async {
     await tester.pumpWidget(const EtudeApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('はじめる'));
+    await tester.tap(find.byTooltip('お題を引く'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> dealFromTies(WidgetTester tester) async {
+    expect(find.text('お題と縛り'), findsOneWidget);
+    await tester.tap(find.text('役を配る'));
     await tester.pumpAndSettle();
   }
 
@@ -22,15 +28,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('タイトル画面から生成画面へ進める', (tester) async {
+  testWidgets('進行表から始まり、お題を引く画面へ進める', (tester) async {
     await tester.pumpWidget(const EtudeApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('エチュード\nメーカー'), findsOneWidget);
-    expect(find.text('ÉTUDE'), findsOneWidget);
-    expect(find.text('はじめる'), findsOneWidget);
+    expect(find.text('今日の稽古'), findsOneWidget);
+    expect(find.text('名前回し'), findsOneWidget);
+    expect(find.text('始める：名前回し'), findsOneWidget);
 
-    await tester.tap(find.text('はじめる'));
+    await tester.tap(find.byTooltip('お題を引く'));
     await tester.pumpAndSettle();
     expect(find.text('お題をつくる'), findsOneWidget);
   });
@@ -98,10 +104,10 @@ void main() {
     await tester.pump(const Duration(seconds: 90));
     // ティックの境界で±1秒ぶれるので、幅を持たせて確認する。
     String remaining() => (find
-                .byType(Text)
-                .evaluate()
-                .map((e) => (e.widget as Text).data)
-                .firstWhere((t) => t != null && RegExp(r'^\d+:\d\d$').hasMatch(t)))!;
+        .byType(Text)
+        .evaluate()
+        .map((e) => (e.widget as Text).data)
+        .firstWhere((t) => t != null && RegExp(r'^\d+:\d\d$').hasMatch(t)))!;
     expect(['1:30', '1:31'], contains(remaining()));
 
     // 一時停止中は進まない。
@@ -138,6 +144,8 @@ void main() {
 
     await tester.tap(find.text('このお題を実行する'));
     await tester.pumpAndSettle();
+    await dealFromTies(tester);
+    await dismissRoleDrawIntro(tester);
     expect(find.text('一人目の役を引く'), findsOneWidget);
   });
 
@@ -150,6 +158,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('このエチュードを実行する'));
     await tester.pumpAndSettle();
+    await dealFromTies(tester);
     await dismissRoleDrawIntro(tester);
 
     expect(find.text('一人目の方へ'), findsOneWidget);
@@ -171,6 +180,7 @@ void main() {
 
     expect(find.text('配役が決まりました。'), findsOneWidget);
     expect(find.text('役をもう一度見返す'), findsOneWidget);
+    expect(find.text('公演モードで始める'), findsOneWidget);
     expect(find.text('エチュードを始める'), findsOneWidget);
 
     await tester.ensureVisible(find.text('エチュードを始める'));

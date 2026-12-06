@@ -5,35 +5,49 @@ import 'package:flutter_test/flutter_test.dart';
 /// このアプリの約束を、実装が破れないように固定するテスト。
 ///
 /// 役を引く画面（RoleDrawScreen）は他人に見せてはいけない内容が映るため、広告を出さない。
-/// 広告は実演画面（PerformanceScreen）と振り返り画面（ReflectionScreen）にだけ許可する。
+/// 実演中と公演モードは観客に見せる画面なので、広告を出さない（2026-12 の再設計）。
+/// 広告は進行表（PlanScreen）と振り返り画面（ReflectionScreen）にだけ許可する。
 ///
 /// ウィジェットを描画して確かめる方法もあるが、テスト環境では AdMob SDK が動かず
 /// 「広告が出ない」ことが常に真になってしまい、テストとして意味をなさない。
 /// そのため、`AdBannerSlot` を呼び出しているのがどのクラスかをソースコードで検査している。
 void main() {
-  test('AdBannerSlotを呼び出しているのは実演画面・振り返り画面だけ', () {
-    final source = File('lib/main.dart').readAsStringSync();
-    final classStarts = RegExp(
-      r'^class (\w+)',
-      multiLine: true,
-    ).allMatches(source).toList();
+  test('AdBannerSlotを呼び出しているのは進行表・振り返り画面だけ', () {
+    final callers = <String>{};
+    final files = Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'))
+        .where((f) => !f.path.endsWith('ad_banner_slot.dart'));
+    for (final file in files) {
+      final source = file.readAsStringSync();
+      final classStarts = RegExp(
+        r'^class (\w+)',
+        multiLine: true,
+      ).allMatches(source).toList();
 
-    String ownerClassAt(int index) {
-      var owner = 'top-level';
-      for (final m in classStarts) {
-        if (m.start > index) break;
-        owner = m.group(1)!;
+      String ownerClassAt(int index) {
+        var owner = 'top-level';
+        for (final m in classStarts) {
+          if (m.start > index) break;
+          owner = m.group(1)!;
+        }
+        return owner;
       }
-      return owner;
+
+      callers.addAll(
+        RegExp(
+          r'AdBannerSlot\(',
+        ).allMatches(source).map((m) => ownerClassAt(m.start)),
+      );
     }
+    expect(callers, {'_PlanScreenState', 'ReflectionScreen'});
+  });
 
-    final usageIndexes = RegExp(
-      r'AdBannerSlot\(',
-    ).allMatches(source).map((m) => m.start).toList();
-    expect(usageIndexes, isNotEmpty, reason: 'AdBannerSlotが使われていません');
-
-    final callers = usageIndexes.map(ownerClassAt).toSet();
-    expect(callers, {'_PerformanceScreenState', 'ReflectionScreen'});
+  test('公演モードは広告を参照していない', () {
+    final source = File('lib/ui/show_screen.dart').readAsStringSync();
+    expect(source.contains('AdBannerSlot'), isFalse);
+    expect(source.contains('google_mobile_ads'), isFalse);
   });
 
   test('役引き画面が広告ウィジェット・広告SDKを参照していない', () {
@@ -62,11 +76,10 @@ void main() {
       'RewardedInterstitialAd',
       'AppOpenAd',
     ];
-    final files = Directory(
-      'lib',
-    ).listSync(recursive: true).whereType<File>().where(
-      (f) => f.path.endsWith('.dart'),
-    );
+    final files = Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'));
 
     for (final file in files) {
       final source = file.readAsStringSync();

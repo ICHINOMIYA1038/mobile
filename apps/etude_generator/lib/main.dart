@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app_insights/app_insights.dart';
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
@@ -9,12 +10,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'firebase_options.dart';
-import 'data/ad_service.dart';
 import 'data/favorites_repository.dart';
 import 'data/prompt_generator.dart';
+import 'data/purchase_repository.dart';
 import 'models/etude_prompt.dart';
 import 'theme/app_colors.dart';
+import 'ui/navigation.dart';
+import 'ui/plan_screen.dart';
+import 'ui/show_screen.dart';
+import 'ui/tie_screen.dart';
 import 'ui/widgets/ad_banner_slot.dart';
+import 'ui/widgets/tape.dart';
 
 /// App Storeの製品ページ。共有文の末尾に添える。
 const appStoreUrl = 'https://apps.apple.com/jp/app/id6794500656';
@@ -26,11 +32,31 @@ Future<void> main() async {
   // タイトル画面は固定高さのColumnで、横向きだと収まりきらない。
   // 他の画面も縦向き前提のレイアウトなので縦に固定する（Info.plistも同様に更新済み）。
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  runApp(const EtudeApp());
+  final purchases = PurchaseRepository();
+  unawaited(purchases.init());
+  unawaited(ReviewPrompter.instance.markLaunch());
+  runApp(EtudeApp(purchases: purchases));
 }
 
-class EtudeApp extends StatelessWidget {
-  const EtudeApp({super.key});
+class EtudeApp extends StatefulWidget {
+  const EtudeApp({super.key, this.purchases});
+
+  /// 省略時（テストなど）はストアにつながない未購入の状態で動く。
+  final PurchaseRepository? purchases;
+
+  @override
+  State<EtudeApp> createState() => _EtudeAppState();
+}
+
+class _EtudeAppState extends State<EtudeApp> {
+  late final PurchaseRepository _purchases =
+      widget.purchases ?? PurchaseRepository();
+
+  @override
+  void dispose() {
+    if (widget.purchases == null) _purchases.dispose();
+    super.dispose();
+  }
 
   static ThemeData _themeFor(AppColors colors, Brightness brightness) {
     const seed = Color(0xFF7A3E65);
@@ -64,381 +90,18 @@ class EtudeApp extends StatelessWidget {
       themeMode: ThemeMode.system,
       theme: _themeFor(AppColors.light, Brightness.light),
       darkTheme: _themeFor(AppColors.dark, Brightness.dark),
-      home: const TitleScreen(),
+      builder: (context, child) =>
+          PurchaseScope(repository: _purchases, child: child!),
+      home: const PlanScreen(),
     );
   }
-}
-
-class TitleScreen extends StatefulWidget {
-  const TitleScreen({super.key});
-
-  @override
-  State<TitleScreen> createState() => _TitleScreenState();
-}
-
-class _TitleScreenState extends State<TitleScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..forward();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
-    final colors = context.colors;
-    return Scaffold(
-      body: CustomPaint(
-        painter: _TitleBackgroundPainter(colors),
-        child: Stack(
-          children: [
-            const Positioned(top: 82, right: 24, child: _HandmadeStar()),
-            Positioned(
-              top: 178,
-              right: -24,
-              child: Transform.rotate(
-                angle: -.11,
-                child: Container(
-                  width: 112,
-                  height: 32,
-                  color: colors.decorativeAccent.withValues(alpha: .6),
-                ),
-              ),
-            ),
-            SafeArea(
-              child: FadeTransition(
-                opacity: fade,
-                child: SlideTransition(
-                  position: Tween(
-                    begin: const Offset(0, 0.04),
-                    end: Offset.zero,
-                  ).animate(fade),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(26, 22, 26, 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Align(
-                          alignment: Alignment.centerLeft,
-                          child: _BrandMark(),
-                        ),
-                        const Spacer(flex: 2),
-                        Transform.rotate(
-                          angle: -.012,
-                          child: Container(
-                            padding: const EdgeInsets.fromLTRB(20, 24, 20, 25),
-                            decoration: BoxDecoration(
-                              color: colors.surface,
-                              border: Border.all(color: colors.border),
-                              borderRadius: const BorderRadius.only(
-                                topLeft: Radius.circular(8),
-                                topRight: Radius.circular(24),
-                                bottomLeft: Radius.circular(22),
-                                bottomRight: Radius.circular(10),
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: colors.shadow.withValues(alpha: .11),
-                                  blurRadius: 24,
-                                  offset: const Offset(0, 10),
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'IMPROVISATION NOTE  /  01',
-                                  style: TextStyle(
-                                    color: colors.accent,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 1.3,
-                                  ),
-                                ),
-                                const SizedBox(height: 14),
-                                Text(
-                                  'エチュード\nメーカー',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .displaySmall
-                                      ?.copyWith(
-                                        color: colors.textPrimary,
-                                        fontWeight: FontWeight.w800,
-                                        height: 1.35,
-                                        letterSpacing: -.8,
-                                      ),
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  '人数とジャンルを選ぶだけ。\n役・場所・秘密まで、即興のお題を一瞬で。',
-                                  style: TextStyle(
-                                    color: colors.textSecondary,
-                                    height: 1.7,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 22),
-                        const _TitleFeatureRow(),
-                        const Spacer(flex: 3),
-                        _TitleStartButton(
-                          onPressed: () =>
-                              Navigator.of(context).pushReplacement(
-                                PageRouteBuilder(
-                                  transitionDuration: const Duration(
-                                    milliseconds: 500,
-                                  ),
-                                  pageBuilder: (_, _, _) =>
-                                      const GeneratorScreen(),
-                                  transitionsBuilder:
-                                      (_, animation, _, child) =>
-                                          FadeTransition(
-                                            opacity: animation,
-                                            child: child,
-                                          ),
-                                ),
-                              ),
-                        ),
-                        const SizedBox(height: 13),
-                        Text(
-                          '登録不要  /  すぐに使えます',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: colors.textMuted,
-                            fontSize: 11,
-                            letterSpacing: .5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TitleBackgroundPainter extends CustomPainter {
-  const _TitleBackgroundPainter(this.colors);
-
-  final AppColors colors;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawColor(colors.background, BlendMode.src);
-    final dotPaint = Paint()..color = colors.dotPattern;
-    for (double y = 16; y < size.height; y += 24) {
-      for (double x = 16; x < size.width; x += 24) {
-        canvas.drawCircle(Offset(x, y), .65, dotPaint);
-      }
-    }
-    final line = Paint()
-      ..color = colors.accentSoft.withValues(alpha: .35)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeCap = StrokeCap.round;
-    final path = Path()
-      ..moveTo(-20, size.height * .72)
-      ..cubicTo(
-        size.width * .18,
-        size.height * .65,
-        size.width * .24,
-        size.height * .8,
-        size.width * .44,
-        size.height * .73,
-      );
-    canvas.drawPath(path, line);
-  }
-
-  @override
-  bool shouldRepaint(covariant _TitleBackgroundPainter oldDelegate) =>
-      oldDelegate.colors != colors;
-}
-
-class _HandmadeStar extends StatelessWidget {
-  const _HandmadeStar();
-
-  @override
-  Widget build(BuildContext context) => Transform.rotate(
-    angle: .12,
-    child: Text(
-      '✦',
-      style: TextStyle(color: context.colors.accent, fontSize: 36),
-    ),
-  );
-}
-
-class _TitleStartButton extends StatelessWidget {
-  const _TitleStartButton({required this.onPressed});
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Material(
-      color: colors.ink,
-      borderRadius: const BorderRadius.only(
-        topLeft: Radius.circular(14),
-        topRight: Radius.circular(25),
-        bottomLeft: Radius.circular(24),
-        bottomRight: Radius.circular(13),
-      ),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(20),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 64),
-          child: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'はじめる',
-                  style: TextStyle(
-                    color: colors.onInk,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.accentSoft,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(7),
-                    child: Icon(
-                      Icons.arrow_forward_rounded,
-                      color: colors.onAccent,
-                      size: 18,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BrandMark extends StatelessWidget {
-  const _BrandMark();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            color: colors.accentSoft,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(10),
-              topRight: Radius.circular(16),
-              bottomLeft: Radius.circular(15),
-              bottomRight: Radius.circular(9),
-            ),
-          ),
-          child: Icon(Icons.theater_comedy_rounded, color: colors.onAccent),
-        ),
-        const SizedBox(width: 13),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'ÉTUDE',
-              style: TextStyle(
-                color: colors.textPrimary,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 3,
-                fontSize: 17,
-              ),
-            ),
-            Text(
-              'PROMPT STUDIO',
-              style: TextStyle(
-                color: colors.textMuted,
-                letterSpacing: 1.7,
-                fontSize: 9,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _TitleFeatureRow extends StatelessWidget {
-  const _TitleFeatureRow();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: colors.surfaceAlt,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(18),
-          topRight: Radius.circular(11),
-          bottomLeft: Radius.circular(12),
-          bottomRight: Radius.circular(19),
-        ),
-        border: Border.all(color: colors.border),
-      ),
-      child: const Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _TitleFeature(icon: Icons.groups_rounded, label: '2〜4人'),
-          _TitleFeature(icon: Icons.shuffle_rounded, label: 'ランダム'),
-          _TitleFeature(icon: Icons.bookmark_rounded, label: '保存'),
-        ],
-      ),
-    );
-  }
-}
-
-class _TitleFeature extends StatelessWidget {
-  const _TitleFeature({required this.icon, required this.label});
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Icon(icon, color: context.colors.accentDeep, size: 21),
-      const SizedBox(height: 5),
-      Text(
-        label,
-        style: TextStyle(color: context.colors.textSecondary, fontSize: 12),
-      ),
-    ],
-  );
 }
 
 class GeneratorScreen extends StatefulWidget {
-  const GeneratorScreen({super.key});
+  const GeneratorScreen({super.key, this.onAddToPlan});
+
+  /// 引いたお題を進行表の最後（振り返りの前）に足す。
+  final ValueChanged<EtudePrompt>? onAddToPlan;
 
   @override
   State<GeneratorScreen> createState() => _GeneratorScreenState();
@@ -452,13 +115,12 @@ class _GeneratorScreenState extends State<GeneratorScreen> {
   int _duration = 5;
   EtudePrompt? _prompt;
   List<EtudePrompt> _favorites = [];
-  bool _privacyOptionsRequired = false;
+  final Set<String> _addedToPlan = {};
 
   @override
   void initState() {
     super.initState();
     _loadFavorites();
-    _prepareAds();
   }
 
   Future<void> _loadFavorites() async {
@@ -470,14 +132,6 @@ class _GeneratorScreenState extends State<GeneratorScreen> {
     setState(() => _favorites = [...added, ...stored]);
   }
 
-  // 実演・振り返り画面に着くより前に同意取得（UMP）とSDK初期化を済ませておく。
-  // これにより、演技の最中に同意フォームが割り込むことがなくなる。
-  Future<void> _prepareAds() async {
-    await AdService.ensureInitialized();
-    final required = await AdService.isPrivacyOptionsRequired();
-    if (mounted) setState(() => _privacyOptionsRequired = required);
-  }
-
   void _generate() {
     setState(() {
       _prompt = _generator.generate(
@@ -486,6 +140,15 @@ class _GeneratorScreenState extends State<GeneratorScreen> {
         durationMinutes: _duration,
       );
     });
+  }
+
+  void _addToPlan(EtudePrompt prompt) {
+    if (_addedToPlan.contains(prompt.id)) return;
+    widget.onAddToPlan?.call(prompt);
+    setState(() => _addedToPlan.add(prompt.id));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('進行表に入れました')));
   }
 
   Future<void> _toggleFavorite(EtudePrompt prompt) async {
@@ -512,12 +175,6 @@ class _GeneratorScreenState extends State<GeneratorScreen> {
           ),
         ),
         actions: [
-          if (_privacyOptionsRequired)
-            IconButton(
-              tooltip: '広告の同意設定',
-              icon: const Icon(Icons.privacy_tip_outlined),
-              onPressed: () => AdService.showPrivacyOptionsForm(),
-            ),
           IconButton(
             tooltip: 'お気に入り',
             icon: Badge(
@@ -526,7 +183,8 @@ class _GeneratorScreenState extends State<GeneratorScreen> {
               child: const Icon(Icons.bookmark_rounded),
             ),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(settings: const RouteSettings(name: 'favorites'), 
+              MaterialPageRoute(
+                settings: const RouteSettings(name: 'favorites'),
                 builder: (_) => FavoritesScreen(
                   prompts: _favorites,
                   onRemove: _toggleFavorite,
@@ -587,6 +245,10 @@ class _GeneratorScreenState extends State<GeneratorScreen> {
                           (item) => item.id == _prompt!.id,
                         ),
                         onFavorite: () => _toggleFavorite(_prompt!),
+                        addedToPlan: _addedToPlan.contains(_prompt!.id),
+                        onAddToPlan: widget.onAddToPlan == null
+                            ? null
+                            : () => _addToPlan(_prompt!),
                       ),
               ),
             ],
@@ -914,11 +576,17 @@ class PromptCard extends StatelessWidget {
     required this.prompt,
     required this.isFavorite,
     required this.onFavorite,
+    this.addedToPlan = false,
+    this.onAddToPlan,
   });
 
   final EtudePrompt prompt;
   final bool isFavorite;
   final VoidCallback onFavorite;
+  final bool addedToPlan;
+
+  /// 進行表から開いたときだけ渡す。
+  final VoidCallback? onAddToPlan;
 
   @override
   Widget build(BuildContext context) {
@@ -983,6 +651,22 @@ class PromptCard extends StatelessWidget {
                       ),
                       icon: Icon(Icons.ios_share_rounded, color: colors.accent),
                     ),
+                    if (onAddToPlan != null) ...[
+                      const SizedBox(width: 8),
+                      IconButton(
+                        tooltip: addedToPlan ? '進行表に入れました' : '進行表に入れる',
+                        onPressed: addedToPlan ? null : onAddToPlan,
+                        style: IconButton.styleFrom(
+                          backgroundColor: colors.surfaceAlt,
+                        ),
+                        icon: Icon(
+                          addedToPlan
+                              ? Icons.playlist_add_check_rounded
+                              : Icons.playlist_add_rounded,
+                          color: colors.accent,
+                        ),
+                      ),
+                    ],
                     const SizedBox(width: 8),
                     IconButton(
                       tooltip: isFavorite ? 'お気に入りから削除' : 'お気に入りに追加',
@@ -1056,8 +740,9 @@ class PromptCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 FilledButton.icon(
                   onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(settings: const RouteSettings(name: 'role_draw'), 
-                      builder: (_) => RoleDrawScreen(prompt: prompt),
+                    MaterialPageRoute(
+                      settings: const RouteSettings(name: 'ties'),
+                      builder: (_) => TieScreen(prompt: prompt),
                     ),
                   ),
                   style: FilledButton.styleFrom(
@@ -1110,8 +795,11 @@ class PromptCard extends StatelessWidget {
 }
 
 class RoleDrawScreen extends StatefulWidget {
-  const RoleDrawScreen({super.key, required this.prompt});
+  const RoleDrawScreen({super.key, required this.prompt, this.onFinished});
   final EtudePrompt prompt;
+
+  /// 進行表から来たときだけ渡す。演じ終えたら呼ぶ。
+  final VoidCallback? onFinished;
 
   @override
   State<RoleDrawScreen> createState() => _RoleDrawScreenState();
@@ -1345,9 +1033,15 @@ class _RoleDrawScreenState extends State<RoleDrawScreen> {
                   const SizedBox(height: 12),
                   Text('関係　${widget.prompt.relationship}'),
                   const SizedBox(height: 7),
-                  Text('制約　${widget.prompt.constraint}'),
-                  const SizedBox(height: 7),
                   Text('時間　${widget.prompt.durationMinutes}分'),
+                  const SizedBox(height: 14),
+                  for (final (i, tie) in [
+                    widget.prompt.constraint,
+                    ...widget.prompt.ties,
+                  ].indexed) ...[
+                    Tape(text: tie, index: i, fontSize: 15),
+                    const SizedBox(height: 8),
+                  ],
                 ],
               ),
             ),
@@ -1369,10 +1063,39 @@ class _RoleDrawScreenState extends State<RoleDrawScreen> {
               ),
             ),
             const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  settings: const RouteSettings(name: 'show'),
+                  builder: (_) => ShowScreen(
+                    prompt: widget.prompt,
+                    onFinished: widget.onFinished,
+                  ),
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: stageRed,
+                minimumSize: const Size.fromHeight(56),
+                side: const BorderSide(color: stageRed, width: 2),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+              ),
+              icon: const Icon(Icons.curtains_rounded),
+              label: const Text(
+                '公演モードで始める',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+            const SizedBox(height: 10),
             FilledButton.icon(
               onPressed: () => Navigator.of(context).pushReplacement(
-                MaterialPageRoute(settings: const RouteSettings(name: 'performance'), 
-                  builder: (_) => PerformanceScreen(prompt: widget.prompt),
+                MaterialPageRoute(
+                  settings: const RouteSettings(name: 'performance'),
+                  builder: (_) => PerformanceScreen(
+                    prompt: widget.prompt,
+                    onFinished: widget.onFinished,
+                  ),
                 ),
               ),
               style: FilledButton.styleFrom(
@@ -1394,8 +1117,9 @@ class _RoleDrawScreenState extends State<RoleDrawScreen> {
 }
 
 class PerformanceScreen extends StatefulWidget {
-  const PerformanceScreen({super.key, required this.prompt});
+  const PerformanceScreen({super.key, required this.prompt, this.onFinished});
   final EtudePrompt prompt;
+  final VoidCallback? onFinished;
 
   @override
   State<PerformanceScreen> createState() => _PerformanceScreenState();
@@ -1444,7 +1168,10 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
     setState(() {
       if (_running) {
         // 一時停止: 残り秒数を固定しておき、再開時に終了予定時刻を引き直す。
-        _secondsLeft = _endsAt.difference(clock.now()).inSeconds.clamp(0, 1 << 30);
+        _secondsLeft = _endsAt
+            .difference(clock.now())
+            .inSeconds
+            .clamp(0, 1 << 30);
         _running = false;
       } else {
         _endsAt = clock.now().add(Duration(seconds: _secondsLeft));
@@ -1459,8 +1186,12 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
     _timer?.cancel();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(settings: const RouteSettings(name: 'reflection'), 
-        builder: (_) => ReflectionScreen(prompt: widget.prompt),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'reflection'),
+        builder: (_) => ReflectionScreen(
+          prompt: widget.prompt,
+          onFinished: widget.onFinished,
+        ),
       ),
     );
   }
@@ -1486,141 +1217,143 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
     return PopScope(
       canPop: false,
       child: Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: colors.background,
-        title: const Text(
-          '実演中',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          backgroundColor: colors.background,
+          title: const Text(
+            '実演中',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          ),
+          actions: [
+            TextButton(onPressed: _finish, child: const Text('終了する')),
+            const SizedBox(width: 8),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: _finish, child: const Text('終了する')),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: CustomPaint(
-        painter: _NotebookBackgroundPainter(colors),
-        child: SafeArea(
-          top: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 24, 22, 36),
-            children: [
-              Text(
-                'NOW PLAYING  ●',
-                style: TextStyle(
-                  color: colors.accent,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.7,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                widget.prompt.title,
-                style: TextStyle(
-                  color: colors.textPrimary,
-                  fontSize: 25,
-                  height: 1.3,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.6,
-                ),
-              ),
-              const SizedBox(height: 22),
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 28),
-                decoration: BoxDecoration(
-                  color: colors.ink,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(13),
-                    topRight: Radius.circular(28),
-                    bottomLeft: Radius.circular(26),
-                    bottomRight: Radius.circular(12),
+        body: CustomPaint(
+          painter: _NotebookBackgroundPainter(colors),
+          child: SafeArea(
+            top: false,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(22, 24, 22, 36),
+              children: [
+                Text(
+                  'NOW PLAYING  ●',
+                  style: TextStyle(
+                    color: colors.accent,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.7,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.shadow.withValues(alpha: .145),
-                      blurRadius: 22,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
                 ),
-                child: Column(
-                  children: [
-                    Text(
-                      _running ? '残り時間' : '一時停止中',
-                      style: TextStyle(
-                        // ダークテーマでは ink が明色になり accentSoft(淡いピンク)
-                        // とのコントラストが1.7:1まで落ちるので、地色に対する
-                        // 前景色(onInk)を使う。
-                        color: colors.onInk.withValues(alpha: .72),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _timeLabel,
-                      style: TextStyle(
-                        color: colors.onInk,
-                        fontSize: 64,
-                        height: 1.1,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    FilledButton.icon(
-                      onPressed: _toggleTimer,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: colors.accentSoft,
-                        foregroundColor: colors.onAccent,
-                      ),
-                      icon: Icon(
-                        _running
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
-                      ),
-                      label: Text(_running ? '一時停止' : '再開'),
-                    ),
-                  ],
+                const SizedBox(height: 8),
+                Text(
+                  widget.prompt.title,
+                  style: TextStyle(
+                    color: colors.textPrimary,
+                    fontSize: 25,
+                    height: 1.3,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -.6,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              const AdBannerSlot(),
-              const SizedBox(height: 16),
-              const Text(
-                '全員に見せてよい条件',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 10),
-              _CommonConditionCard(
-                icon: Icons.groups_rounded,
-                label: '関係',
-                value: widget.prompt.relationship,
-              ),
-              const SizedBox(height: 9),
-              _CommonConditionCard(
-                icon: Icons.place_rounded,
-                label: '場所',
-                value: widget.prompt.place,
-              ),
-              const SizedBox(height: 9),
-              _CommonConditionCard(
-                icon: Icons.bolt_rounded,
-                label: '状況',
-                value: widget.prompt.situation,
-              ),
-              const SizedBox(height: 9),
-              _CommonConditionCard(
-                icon: Icons.rule_rounded,
-                label: '制約',
-                value: widget.prompt.constraint,
-              ),
-            ],
+                const SizedBox(height: 22),
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 28),
+                  decoration: BoxDecoration(
+                    color: colors.ink,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(13),
+                      topRight: Radius.circular(28),
+                      bottomLeft: Radius.circular(26),
+                      bottomRight: Radius.circular(12),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: colors.shadow.withValues(alpha: .145),
+                        blurRadius: 22,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        _running ? '残り時間' : '一時停止中',
+                        style: TextStyle(
+                          // ダークテーマでは ink が明色になり accentSoft(淡いピンク)
+                          // とのコントラストが1.7:1まで落ちるので、地色に対する
+                          // 前景色(onInk)を使う。
+                          color: colors.onInk.withValues(alpha: .72),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _timeLabel,
+                        style: TextStyle(
+                          color: colors.onInk,
+                          fontSize: 64,
+                          height: 1.1,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      FilledButton.icon(
+                        onPressed: _toggleTimer,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: colors.accentSoft,
+                          foregroundColor: colors.onAccent,
+                        ),
+                        icon: Icon(
+                          _running
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                        ),
+                        label: Text(_running ? '一時停止' : '再開'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22),
+                const Text(
+                  '全員に見せてよい条件',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 10),
+                _CommonConditionCard(
+                  icon: Icons.groups_rounded,
+                  label: '関係',
+                  value: widget.prompt.relationship,
+                ),
+                const SizedBox(height: 9),
+                _CommonConditionCard(
+                  icon: Icons.place_rounded,
+                  label: '場所',
+                  value: widget.prompt.place,
+                ),
+                const SizedBox(height: 9),
+                _CommonConditionCard(
+                  icon: Icons.bolt_rounded,
+                  label: '状況',
+                  value: widget.prompt.situation,
+                ),
+                const SizedBox(height: 9),
+                _CommonConditionCard(
+                  icon: Icons.rule_rounded,
+                  label: '制約',
+                  value: widget.prompt.constraint,
+                ),
+                for (final (i, tie) in widget.prompt.ties.indexed) ...[
+                  const SizedBox(height: 12),
+                  Tape(text: tie, index: i + 1, fontSize: 15),
+                ],
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -1669,8 +1402,11 @@ class _CommonConditionCard extends StatelessWidget {
 }
 
 class ReflectionScreen extends StatelessWidget {
-  const ReflectionScreen({super.key, required this.prompt});
+  const ReflectionScreen({super.key, required this.prompt, this.onFinished});
   final EtudePrompt prompt;
+
+  /// 進行表から来たときだけ渡す。「進行表に戻る」で済ませた印をつける。
+  final VoidCallback? onFinished;
 
   @override
   Widget build(BuildContext context) {
@@ -1678,107 +1414,108 @@ class ReflectionScreen extends StatelessWidget {
     return PopScope(
       canPop: false,
       child: Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: colors.background,
-        title: const Text(
-          '振り返り',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-        ),
-      ),
-      body: CustomPaint(
-        painter: _NotebookBackgroundPainter(colors),
-        child: SafeArea(
-          top: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 30, 22, 36),
-            children: [
-              const Text(
-                'おつかれさまでした。',
-                style: TextStyle(
-                  fontSize: 29,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.8,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '答え合わせではなく、起きた物語をみんなで眺めてみましょう。',
-                style: TextStyle(color: colors.textSecondary, height: 1.6),
-              ),
-              const SizedBox(height: 26),
-              Container(
-                padding: const EdgeInsets.all(21),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(10),
-                    topRight: Radius.circular(24),
-                    bottomLeft: Radius.circular(22),
-                    bottomRight: Radius.circular(11),
-                  ),
-                  border: Border.all(color: colors.border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'TALK ABOUT IT',
-                      style: TextStyle(
-                        color: colors.accent,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    for (final entry in _questions.indexed)
-                      _ReflectionQuestion(
-                        number: '${entry.$1 + 1}'.padLeft(2, '0'),
-                        text: entry.$2,
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              // 場面ごとに用意している「本当のこと」(prompt.secret)。実演中は誰にも
-              // 見せない前提の情報なので、演じ終えたここで初めて種明かしする。
-              _SecretRevealCard(secret: prompt.secret),
-              const SizedBox(height: 20),
-              const AdBannerSlot(),
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: () => Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(settings: const RouteSettings(name: 'role_draw'), 
-                    builder: (_) => RoleDrawScreen(prompt: prompt),
-                  ),
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: colors.ink,
-                  foregroundColor: colors.onInk,
-                  minimumSize: const Size.fromHeight(58),
-                ),
-                icon: const Icon(Icons.replay_rounded),
-                label: const Text('同じお題でもう一度'),
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                // お気に入りから実行した場合はスタックにお気に入り画面が挟まるので、
-                // 単純なpopではなく生成画面(最初のルート)まで戻す。
-                onPressed: () =>
-                    Navigator.of(context).popUntil((route) => route.isFirst),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: colors.textPrimary,
-                  minimumSize: const Size.fromHeight(56),
-                  side: BorderSide(color: colors.borderStrong),
-                ),
-                icon: const Icon(Icons.shuffle_rounded),
-                label: const Text('新しいお題を作る'),
-              ),
-            ],
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          backgroundColor: colors.background,
+          title: const Text(
+            '振り返り',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
           ),
         ),
-      ),
+        body: CustomPaint(
+          painter: _NotebookBackgroundPainter(colors),
+          child: SafeArea(
+            top: false,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(22, 30, 22, 36),
+              children: [
+                const Text(
+                  'おつかれさまでした。',
+                  style: TextStyle(
+                    fontSize: 29,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -.8,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '答え合わせではなく、起きた物語をみんなで眺めてみましょう。',
+                  style: TextStyle(color: colors.textSecondary, height: 1.6),
+                ),
+                const SizedBox(height: 26),
+                Container(
+                  padding: const EdgeInsets.all(21),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(10),
+                      topRight: Radius.circular(24),
+                      bottomLeft: Radius.circular(22),
+                      bottomRight: Radius.circular(11),
+                    ),
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'TALK ABOUT IT',
+                        style: TextStyle(
+                          color: colors.accent,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      for (final entry in _questions.indexed)
+                        _ReflectionQuestion(
+                          number: '${entry.$1 + 1}'.padLeft(2, '0'),
+                          text: entry.$2,
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // 場面ごとに用意している「本当のこと」(prompt.secret)。実演中は誰にも
+                // 見せない前提の情報なので、演じ終えたここで初めて種明かしする。
+                _SecretRevealCard(secret: prompt.secret),
+                const SizedBox(height: 20),
+                const AdBannerSlot(),
+                const SizedBox(height: 20),
+                if (onFinished != null) ...[
+                  FilledButton.icon(
+                    onPressed: () => finishPlanItem(context, onFinished!),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: stageRed,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(58),
+                    ),
+                    icon: const Icon(Icons.checklist_rounded),
+                    label: const Text('進行表に戻る'),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                _ReplayButton(prompt: prompt, onFinished: onFinished),
+                if (onFinished == null) ...[
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    // お気に入りから実行した場合は間にお気に入り画面が挟まるので、
+                    // 単純な pop ではなくお題を引く画面まで戻す。
+                    onPressed: () => popToStart(context),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.textPrimary,
+                      minimumSize: const Size.fromHeight(56),
+                      side: BorderSide(color: colors.borderStrong),
+                    ),
+                    icon: const Icon(Icons.shuffle_rounded),
+                    label: const Text('新しいお題を作る'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -1786,6 +1523,47 @@ class ReflectionScreen extends StatelessWidget {
   List<String> get _questions => prompt.reflectionQuestions.isNotEmpty
       ? prompt.reflectionQuestions
       : const ['いちばん意外だった展開は？', '相手の演技で印象に残った瞬間は？', 'もう一度なら、何を変えてみたい？'];
+}
+
+class _ReplayButton extends StatelessWidget {
+  const _ReplayButton({required this.prompt, required this.onFinished});
+  final EtudePrompt prompt;
+  final VoidCallback? onFinished;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    void replay() => Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'role_draw'),
+        builder: (_) => RoleDrawScreen(prompt: prompt, onFinished: onFinished),
+      ),
+    );
+    const icon = Icon(Icons.replay_rounded);
+    const label = Text('同じお題でもう一度');
+    if (onFinished != null) {
+      return OutlinedButton.icon(
+        onPressed: replay,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colors.textPrimary,
+          minimumSize: const Size.fromHeight(56),
+          side: BorderSide(color: colors.borderStrong),
+        ),
+        icon: icon,
+        label: label,
+      );
+    }
+    return FilledButton.icon(
+      onPressed: replay,
+      style: FilledButton.styleFrom(
+        backgroundColor: colors.ink,
+        foregroundColor: colors.onInk,
+        minimumSize: const Size.fromHeight(58),
+      ),
+      icon: icon,
+      label: label,
+    );
+  }
 }
 
 class _SecretRevealCard extends StatelessWidget {
@@ -2242,8 +2020,9 @@ class _FavoriteCard extends StatelessWidget {
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(settings: const RouteSettings(name: 'role_draw'), 
-                        builder: (_) => RoleDrawScreen(prompt: prompt),
+                      MaterialPageRoute(
+                        settings: const RouteSettings(name: 'ties'),
+                        builder: (_) => TieScreen(prompt: prompt),
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
