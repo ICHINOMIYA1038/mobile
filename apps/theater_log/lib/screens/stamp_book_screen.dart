@@ -14,8 +14,11 @@ import 'venue_stamps_screen.dart';
 class StampBookSection extends StatelessWidget {
   const StampBookSection({super.key});
 
+  // まとめのタブは開いたまま残るので、記録が増えたら自分で描き直す（const のままだと親が描き直しても古い数のまま）
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(listenable: AppScope.of(context).log, builder: (context, _) => _build(context));
+
+  Widget _build(BuildContext context) {
     final log = AppScope.of(context).log;
     final items = achievementsOf(log.entries);
     final done = items.where((a) => a.earned).toList();

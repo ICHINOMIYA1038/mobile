@@ -14,8 +14,11 @@ import '../widgets/pon_stamp.dart';
 class VenueStampSummary extends StatelessWidget {
   const VenueStampSummary({super.key});
 
+  // まとめのタブは開いたまま残るので、記録が増えたら自分で描き直す（const のままだと親が描き直しても古い数のまま）
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(listenable: AppScope.of(context).log, builder: (context, _) => _build(context));
+
+  Widget _build(BuildContext context) {
     final scope = AppScope.of(context);
     final stamps = venueStamps(scope.catalog.venues, scope.log.entries);
     final done = stamps.values.fold(0, (a, b) => a + b.count);

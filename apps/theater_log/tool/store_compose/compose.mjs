@@ -21,14 +21,15 @@ const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const W = 1320, H = 2868, RW = 1320, RH = 2868;
 
 // crop は拡大パネルに出す元画面の範囲 [x, y, 幅, 高さ]（raw の px）。photo は端末の右下に重ねる写真（photos/ の架空のチケット）
+// 1〜3 枚目は 2026-12 の見直し（reports/2026-12-07-app-quality/design/gekipon の案 1〜3）：初回のポン・予定の 5 段・推しごと
 const slots = [
-  { n: '1', name: '01_stamp', raw: 'stamp', head: '観た舞台を、\n半券とハンコで残す。', crop: [30, 720, 1260, 620], seal: '観劇' },
-  { n: '2', name: '02_scan', raw: 'scan', head: 'チケットを撮れば、\n日付も劇場も入る。', sub: '座席や金額も読み取ります。読み取りは端末の中だけ', crop: [30, 540, 1260, 400], seal: '読取', photo: 'ticket_amayadori_crop.jpg' },
-  { n: '3', name: '03_record', raw: 'rating', head: '星とひとことで、\n記録はすぐ。', sub: 'あとから感想を書き足すこともできます', crop: [30, 450, 1260, 560], seal: '記録' },
-  { n: '4', name: '04_list', raw: 'list', head: '観た舞台が、\n半券になってたまる。', sub: '写真やチラシも一緒に残せます', crop: [30, 640, 1260, 640], seal: '半券' },
-  { n: '5', name: '05_story', raw: 'story', head: '1 本ずつ、\n思い出をめくる。', sub: '写真を表紙に、観た日と劇場と一緒に振り返れます', crop: [0, 1760, 1100, 540], seal: '思出', dark: true },
-  { n: '6', name: '06_book', raw: 'book', head: '集めたスタンプで、\n観劇の歩みが見える。', sub: '本数や劇場めぐりで、印が増えていきます', crop: [60, 880, 1200, 600], seal: '初日' },
-  { n: '7', name: '07_map', raw: 'map', head: '全国の劇場を\nめぐって集める。', sub: '行った劇場にスタンプ。地図に足あとが残ります', crop: [230, 640, 1060, 760], seal: '劇場' },
+  { n: '1', name: '01_pon', raw: 'first_pon', head: '観劇記録は、\nポンと 1 回。', crop: [0, 470, 1320, 780], seal: '観劇' },
+  { n: '2', name: '02_plans', raw: 'plans', head: '申込・当落・\n入金を、忘れない。', sub: '期限の日に通知。観劇の翌朝はそのまま記録', crop: [30, 470, 1260, 700], seal: '入金' },
+  { n: '3', name: '03_oshi', raw: 'summary_oshi', head: '推しに通った回数も、\n観劇費も。', sub: '推しごと・年ごとに数える', crop: [30, 560, 1260, 780], seal: '推し', dark: true },
+  { n: '4', name: '04_scan', raw: 'scan', head: 'チケットを撮れば、\n日付も劇場も入る。', sub: '座席や金額も読み取ります。読み取りは端末の中だけ', crop: [30, 540, 1260, 400], seal: '読取', photo: 'ticket_amayadori_crop.jpg' },
+  { n: '5', name: '05_list', raw: 'list', head: '次の観劇まで、\nあと何日。', sub: '観た舞台は半券になってたまる', crop: [30, 480, 1260, 720], seal: '半券' },
+  { n: '6', name: '06_year', raw: 'summary_year', head: '今年は何本？\n何劇場？', sub: '本数・劇場・観劇費を月ごとに', crop: [30, 560, 1260, 1000], seal: '一年' },
+  { n: '7', name: '07_map', raw: 'map', head: '全国の劇場を\nめぐって集める。', sub: '行った劇場にスタンプ。地図に足あとが残ります', crop: [30, 880, 1260, 760], seal: '劇場' },
   { n: '8', name: '08_recap', raw: 'recap', head: '1 年の観劇を、\n1 枚にまとめて。', sub: '観た本数やよく通った劇場をシェアできます', crop: [40, 910, 1240, 760], seal: '千秋楽' },
 ];
 
@@ -46,7 +47,7 @@ function html(s) {
   const sealF = s.seal.length > 2 ? 40 : 52;
   const hero = s.n === '1'
     ? `<div class="brand"><img src="file://${join(here, 'icon.png')}"><div><b>ゲキポン</b><span>観劇記録アプリ</span></div></div>
-       <div class="feat"><span>チケットを撮って記録</span><span>全国の劇場スタンプ</span><span>1 年のふりかえり</span></div>`
+       <div class="feat"><span>2 問で記録</span><span>申込・入金の期限</span><span>推しごとのまとめ</span></div>`
     : `<div class="sub">${s.sub}</div>`;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:${bg};font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif}
