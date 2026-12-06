@@ -26,13 +26,13 @@ const List<GlossaryTerm> kGlossaryTerms = [
   ),
   GlossaryTerm(
     term: 'モル(mol)',
-    explanation: '物質量の単位。1molは6.02×10^23個(アボガドロ定数)の粒子を含む。'
+    explanation: '物質量の単位。1molは6.02×10²³個(アボガドロ定数)の粒子を含む。'
         '原子・分子・イオンなど、粒子の数をまとめて扱うための単位。',
     unit: '物質量',
   ),
   GlossaryTerm(
     term: 'アボガドロ定数',
-    explanation: '1molの物質に含まれる粒子の数。6.02×10^23 /mol。',
+    explanation: '1molの物質に含まれる粒子の数。6.02×10²³ /mol。',
     unit: '物質量',
   ),
   GlossaryTerm(
