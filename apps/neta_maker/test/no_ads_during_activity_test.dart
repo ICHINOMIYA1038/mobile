@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// このアプリの約束を、実装が破れないように固定するテスト。
 ///
-/// 広告(AdBannerSlot)は結果画面(ResultScreen)にだけ許可する。
-/// カテゴリ選択画面(HomeScreen)・名前入力画面(InputScreen)には出さない。
+/// 広告(AdBannerSlot)は結果の画面(カード・パーティ・前世/脳内)にだけ許可する。
+/// 名前を入れる画面(HomeScreen・PartyInputScreen)には出さない。
 /// 既存の同ジャンルアプリで「ほぼ一問やるごとに広告」「診断結果を見る前に
 /// 毎回広告」といった低評価が集中していたため、コア体験を広告で遮らない
 /// という方針をこのテストで固定する。
@@ -15,7 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// そのため、`AdBannerSlot` を呼び出しているのがどのファイルかをソースコードで
 /// 検査している。
 void main() {
-  test('AdBannerSlotを呼び出しているのは結果画面だけ', () {
+  test('AdBannerSlotを呼び出しているのは結果の画面だけ', () {
     final screenFiles = Directory('lib/ui/screens')
         .listSync(recursive: true)
         .whereType<File>()
@@ -30,11 +30,15 @@ void main() {
     }
 
     expect(filesUsingAd, isNotEmpty, reason: 'AdBannerSlotが使われていません');
-    expect(filesUsingAd, {'result_screen.dart'});
+    expect(filesUsingAd, {
+      'card_screen.dart',
+      'party_screen.dart',
+      'result_screen.dart',
+    });
   });
 
-  test('ホーム画面・入力画面が広告ウィジェット・広告SDKを参照していない', () {
-    for (final name in ['home_screen.dart', 'input_screen.dart']) {
+  test('名前を入れる画面が広告ウィジェット・広告SDKを参照していない', () {
+    for (final name in ['home_screen.dart', 'party_input_screen.dart']) {
       final source = File('lib/ui/screens/$name').readAsStringSync();
       expect(source.contains('AdBannerSlot'), isFalse, reason: name);
       expect(source.contains('google_mobile_ads'), isFalse, reason: name);
@@ -49,11 +53,10 @@ void main() {
       'RewardedInterstitialAd',
       'AppOpenAd',
     ];
-    final files = Directory(
-      'lib',
-    ).listSync(recursive: true).whereType<File>().where(
-      (f) => f.path.endsWith('.dart'),
-    );
+    final files = Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'));
 
     for (final file in files) {
       final source = file.readAsStringSync();

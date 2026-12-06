@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:neta_maker/main.dart';
-import 'package:neta_maker/models/maker_result.dart';
 
 /// ストア掲載用のスクリーンショットを撮る。
 ///
@@ -38,42 +37,55 @@ void main() {
     }
   }
 
-  Future<void> diagnose(WidgetTester tester, MakerCategory category, String name) async {
-    await tester.tap(find.text(category.title));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), name);
+  Future<void> draw(WidgetTester tester, String kind, String name) async {
+    await tester.tap(find.text(kind));
+    await tester.enterText(find.byType(TextField), name);
+    await tester.tap(find.byKey(const Key('goButton')));
+    // カードの回転と紙吹雪が終わるまで待つ（pumpAndSettle は紙吹雪の Overlay で止まらない）。
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> back(WidgetTester tester) async {
+    await tester.pageBack();
     await tester.pumpAndSettle();
   }
 
   testWidgets('ストア用スクリーンショット', (tester) async {
-    // 1枚目: ホーム画面。3つの診断カードが並ぶ。
+    // 1枚目: 最初の画面（名前と、引くものの 4 つ）。
     await tester.pumpWidget(const NetaMakerApp());
     await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'けんた');
+    FocusManager.instance.primaryFocus?.unfocus();
     await shoot(tester, '01_home');
 
-    // 2枚目: 名前入力画面（二つ名メーカー）。
-    await diagnose(tester, MakerCategory.futatsuna, 'たろう');
-    await shoot(tester, '02_input');
+    // 2枚目: 二つ名カード。
+    await draw(tester, '二つ名カード', 'けんた');
+    await shoot(tester, '02_card');
+    await back(tester);
 
-    // 3枚目: 二つ名メーカーの結果画面。
-    await tester.tap(find.textContaining('診断する'));
+    // 3枚目: パーティ診断。
+    await tester.tap(find.text('パーティ診断'));
+    await tester.tap(find.byKey(const Key('goButton')));
     await tester.pumpAndSettle();
-    await shoot(tester, '03_result_futatsuna');
+    await tester.enterText(find.byKey(const Key('partyName1')), 'はなこ');
+    await tester.enterText(find.byKey(const Key('partyName2')), 'さくら');
+    await tester.enterText(find.byKey(const Key('partyName3')), 'こはる');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.tap(find.byKey(const Key('partyGo')));
+    await tester.pumpAndSettle();
+    await shoot(tester, '03_party');
+    await back(tester);
+    await back(tester);
 
-    // 4枚目: 前世メーカーの結果画面。
-    await tester.tap(find.text('ホームに戻る'));
-    await tester.pumpAndSettle();
-    await diagnose(tester, MakerCategory.zensei, 'はなこ');
-    await tester.tap(find.textContaining('診断する'));
-    await tester.pumpAndSettle();
+    // 4枚目: 前世だけ。
+    await draw(tester, '前世だけ', 'はなこ');
     await shoot(tester, '04_result_zensei');
+    await back(tester);
 
-    // 5枚目: 脳内メーカーの結果画面。
-    await tester.tap(find.text('ホームに戻る'));
-    await tester.pumpAndSettle();
-    await diagnose(tester, MakerCategory.nounai, 'ゆうき');
-    await tester.tap(find.textContaining('診断する'));
-    await tester.pumpAndSettle();
+    // 5枚目: 脳内だけ。
+    await draw(tester, '脳内だけ', 'ゆうき');
     await shoot(tester, '05_result_nounai');
   });
 }

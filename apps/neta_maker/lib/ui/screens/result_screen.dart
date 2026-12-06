@@ -1,19 +1,22 @@
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../logic/maker_engine.dart';
+import '../../logic/name_card.dart';
 import '../../models/maker_result.dart';
 import '../../theme/app_colors.dart';
-import '../../theme/sepia_filter.dart';
+import '../remove_ads_sheet.dart';
+import '../share_image.dart';
+import '../widgets/action_button.dart';
 import '../widgets/ad_banner_slot.dart';
-import '../widgets/parchment_background.dart';
+import '../widgets/paper_background.dart';
+import '../widgets/trading_card.dart';
 
-/// 結果画面。広告(AdBannerSlot)を出してよい唯一の画面。
+/// 前世だけ・脳内だけの結果。
 ///
-/// [category] + [input] が同じであれば、初回表示の結果は常に同じになる
-/// (`generateMakerResult` の決定的生成による)。「もう一度」ボタンは
-/// [_rerollNonce] を明示的にインクリメントしたときだけ別の結果を出す。
+/// [category] + [input] が同じなら、最初の結果は常に同じ（二つ名カードの前世・脳内とも同じ）。
+/// 「もう一度」は [_rerollNonce] を増やしたときだけ別の結果を出す。
 class ResultScreen extends StatefulWidget {
   const ResultScreen({super.key, required this.category, required this.input});
 
@@ -24,14 +27,9 @@ class ResultScreen extends StatefulWidget {
   State<ResultScreen> createState() => _ResultScreenState();
 }
 
-class _ResultScreenState extends State<ResultScreen>
-    with SingleTickerProviderStateMixin {
+class _ResultScreenState extends State<ResultScreen> {
   int _rerollNonce = 0;
-
-  late final AnimationController _revealController = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 500),
-  );
+  final _boundary = GlobalKey();
 
   MakerResult get _result => generateMakerResult(
     category: widget.category,
@@ -40,184 +38,66 @@ class _ResultScreenState extends State<ResultScreen>
   );
 
   @override
-  void initState() {
-    super.initState();
-    _revealController.forward();
-  }
-
-  @override
-  void dispose() {
-    _revealController.dispose();
-    super.dispose();
-  }
-
-  void _reroll() {
-    setState(() => _rerollNonce++);
-    _revealController.forward(from: 0);
-  }
-
-  Future<void> _share(BuildContext context) async {
-    final box = context.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(
-      ShareParams(
-        text: _result.shareText,
-        sharePositionOrigin: box == null
-            ? null
-            : box.localToGlobal(Offset.zero) & box.size,
-      ),
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final result = _result;
-    final reveal = CurvedAnimation(
-      parent: _revealController,
-      curve: Curves.easeOut,
-    );
-
     return Scaffold(
       backgroundColor: Colors.transparent,
-      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
+        backgroundColor: colors.background,
         foregroundColor: colors.textPrimary,
-        title: Text('結果', style: GoogleFonts.yujiSyuku(fontSize: 20)),
       ),
-      body: ParchmentBackground(
+      body: PaperBackground(
         child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  result.headline,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 44),
-                FadeTransition(
-                  opacity: reveal,
-                  child: SlideTransition(
-                    position: Tween<Offset>(
-                      begin: const Offset(0, 0.06),
-                      end: Offset.zero,
-                    ).animate(reveal),
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        _ResultHero(category: widget.category, result: result),
-                        Positioned(
-                          top: -56,
-                          right: 12,
-                          child: Image.asset(
-                            'assets/mascot/mascot_celebrate.png',
-                            height: 92,
-                          ),
-                        ),
-                      ],
+          top: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            children: [
+              RepaintBoundary(
+                key: _boundary,
+                child: MediaQuery.withNoTextScaling(
+                  child: PopIn(
+                    key: ValueKey(_rerollNonce),
+                    rotation: -0.05,
+                    child: _ResultCard(
+                      category: widget.category,
+                      result: result,
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
-                Text(
-                  result.detail,
-                  key: const Key('resultDetail'),
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.shipporiMincho(
-                    textStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: colors.textSecondary,
-                      height: 1.7,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 28),
-                Row(
-                  children: [
-                    Expanded(
-                      // iPadの共有ポップオーバーをボタンの位置に出すため、
-                      // ボタン自身のcontextを渡す。
-                      child: Builder(
-                        builder: (buttonContext) => OutlinedButton.icon(
-                          onPressed: () => _share(buttonContext),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: colors.textPrimary,
-                            side: BorderSide(color: colors.border),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                          ),
-                          icon: const Icon(Icons.share, size: 18),
-                          label: const Text('シェア'),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 7,
+                    child: Builder(
+                      builder: (buttonContext) => ActionButton(
+                        label: '画像で保存・共有',
+                        primary: true,
+                        onTap: () => shareBoundaryImage(
+                          buttonContext: buttonContext,
+                          boundaryKey: _boundary,
+                          fileName: 'futatsuna_${widget.category.name}',
+                          kind: widget.category.name,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(4),
-                          color: colors.accent,
-                          border: Border.all(
-                            color: colors.accentDeep,
-                            width: 1,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: colors.shadow.withValues(alpha: 0.3),
-                              blurRadius: 5,
-                              offset: const Offset(2, 3),
-                            ),
-                          ],
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(4),
-                            onTap: _reroll,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.casino,
-                                    size: 18,
-                                    color: colors.onAccent,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'もう一度',
-                                    style: TextStyle(color: colors.onAccent),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: () =>
-                      Navigator.of(context).popUntil((route) => route.isFirst),
-                  style: TextButton.styleFrom(
-                    foregroundColor: colors.textSecondary,
                   ),
-                  child: const Text('ホームに戻る'),
-                ),
-                const SizedBox(height: 24),
-                const Center(child: AdBannerSlot()),
-              ],
-            ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 5,
+                    child: ActionButton(
+                      label: 'もう一度',
+                      onTap: () => setState(() => _rerollNonce++),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const AdBannerSlot(),
+              const Center(child: RemoveAdsLink()),
+            ],
           ),
         ),
       ),
@@ -225,112 +105,139 @@ class _ResultScreenState extends State<ResultScreen>
   }
 }
 
-/// 結果の核心(答え)を大きく見せる、古文書の証書のようなカード。
-class _ResultHero extends StatelessWidget {
-  const _ResultHero({required this.category, required this.result});
+/// 結果を 1 枚の札に。縁と色は二つ名カードと同じ（SR の葡萄色と金）。
+class _ResultCard extends StatelessWidget {
+  const _ResultCard({required this.category, required this.result});
 
   final MakerCategory category;
   final MakerResult result;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border.all(color: colors.borderStrong, width: 1.6),
-        boxShadow: [
-          BoxShadow(
-            color: colors.shadow.withValues(alpha: 0.25),
-            blurRadius: 8,
-            offset: const Offset(3, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // 二重罫線で証書らしさを出す内枠。
-          DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border.all(color: colors.border, width: 1),
+    final label = switch (category) {
+      MakerCategory.zensei => 'の前世',
+      MakerCategory.nounai => 'の脳内',
+      MakerCategory.futatsuna => 'の二つ名',
+    };
+    final gothic = GoogleFonts.zenKakuGothicAntique(color: cardInk);
+    return CardFrame(
+      rarity: Rarity.sr,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${result.input} $label',
+              style: gothic.copyWith(fontSize: 14, color: cardMuted),
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    '•',
-                    style: TextStyle(color: colors.accentDeep, fontSize: 24),
-                  ),
-                  const SizedBox(width: 12),
-                  ColorFiltered(
-                    colorFilter: const ColorFilter.matrix(sepiaMatrix),
-                    child: Text(
-                      category.emoji,
-                      style: const TextStyle(fontSize: 26),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    '•',
-                    style: TextStyle(color: colors.accentDeep, fontSize: 24),
-                  ),
-                ],
+            const SizedBox(height: 4),
+            Text(
+              result.answer,
+              key: const Key('resultAnswer'),
+              style: GoogleFonts.shipporiMinchoB1(
+                fontSize: result.answer.length > 12 ? 28 : 38,
+                fontWeight: FontWeight.w800,
+                height: 1.25,
+                color: cardInk,
               ),
             ),
-          ),
-          const SizedBox(height: 18),
-          // 前世の答えは最長26文字。FittedBoxで1行に縮めると11pt程度まで小さく
-          // なっていたので、折り返して大きさを保つ。
-          Text(
-            result.answer,
-            key: const Key('resultAnswer'),
-            textAlign: TextAlign.center,
-            softWrap: true,
-            style: GoogleFonts.yujiSyuku(
-              fontSize: result.answer.length > 12 ? 30 : 38,
-              color: colors.accentDeep,
-              height: 1.3,
-            ),
-          ),
-          if (result.keywords.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            Text(
-              '理＝理性寄り　本＝本能寄り',
-              style: TextStyle(fontSize: 10, color: colors.textMuted),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final keyword in result.keywords)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.surfaceAlt,
-                      borderRadius: BorderRadius.circular(3),
-                      border: Border.all(color: colors.border),
-                    ),
-                    // 「集中力 5%」のような数値は意味が伝わらないので、
-                    // 理性寄り/本能寄りのどちらの言葉かだけを示す。
-                    child: Text(
-                      '${keyword.instinctRatio < 0.5 ? '理' : '本'}｜${keyword.label}',
-                      style: TextStyle(fontSize: 12, color: colors.textPrimary),
-                    ),
+            if (result.keywords.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              for (final k in result.keywords)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 120,
+                        child: Text(
+                          k.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: gothic.copyWith(fontSize: 13),
+                        ),
+                      ),
+                      Text(
+                        '理',
+                        style: gothic.copyWith(fontSize: 11, color: cardMuted),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(child: _Meter(value: k.instinctRatio)),
+                      const SizedBox(width: 4),
+                      Text(
+                        '本',
+                        style: gothic.copyWith(fontSize: 11, color: cardMuted),
+                      ),
+                    ],
                   ),
-              ],
+                ),
+            ],
+            Container(
+              margin: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.only(top: 8),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: cardGold, width: 1.5)),
+              ),
+              child: Text(
+                result.detail,
+                key: const Key('resultDetail'),
+                style: GoogleFonts.shipporiMincho(
+                  fontSize: 14,
+                  height: 1.7,
+                  color: cardInk,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                appDisplayName,
+                style: gothic.copyWith(
+                  fontSize: 11,
+                  color: const Color(0xFF8C7A80),
+                ),
+              ),
             ),
           ],
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 理性（左）から本能（右）までのどこにあるかを点で示す。数字は出さない。
+class _Meter extends StatelessWidget {
+  const _Meter({required this.value});
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 10,
+      child: LayoutBuilder(
+        builder: (context, c) => Stack(
+          children: [
+            const Positioned.fill(
+              top: 3,
+              bottom: 3,
+              child: ColoredBox(color: Color(0xFFE8DCCB)),
+            ),
+            Positioned(
+              left: (c.maxWidth - 10) * value.clamp(0.0, 1.0),
+              width: 10,
+              height: 10,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  color: cardWine,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
