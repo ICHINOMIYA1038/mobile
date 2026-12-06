@@ -115,17 +115,17 @@
   77枚の図解カードと「学習の地図」（4科目→11章→53テーマ）はこのアプリ固有のもの。
 - 図解の内容はAIの生成物ではなく、あらかじめ用意し検証したデータ。数字の正確さが要る試験のため。
 
-## スクリーンショット（6.9インチ 1320x2868、iPad 13インチ 2064x2752）
-`./tool/screenshots.sh` が build/shots に書き出す。本番APIに向けて撮り直すこと。
-`./tool/stage_screenshots.sh` が撮影結果を `ios/fastlane/screenshots/ja/` へ掲載順に並べる。
-見出しの文言は `ios/fastlane/screenshots/Framefile.json`。
+## スクリーンショット（6.9インチ 1320x2868、iPad 13インチ 2048x2732）
+2026-12-07 に撮り直し。組んだ画像は `tool/store_compose/out/`（iPhone 10枚・iPad は `_ipad` 付き）。
+1. `01_today` ホームの今日の10問（試験日から逆算）
+2. `02_why` まちがえた問から先生に「なぜ？」（本物の AI の返答）
+3. `03_mock` 4択・50問・2時間の模試とマークシート
+4. `04_result` 模試の結果と合格ライン（Pro）
+5. `05_redpen` 赤ペンの丸と段の解説
+6. `06_hero` 先生との会話 / 7. `07_figure` 図解（素材は 2026-10 の撮影） / 8. `08_kakomon` 過去問 / 9. `09_forecast` 予測点（Pro） / 10. `10_plan` AI の学習プラン（Pro）
 
-1. `01_figure` チャット: 図解カードと、その下の一言解説（ヒーロー）
-2. `02_home` ホーム: 合格見込みスコアと、科目ごとの配点つきカリキュラム
-3. `03_question` チャット: ○×カードで答える
-4. `04_map` 学習の地図: 章を開いて小テーマまで
-5. `05_library` 図解ライブラリ: 章をまたいだ検索
-6. `06_start` はじめの画面（学ぶ範囲が1枚で分かる）
-
-iPad は同じ素材の `_ipad` 付き（1〜4の4枚）。13インチの実機解像度 2064x2752 は frameit が
-対応していないので、`compose_screenshots` レーンが 2048x2732 へ自動でリサイズする。
+作り方（本番には記録しない）:
+1. サイト（pairof-shikaku）を手元で起動する。AI の鍵は `bws-run --app PAIROF_SHIKAKU --write-env .dev.vars all` で入れ、終わったら消す。D1 は `--local`
+2. 手元のサイトに学習者を作って Pro にし、○×を400問ほど答えておく（`integration_test/store_shots_test.dart` の先頭）
+3. `tool/store_shots.sh <UDID> <出力先> --dart-define=API_BASE=http://localhost:3130 --dart-define=PRO_TOKEN=… --dart-define=PRO_USER=… --dart-define=MOCK_KEY=…`
+4. 撮った画面を `tool/store_compose/raw/iphone|ipad/` に置き、`node tool/store_compose/compose.mjs --out tool/store_compose/out`（文言と拡大は slots.mjs）
