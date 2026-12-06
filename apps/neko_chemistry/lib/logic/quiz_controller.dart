@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../data/notification_service.dart';
 import '../data/progress_repository.dart';
 import '../data/question_repository.dart';
+import '../data/study_store.dart';
 import '../models/question.dart';
 
 /// クイズの進行状態を管理する。状態管理パッケージを足すほどの規模ではないため、
@@ -15,17 +16,33 @@ class QuizController extends ChangeNotifier {
     QuestionRepository? repository,
     ProgressRepository? progressRepository,
     NotificationService? notificationService,
+    StudyStore? studyStore,
     this.questionCount,
     this.units,
     this.weakReviewOnly = false,
     this.bookmarkOnly = false,
+    this.dailyIds,
+    this.dailyTotal = 0,
   }) : _repository = repository ?? QuestionRepository(),
        _progressRepository = progressRepository ?? ProgressRepository(),
-       _notificationService = notificationService ?? NotificationService();
+       _notificationService = notificationService ?? NotificationService(),
+       _studyStore = studyStore ?? StudyStore();
 
   final QuestionRepository _repository;
   final ProgressRepository _progressRepository;
   final NotificationService _notificationService;
+  final StudyStore _studyStore;
+
+  /// 今日の 12 問のうち、まだ解いていない問題（この順に出す）。null なら通常の出題。
+  final List<String>? dailyIds;
+
+  /// 今日の分の問題数（途中から再開したときの「4 / 12」の分母）。
+  final int dailyTotal;
+
+  bool get isDaily => dailyIds != null;
+
+  /// 今日の分で、この画面を開く前に解いてあった数。
+  int get dailyDoneBefore => isDaily ? dailyTotal - dailyIds!.length : 0;
 
   /// 1回のクイズで出題する問題数。nullなら全問出題する(苦手復習モードでは無視)。
   final int? questionCount;
@@ -81,6 +98,14 @@ class QuizController extends ChangeNotifier {
   void _pickSession() {
     final random = Random();
     _studiedMarked = false;
+    if (isDaily) {
+      final byId = {for (final q in _allQuestions) q.id: q};
+      _questions = [
+        for (final id in dailyIds!)
+          if (byId[id] != null) byId[id]!.shuffled(random),
+      ];
+      return;
+    }
     if (weakReviewOnly) {
       _questions = [
         for (final q in _allQuestions)
@@ -122,6 +147,10 @@ class QuizController extends ChangeNotifier {
         correct: correct,
       ),
     );
+    unawaited(_studyStore.recordAnswer(currentQuestion.id, correct));
+    if (isDaily) {
+      unawaited(_studyStore.markDailyAnswered(currentQuestion.id, correct));
+    }
     // 最初の1問に答えた時点で「今日学習した」ことにする。途中で戻っても
     // 連続日数と学習カレンダーが食い違わないようにするため。
     if (!_studiedMarked) {
@@ -167,7 +196,9 @@ class QuizController extends ChangeNotifier {
     );
     // 1問だけの苦手復習で満点になっても「満点クリア」バッジは出さない。
     if (totalCount >= 5 && _score == totalCount) {
-      await _progressRepository.unlockBadge(ProgressRepository.badgePerfectClear);
+      await _progressRepository.unlockBadge(
+        ProgressRepository.badgePerfectClear,
+      );
     }
 
     // 初めてクイズを終えたタイミングでだけ、通知の許可を求める。

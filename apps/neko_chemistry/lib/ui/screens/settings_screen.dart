@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+
+import '../../data/purchase_repository.dart';
+import '../../data/study_store.dart';
+import '../pro.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../data/notification_service.dart';
@@ -25,11 +29,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
-    PackageInfo.fromPlatform().then((info) {
-      if (mounted) setState(() => _appVersion = info.version);
-    }).catchError((_) {
-      // テスト等、プラグインが無い環境ではバージョンを出さないだけ。
-    });
+    PackageInfo.fromPlatform()
+        .then((info) {
+          if (mounted) setState(() => _appVersion = info.version);
+        })
+        .catchError((_) {
+          // テスト等、プラグインが無い環境ではバージョンを出さないだけ。
+        });
     _load();
   }
 
@@ -93,6 +99,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (confirmed != true) return;
 
     await _progressRepository.resetAll();
+    await StudyStore().resetAll();
     await NotificationService().cancelAll();
     if (!mounted) return;
     setState(() {
@@ -131,6 +138,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 16),
+                _SectionCard(child: _ProRows()),
                 const SizedBox(height: 16),
                 _SectionCard(
                   child: Column(
@@ -239,6 +248,62 @@ class _SectionCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Material(color: Colors.transparent, child: child),
+    );
+  }
+}
+
+class _ProRows extends StatefulWidget {
+  @override
+  State<_ProRows> createState() => _ProRowsState();
+}
+
+class _ProRowsState extends State<_ProRows> {
+  bool _restoring = false;
+
+  Future<void> _restore(PurchaseRepository repo) async {
+    setState(() => _restoring = true);
+    final outcome = await repo.restore();
+    if (!mounted) return;
+    setState(() => _restoring = false);
+    final text = switch (outcome) {
+      PurchaseOutcome.restored => 'Pro を復元しました',
+      PurchaseOutcome.nothingToRestore => '復元できる購入はありませんでした',
+      PurchaseOutcome.unavailable => 'いまは App Store につながりません',
+      _ => 'うまくいきませんでした。もう一度お試しください',
+    };
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = ProScope.maybeOf(context);
+    final pro = repo?.isPro ?? false;
+    return Column(
+      children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.workspace_premium, color: nekoOrange),
+          title: const Text('Pro'),
+          subtitle: Text(pro ? '使えます' : '計算トレーナー全問・出し直しを全単元から'),
+          trailing: pro ? const Icon(Icons.check_circle, color: labMint) : null,
+          onTap: pro ? null : () => showProSheet(context),
+        ),
+        const Divider(height: 1),
+        ListTile(
+          key: const ValueKey('restore_purchase'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.restore, color: nekoOrange),
+          title: const Text('購入を復元'),
+          trailing: _restoring
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : null,
+          onTap: repo == null || _restoring ? null : () => _restore(repo),
+        ),
+      ],
     );
   }
 }

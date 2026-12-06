@@ -292,9 +292,17 @@ class CatPainter extends CustomPainter {
     this.hugAmount = 0,
     this.accessory = CatAccessory.none,
     this.correct,
+    this.happy = false,
+    this.heart = false,
   });
 
   final double tailWag;
+
+  /// 抱きついていなくても、目を細めた嬉しい顔にする（続けている日など）。
+  final bool happy;
+
+  /// 頭の上にハートを出す（7 日以上つづいているときなど）。
+  final bool heart;
 
   /// 0=通常の歩行ポーズ、1=枠に抱きついているポーズ。
   final double hugAmount;
@@ -403,7 +411,7 @@ class CatPainter extends CustomPainter {
       _drawSunglasses(canvas, headCenter, headRadius, w, h);
     } else if (hugAmount > 0.5 && correct == false) {
       _drawSadEyes(canvas, headCenter, headRadius, w, h, dark.color);
-    } else if (hugAmount > 0.5) {
+    } else if (hugAmount > 0.5 || happy) {
       _drawHappyEyes(canvas, headCenter, headRadius, w, h, dark.color);
     } else {
       // 黒目を大きくし、左上に白いキャッチライトを入れることで生き生きした目に見せる。
@@ -503,6 +511,8 @@ class CatPainter extends CustomPainter {
     // 抱きついている時だけ現れるハート(不正解の時は出さない)
     if (hugAmount > 0.4 && correct != false) {
       _drawHeart(canvas, w, h, ((hugAmount - 0.4) / 0.6).clamp(0, 1));
+    } else if (heart) {
+      _drawHeart(canvas, w, h, 1);
     }
   }
 
@@ -685,7 +695,10 @@ class CatPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = w * 0.02;
     final leftCenter = Offset(headCenter.dx - headRadius * 0.32, headCenter.dy);
-    final rightCenter = Offset(headCenter.dx + headRadius * 0.32, headCenter.dy);
+    final rightCenter = Offset(
+      headCenter.dx + headRadius * 0.32,
+      headCenter.dy,
+    );
     const lensWidth = 0.16;
     const lensHeight = 0.1;
     canvas.drawRRect(
@@ -783,5 +796,7 @@ class CatPainter extends CustomPainter {
       oldDelegate.tailWag != tailWag ||
       oldDelegate.hugAmount != hugAmount ||
       oldDelegate.accessory != accessory ||
-      oldDelegate.correct != correct;
+      oldDelegate.correct != correct ||
+      oldDelegate.happy != happy ||
+      oldDelegate.heart != heart;
 }

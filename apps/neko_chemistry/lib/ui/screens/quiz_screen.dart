@@ -1,4 +1,6 @@
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../data/progress_repository.dart';
 import '../../logic/quiz_controller.dart';
@@ -23,12 +25,44 @@ class _QuizScreenState extends State<QuizScreen> {
 
   final _progressRepository = ProgressRepository();
   CatAccessory _accessory = CatAccessory.none;
+  int _wrongCount = 0;
+  bool? _lastResult;
+
+  void _onAnswered() {
+    final c = widget.controller;
+    final r = c.isCurrentCorrect;
+    if (r == null || r == _lastResult) return;
+    _lastResult = r;
+    if (r) {
+      HapticFeedback.lightImpact();
+    } else {
+      HapticFeedback.heavyImpact();
+      _wrongCount++;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     widget.controller.init();
+    widget.controller.addListener(_watch);
     _loadAccessory();
+  }
+
+  void _watch() {
+    final c = widget.controller;
+    if (!c.isLoaded || c.isFinished) return;
+    if (!c.isAnswered) {
+      _lastResult = null;
+    } else {
+      _onAnswered();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_watch);
+    super.dispose();
   }
 
   Future<void> _loadAccessory() async {
@@ -73,7 +107,9 @@ class _QuizScreenState extends State<QuizScreen> {
         if (!didPop) _confirmLeave();
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('猫と学ぶ高校化学')),
+        appBar: AppBar(
+          title: Text(widget.controller.isDaily ? '今日の分' : '猫と学ぶ高校化学'),
+        ),
         body: AnimatedBuilder(
           animation: widget.controller,
           builder: (context, _) {
@@ -84,7 +120,8 @@ class _QuizScreenState extends State<QuizScreen> {
             if (c.isFinished) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(settings: const RouteSettings(name: 'result'), 
+                  MaterialPageRoute(
+                    settings: const RouteSettings(name: 'result'),
                     builder: (_) =>
                         ResultScreen(controller: c, accessory: _accessory),
                   ),
@@ -111,7 +148,9 @@ class _QuizScreenState extends State<QuizScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '第${c.currentIndex + 1}問 / ${c.totalCount}',
+                          c.isDaily
+                              ? '${c.dailyDoneBefore + c.currentIndex + 1} / ${c.dailyTotal}'
+                              : '第${c.currentIndex + 1}問 / ${c.totalCount}',
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         Text(
@@ -139,19 +178,31 @@ class _QuizScreenState extends State<QuizScreen> {
                               Positioned(
                                 left: trackPad,
                                 top: trackPad,
-                                child: _QuizCard(
-                                  size: cardSize,
-                                  unit: q.unit,
-                                  question: q.question,
-                                  choices: q.choices,
-                                  selectedIndex: c.selectedIndex,
-                                  answerIndex: q.answerIndex,
-                                  explanation: q.explanation,
-                                  onSelect: c.selectAnswer,
-                                  isBookmarked: c.isCurrentBookmarked,
-                                  onToggleBookmark: c.toggleBookmark,
+                                child: ShakeX(
+                                  trigger: _wrongCount,
+                                  child: _QuizCard(
+                                    size: cardSize,
+                                    unit: q.unit,
+                                    question: q.question,
+                                    choices: q.choices,
+                                    selectedIndex: c.selectedIndex,
+                                    answerIndex: q.answerIndex,
+                                    explanation: q.explanation,
+                                    onSelect: c.selectAnswer,
+                                    isBookmarked: c.isCurrentBookmarked,
+                                    onToggleBookmark: c.toggleBookmark,
+                                  ),
                                 ),
                               ),
+                              if (c.isCurrentCorrect == true)
+                                Positioned(
+                                  right: trackPad - 14,
+                                  top: trackPad - 22,
+                                  child: PopIn(
+                                    key: ValueKey('ok_${c.currentIndex}'),
+                                    child: const _CorrectStamp(),
+                                  ),
+                                ),
                               // カードの外(固定領域)に置くことで、解説文の長さに高さが左右されない。
                               Positioned(
                                 left: 0,
@@ -387,6 +438,38 @@ class _ChoiceButton extends StatelessWidget {
                 Icon(icon, size: 18, color: border),
               ],
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 正解のときに押す朱の丸。
+class _CorrectStamp extends StatelessWidget {
+  const _CorrectStamp();
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Transform.rotate(
+        angle: 0.18,
+        child: Container(
+          width: 66,
+          height: 66,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withValues(alpha: 0.85),
+            border: Border.all(color: const Color(0xFFD9433B), width: 3.5),
+          ),
+          child: const Text(
+            '正解',
+            style: TextStyle(
+              color: Color(0xFFD9433B),
+              fontWeight: FontWeight.w900,
+              fontSize: 18,
+            ),
           ),
         ),
       ),
