@@ -24,6 +24,12 @@ Widget _scope(TheaterLog log, {Widget home = const Scaffold(body: LogScreen())})
 TheaterLogEntry _e(String id, DateTime on, {String? title, String note = '', List<String> photos = const [], String? showTime}) =>
     TheaterLogEntry(id: id, title: title ?? '舞台$id', watchedOn: on, note: note, photos: photos, showTime: showTime, venue: '仮の劇場', rating: 4);
 
+/// 編集画面のいちばん下（写真・座席・チケット代）まで送る。推しの欄が増えて、下は最初の画面に入らない
+Future<void> _toBottom(WidgetTester tester) async {
+  await tester.drag(find.byType(Scrollable).first, const Offset(0, -1500));
+  await tester.pumpAndSettle();
+}
+
 void _phone(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -208,6 +214,7 @@ void main() {
       final draft = TheaterLogEntry(id: 'draft', title: '読んだ舞台', watchedOn: DateTime(2026, 11, 3), seat: '1階C列12番', price: 5500, showTime: 'matinee');
       await tester.pumpWidget(_scope(TheaterLog(), home: LogEditScreen(draft: draft)));
       await tester.pumpAndSettle();
+      await _toBottom(tester);
       expect(find.text('1階C列12番'), findsOneWidget);
       expect(find.text('5500'), findsOneWidget);
     });
@@ -219,6 +226,7 @@ void main() {
       await log.upsert(e);
       await tester.pumpWidget(_scope(log, home: LogEditScreen(entry: e)));
       await tester.pumpAndSettle();
+      await _toBottom(tester);
       expect(find.text('表紙'), findsOneWidget);
       final photo = find.byKey(const Key('edit-photo-2'));
       await tester.scrollUntilVisible(photo, 200, scrollable: find.ancestor(of: photo, matching: find.byType(Scrollable)).last);
@@ -238,6 +246,7 @@ void main() {
       final e = _e('a', DateTime(2026, 11, 3), photos: [for (var i = 0; i < 10; i++) 'p$i.jpg']);
       await tester.pumpWidget(_scope(TheaterLog(), home: LogEditScreen(entry: e)));
       await tester.pumpAndSettle();
+      await _toBottom(tester);
       expect(find.byKey(const Key('edit-photo-9')), findsOneWidget);
       expect(find.byKey(const Key('edit-photo-add')), findsNothing);
       expect(find.text('写真 10 / 10 枚　押すと表紙にできます'), findsOneWidget);

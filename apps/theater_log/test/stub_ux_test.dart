@@ -10,7 +10,7 @@ import 'package:gikyoku_catalog/gikyoku_catalog.dart';
 import 'package:theater_log/catalog/theater_log.dart';
 import 'package:theater_log/catalog/theater_plans.dart';
 import 'package:theater_log/screens/log_screen.dart';
-import 'package:theater_log/screens/stamp_book_screen.dart';
+import 'package:theater_log/screens/summary_screen.dart';
 import 'package:theater_log/theme.dart';
 import 'package:theater_log/widgets/pon_stamp.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,7 +29,8 @@ Widget _scope(TheaterLog log, Widget child, {List<Venue> venues = const []}) => 
 );
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  // 1 本以上記録したことのある人の手順を確かめる（初めての人の 2 問は first_log_test.dart）
+  setUp(() => SharedPreferences.setMockInitialValues({'log_flow_first_done': true}));
 
   group('スタンプ', () {
     test('本数、劇場、当たり月、台本、感想で取れる', () {
@@ -271,9 +272,14 @@ void main() {
     addTearDown(tester.view.reset);
     final log = TheaterLog();
     await log.upsert(_e('a'));
-    await tester.pumpWidget(_scope(log, const StampBookScreen()));
-    expect(find.textContaining('のうち 1 個'), findsOneWidget);
+    await tester.pumpWidget(_scope(log, const SummaryScreen()));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('stamp-count')), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('1 / ${achievementsOf(const []).length}'), findsOneWidget);
     expect(find.text('初日'), findsOneWidget);
+    // まだのスタンプは「次の 1 つ」だけ
+    expect(find.byKey(const Key('stamp-next')), findsOneWidget);
+    expect(find.textContaining('あと'), findsWidgets);
   });
 
   group('ポンと押す', () {

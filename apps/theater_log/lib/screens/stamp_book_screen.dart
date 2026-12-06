@@ -1,131 +1,65 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:app_polish/app_polish.dart';
 
 import '../widgets/illustrations.dart';
 import '../app_scope.dart';
 import '../catalog/achievements.dart';
-import '../catalog/log_stats.dart';
 import '../theme.dart';
 import '../widgets/pon_stamp.dart';
-import 'log_stats_screen.dart';
-import 'recap_screen.dart';
 import 'venue_stamps_screen.dart';
 
-class StampBookScreen extends StatelessWidget {
-  const StampBookScreen({super.key});
+/// まとめの中のスタンプ帳。地図を主役に、押した印と「次の 1 つ」だけを並べる（まだの印を点線で並べ続けない）
+class StampBookSection extends StatelessWidget {
+  const StampBookSection({super.key});
 
   @override
   Widget build(BuildContext context) {
     final log = AppScope.of(context).log;
-    // 紙の画面なので、時刻や電池の表示は黒に
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: SafeArea(
-        bottom: false,
-        child: ListenableBuilder(
-          listenable: log,
-          builder: (context, _) {
-            final items = achievementsOf(log.entries);
-            final done = items.where((a) => a.earned).length;
-            final year = DateTime.now().year;
-            final stats = LogStats.of(log.entries, year);
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+    final items = achievementsOf(log.entries);
+    final done = items.where((a) => a.earned).toList();
+    final left = items.where((a) => !a.earned).toList()..sort((a, b) => (b.current / b.goal).compareTo(a.current / a.goal));
+    final next = left.firstOrNull;
+    final shown = [...done, ?next];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const VenueStampSummary(),
+        const SizedBox(height: 26),
+        const Divider(height: 1, thickness: 1.5, color: Palette.ink),
+        const SizedBox(height: 16),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            StageArt.lanterns(key: const Key('art-lanterns'), width: 64),
+            const SizedBox(width: 10),
+            const Expanded(child: Text('スタンプ帳', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Palette.ink))),
+            Text('${done.length} / ${items.length}', key: const Key('stamp-count'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Palette.ink)),
+          ],
+        ),
+        if (next != null) Text('次のスタンプ「${next.title}」まで あと${next.goal - next.current}', key: const Key('stamp-next'), style: const TextStyle(fontSize: 12, color: Palette.inkSoft)),
+        const SizedBox(height: 16),
+        LayoutBuilder(
+          builder: (context, c) {
+            const cols = 3;
+            final w = (c.maxWidth - 8 * (cols - 1)) / cols;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 18,
               children: [
-                Center(child: StageArt.lanterns(key: const Key('art-lanterns'), width: 180)),
-                const SizedBox(height: 4),
-                // まとめのタブ。中身の作り込み（年・推しごとの数字）は次の段で
-                const Text(
-                  'まとめ',
-                  style: TextStyle(fontFamily: displayFont, fontWeight: FontWeight.w800, fontSize: 30, height: 1.1, color: Palette.sumi),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'スタンプ帳　${items.length} 個のうち $done 個を押しました',
-                  key: const Key('stamp-count'),
-                  style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
-                ),
-                const SizedBox(height: 18),
-                // 帳面の 1 ページ。押したものは朱の印、まだのものは点線の枠
-                LayoutBuilder(
-                  builder: (context, c) {
-                    const cols = 3;
-                    final w = (c.maxWidth - 8 * (cols - 1)) / cols;
-                    return Wrap(
-                      spacing: 8,
-                      runSpacing: 18,
-                      children: [
-                        for (final a in items)
-                          SizedBox(
-                            width: w,
-                            child: _Stamp(a, size: math.min(96, w * 0.82)),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 30),
-                const _Rule(),
-                const SizedBox(height: 18),
-                const VenueStampSummary(),
-                const SizedBox(height: 26),
-                const _Rule(),
-                if (log.entries.isNotEmpty) _Row(key: const Key('open-recap'), title: '$year年のふりかえり', sub: '観た本数と、よく行った劇場を 1 枚に', onTap: () => RecapScreen.open(context)),
-                _Row(key: const Key('open-stats'), title: '$year年は ${stats.count} 本', sub: '月ごとの本数、よく行く劇場、よく観る劇団', onTap: () => LogStatsScreen.open(context)),
+                for (final (i, a) in shown.indexed)
+                  SizedBox(
+                    width: w,
+                    child: FadeSlideIn(index: i, child: _Stamp(a, size: math.min(96, w * 0.82))),
+                  ),
               ],
             );
           },
         ),
-      ),
+      ],
     );
   }
-}
-
-/// 区切りの墨の線
-class _Rule extends StatelessWidget {
-  const _Rule();
-
-  @override
-  Widget build(BuildContext context) => const Divider(height: 1, thickness: 1.5, color: Palette.ink);
-}
-
-/// 罫線で区切った 1 行の入口
-class _Row extends StatelessWidget {
-  const _Row({super.key, required this.title, required this.sub, required this.onTap});
-  final String title;
-  final String sub;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Palette.line)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Palette.ink),
-                ),
-                const SizedBox(height: 2),
-                Text(sub, style: const TextStyle(fontSize: 12, color: Palette.inkSoft)),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right, color: Palette.ink),
-        ],
-      ),
-    ),
-  );
 }
 
 /// ハンコの中での折り返し

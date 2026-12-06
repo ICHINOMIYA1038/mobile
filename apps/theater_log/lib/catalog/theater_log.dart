@@ -21,6 +21,9 @@ class TheaterLogEntry {
     this.showTime,
     this.seat,
     this.price,
+    this.oshi = const [],
+    this.travel,
+    this.goods,
     this.photos = const [],
     this.productionId,
     this.visibility = 'private',
@@ -46,6 +49,16 @@ class TheaterLogEntry {
 
   /// チケット代（円）
   final int? price;
+
+  /// 推し（出演者や劇団）の名前。端末の中だけに保存し、サーバーへは送らない
+  final List<String> oshi;
+
+  /// 遠征（交通と宿）とグッズに使った額（円）。端末の中だけ
+  final int? travel;
+  final int? goods;
+
+  /// チケット代・遠征・グッズの合計
+  int get spend => (price ?? 0) + (travel ?? 0) + (goods ?? 0);
 
   /// 写真のファイル名（端末の中の保存先からの相対。アプリの更新で絶対パスが変わるため）
   final List<String> photos;
@@ -74,6 +87,13 @@ class TheaterLogEntry {
 
   TheaterLogEntry copyWithVenue(String name) => TheaterLogEntry.fromJson({...toJson(), 'venue': name});
 
+  /// 記録したあとで書き足す（評価・推し）
+  TheaterLogEntry copyWithDetails({int? rating, List<String>? oshi}) => TheaterLogEntry.fromJson({
+    ...toJson(),
+    'rating': ?rating,
+    'oshi': ?oshi,
+  });
+
   static String _ymd(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   /// サーバーへ送る形。写真と作者名は送らない
@@ -92,7 +112,7 @@ class TheaterLogEntry {
     'visibility': visibility,
   };
 
-  /// サーバーの行から作る。写真と作者名は端末のものを引き継ぐ
+  /// サーバーの行から作る。写真・作者名・推し・遠征とグッズの額は端末のものを引き継ぐ
   factory TheaterLogEntry.fromServer(Map<String, dynamic> j, TheaterLogEntry? local) => TheaterLogEntry(
     id: j['clientId'] as String,
     title: j['title'] as String,
@@ -106,6 +126,9 @@ class TheaterLogEntry {
     showTime: j['showTime'] as String?,
     seat: j['seat'] as String?,
     price: j['price'] as int?,
+    oshi: local?.oshi ?? const [],
+    travel: local?.travel,
+    goods: local?.goods,
     photos: local?.photos ?? const [],
     productionId: j['productionId'] as int?,
     visibility: (j['visibility'] as String?) ?? 'private',
@@ -127,6 +150,9 @@ class TheaterLogEntry {
     'showTime': showTime,
     'seat': seat,
     'price': price,
+    'oshi': oshi,
+    'travel': travel,
+    'goods': goods,
     'photos': photos,
     'productionId': productionId,
     'visibility': visibility,
@@ -149,6 +175,10 @@ class TheaterLogEntry {
     showTime: j['showTime'] as String?,
     seat: j['seat'] as String?,
     price: j['price'] as int?,
+    // 推しと遠征・グッズは 2026-12 に足した。前の記録には無いので空で読む
+    oshi: ((j['oshi'] as List?) ?? const []).whereType<String>().toList(),
+    travel: j['travel'] as int?,
+    goods: j['goods'] as int?,
     photos: ((j['photos'] as List?) ?? const []).cast<String>(),
     productionId: j['productionId'] as int?,
     visibility: (j['visibility'] as String?) ?? 'private',
@@ -234,6 +264,17 @@ class TheaterLog extends ChangeNotifier {
     for (final e in entries) {
       final v = pick(e);
       if (v != null && v.isNotEmpty) counts[v] = (counts[v] ?? 0) + 1;
+    }
+    return (counts.keys.toList()..sort((a, b) => counts[b]! - counts[a]!));
+  }
+
+  /// 前に付けた推しを、よく付けた順に
+  List<String> recentOshi() {
+    final counts = <String, int>{};
+    for (final e in entries) {
+      for (final n in e.oshi) {
+        counts[n] = (counts[n] ?? 0) + 1;
+      }
     }
     return (counts.keys.toList()..sort((a, b) => counts[b]! - counts[a]!));
   }

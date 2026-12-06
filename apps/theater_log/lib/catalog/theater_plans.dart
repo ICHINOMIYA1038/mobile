@@ -203,6 +203,12 @@ class TheaterPlans extends ChangeNotifier {
 
   TheaterPlan? byId(String id) => _plans.where((p) => p.id == id).firstOrNull;
 
+  /// 次の観劇。落選していない予定のうち、今日以降でいちばん近いもの
+  TheaterPlan? nextShow(DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    return active.where((p) => !p.lost && !p.watchOn.isBefore(today)).firstOrNull;
+  }
+
   /// その年に観る予定だったもののうち、当落を追ったものの (当選, 申込)
   (int won, int applied) lotteryOf(int year) {
     final tracked = _plans.where((p) => p.trackedLottery && p.watchOn.year == year && (p.lost || p.done > PlanStage.lottery.index));

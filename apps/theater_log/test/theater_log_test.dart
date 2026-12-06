@@ -18,7 +18,8 @@ final _catalog = Catalog(
 );
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  // 1 本以上記録したことのある人の手順を確かめる（初めての人の 2 問は first_log_test.dart）
+  setUp(() => SharedPreferences.setMockInitialValues({'log_flow_first_done': true}));
 
   test('新しい順に並び、年ごとに数え、再起動しても残る', () async {
     final log = TheaterLog();

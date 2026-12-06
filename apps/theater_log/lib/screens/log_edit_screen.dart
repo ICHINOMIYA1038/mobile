@@ -12,6 +12,7 @@ import '../catalog/theater_log.dart';
 import '../theme.dart';
 import '../widgets/community_widgets.dart';
 import '../widgets/form_parts.dart';
+import '../widgets/oshi_field.dart';
 import 'account_screen.dart';
 import 'venue_stamps_screen.dart';
 
@@ -42,6 +43,9 @@ class _LogEditScreenState extends State<LogEditScreen> {
   late Play? _play = widget.play;
   late final _seat = TextEditingController(text: _seed?.seat);
   late final _price = TextEditingController(text: _seed?.price?.toString());
+  late final _travel = TextEditingController(text: _seed?.travel?.toString());
+  late final _goods = TextEditingController(text: _seed?.goods?.toString());
+  late List<String> _oshi = [...?_seed?.oshi];
   late String? _showTime = _seed?.showTime;
   late bool _public = widget.entry?.visibility == 'public';
   late int? _productionId = _seed?.productionId;
@@ -66,6 +70,8 @@ class _LogEditScreenState extends State<LogEditScreen> {
     _note.dispose();
     _seat.dispose();
     _price.dispose();
+    _travel.dispose();
+    _goods.dispose();
     if (!_saved) {
       for (final name in _added) {
         LogPhotos.delete(name);
@@ -81,6 +87,8 @@ class _LogEditScreenState extends State<LogEditScreen> {
   }
 
   String? _text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+
+  static int? _yen(TextEditingController c) => int.tryParse(c.text.replaceAll(RegExp(r'[,，円¥￥\s]'), ''));
 
   bool _saving = false;
 
@@ -118,7 +126,10 @@ class _LogEditScreenState extends State<LogEditScreen> {
         note: _note.text.trim(),
         showTime: _showTime,
         seat: _text(_seat),
-        price: int.tryParse(_price.text.replaceAll(RegExp(r'[,，円\s]'), '')),
+        price: _yen(_price),
+        oshi: _oshi,
+        travel: _yen(_travel),
+        goods: _yen(_goods),
         photos: _photos,
         productionId: _productionId,
         visibility: _public ? 'public' : 'private',
@@ -377,6 +388,9 @@ class _LogEditScreenState extends State<LogEditScreen> {
             ],
           ),
           gap,
+          const FieldLabel('推し（出演者・劇団）'),
+          OshiField(values: _oshi, onChanged: (v) => setState(() => _oshi = v)),
+          gap,
           const FieldLabel('ひとこと・感想'),
           CustomPaint(
             painter: const RuledPainter(lineHeight: 30, lines: 5),
@@ -413,7 +427,7 @@ class _LogEditScreenState extends State<LogEditScreen> {
           ExpansionTile(
             key: const Key('log-details'),
             tilePadding: EdgeInsets.zero,
-            initiallyExpanded: _showTime != null || _seat.text.isNotEmpty || _price.text.isNotEmpty || _photos.isNotEmpty,
+            initiallyExpanded: _showTime != null || _seat.text.isNotEmpty || _price.text.isNotEmpty || _travel.text.isNotEmpty || _goods.text.isNotEmpty || _photos.isNotEmpty,
             title: const Text('写真・座席・チケット代（任意）', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
             children: [
               Align(
@@ -430,6 +444,14 @@ class _LogEditScreenState extends State<LogEditScreen> {
               TextField(controller: _seat, style: fieldStyle, decoration: lineDecoration('座席（例: C列12番）')),
               const SizedBox(height: 12),
               TextField(key: const Key('log-price'), controller: _price, keyboardType: TextInputType.number, style: fieldStyle, decoration: lineDecoration('チケット代（円）')),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: TextField(key: const Key('log-travel'), controller: _travel, keyboardType: TextInputType.number, style: fieldStyle, decoration: lineDecoration('遠征（交通・宿）'))),
+                  const SizedBox(width: 16),
+                  Expanded(child: TextField(key: const Key('log-goods'), controller: _goods, keyboardType: TextInputType.number, style: fieldStyle, decoration: lineDecoration('グッズ'))),
+                ],
+              ),
               const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerLeft,

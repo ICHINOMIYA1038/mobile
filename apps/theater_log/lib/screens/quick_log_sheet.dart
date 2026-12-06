@@ -25,19 +25,26 @@ import '../widgets/community_widgets.dart';
 import '../widgets/form_parts.dart';
 import '../widgets/pon_stamp.dart';
 import '../widgets/ticket_stub.dart';
+import '../plan_notifications.dart';
+import '../widgets/oshi_field.dart';
 import 'log_edit_screen.dart';
+import 'plan_edit_sheet.dart';
 import 'share_card_screen.dart';
 
-enum _Step { title, place, rating, photos }
+enum _Step { title, when, place, rating, photos }
 
-/// 観た舞台を、題名（チケットの読み取りも）→ いつ・どこで → 評価と感想 → 写真の順に聞いて記録する。題名のあとは、どこからでも半券を切れる
+/// 観た舞台を、題名（チケットの読み取りも）→ いつ・どこで → 評価と感想 → 写真の順に聞いて記録する。題名のあとは、どこからでも半券を切れる。
+/// 初めての人だけは「何を」「いつ」の 2 問でポンと押し、劇場・評価・写真はポンのあとに書き足す
 class QuickLogSheet extends StatefulWidget {
-  const QuickLogSheet({super.key, this.play, this.showPhotos = true});
+  const QuickLogSheet({super.key, this.play, this.showPhotos = true, this.firstTime = false});
   final Play? play;
   final bool showPhotos;
+  final bool firstTime;
 
   static Future<void> open(BuildContext context, {Play? play}) async {
+    final empty = AppScope.of(context).log.entries.isEmpty;
     final showPhotos = await LogFlowPrefs.showsPhotos();
+    final firstTime = empty && !await LogFlowPrefs.firstDone();
     if (!context.mounted) return;
     return showModalBottomSheet<void>(
       context: context,
@@ -47,7 +54,7 @@ class QuickLogSheet extends StatefulWidget {
       enableDrag: false,
       backgroundColor: Palette.paper,
       routeSettings: const RouteSettings(name: 'quick_log'),
-      builder: (_) => QuickLogSheet(play: play, showPhotos: showPhotos),
+      builder: (_) => QuickLogSheet(play: play, showPhotos: showPhotos, firstTime: firstTime),
     );
   }
 
@@ -88,7 +95,13 @@ class QuickLogSheetState extends State<QuickLogSheet> {
   String? _scanError;
   ImageSource? _lastSource;
 
-  late final List<_Step> _steps = [if (widget.play == null) _Step.title, _Step.place, _Step.rating, if (widget.showPhotos) _Step.photos];
+  late final List<_Step> _steps = widget.firstTime
+      ? [if (widget.play == null) _Step.title, _Step.when]
+      : [if (widget.play == null) _Step.title, _Step.place, _Step.rating, if (widget.showPhotos) _Step.photos];
+
+  /// 初めての人の「いつ」で選んだ昼夜。チケットから読めていればそちらを使う
+  String? _showTime;
+  bool _weekend = false;
   int _index = 0;
   bool _forward = true;
   _Step get _step => _steps[_index];
@@ -359,7 +372,7 @@ class QuickLogSheetState extends State<QuickLogSheet> {
       productionId: production?.id,
       rating: _rating,
       note: _note.text.trim(),
-      showTime: _scan?.showTime,
+      showTime: _showTime ?? _scan?.showTime,
       seat: _scan?.seat,
       price: _scan?.price,
       photos: List.of(_photos),
@@ -377,6 +390,7 @@ class QuickLogSheetState extends State<QuickLogSheet> {
     final entry = _entry(DateTime.now().microsecondsSinceEpoch.toString());
     _saved = true;
     await scope.log.upsert(entry);
+    LogFlowPrefs.markFirstDone();
     HapticFeedback.mediumImpact();
     AppInsights.logEvent('log_flow_save', parameters: {'step': _step.name});
     navigator.pop();
@@ -478,7 +492,7 @@ class QuickLogSheetState extends State<QuickLogSheet> {
           ),
         ),
         const SizedBox(width: 6),
-        if (_hasTitle && !_isLast)
+        if (_hasTitle && !_isLast && !widget.firstTime)
           // 大きな文字の設定でも 1 行に収まるよう、入りきらなければ縮める
           Flexible(
             flex: 0,
@@ -536,6 +550,19 @@ class QuickLogSheetState extends State<QuickLogSheet> {
         right = _rating == null && _note.text.trim().isEmpty ? skip : nextButton();
       case _Step.photos:
         return _bar(null, finish, full: true);
+      case _Step.when:
+        // 初めての 1 本は、朱のボタンで「押す」
+        return _bar(
+          null,
+          FilledButton.icon(
+            key: const Key('quick-finish'),
+            style: FilledButton.styleFrom(backgroundColor: Palette.vermilion, padding: const EdgeInsets.symmetric(vertical: 15)),
+            onPressed: _hasTitle && !_busy ? _save : null,
+            icon: const Icon(Icons.local_activity),
+            label: const Text('ポンと押す', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          ),
+          full: true,
+        );
     }
     return _bar(left, right);
   }
@@ -548,6 +575,7 @@ class QuickLogSheetState extends State<QuickLogSheet> {
 
   Widget _stepBody() => switch (_step) {
     _Step.title => _titleStep(),
+    _Step.when => _whenStep(),
     _Step.place => _placeStep(),
     _Step.rating => _ratingStep(),
     _Step.photos => _photoStep(),
@@ -670,7 +698,7 @@ class QuickLogSheetState extends State<QuickLogSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('何を観ましたか？', style: _heading),
+        Text(widget.firstTime ? '最近観た舞台は？' : '何を観ましたか？', style: _heading),
         const SizedBox(height: 8),
         TextField(
           key: const Key('quick-title'),
@@ -685,6 +713,17 @@ class QuickLogSheetState extends State<QuickLogSheet> {
           style: fieldStyle,
           decoration: lineDecoration('公演名、劇団、劇場で探す'),
         ),
+        if (widget.firstTime && q.isEmpty && _scan == null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('first-plan'),
+              style: TextButton.styleFrom(foregroundColor: Palette.ink, padding: EdgeInsets.zero),
+              onPressed: _toPlan,
+              icon: const Icon(Icons.event_note_outlined, size: 18),
+              label: const Text('まだ観ていない（予定を入れる）', style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
+          ),
         if (_scan != null) _ScanSummary(scan: _scan!, watchedOn: _watchedOn, onClear: _clearScan),
         if (_scan != null && production == null && !_hasTitle && _scan!.titleCandidates.isNotEmpty)
           Padding(
@@ -784,6 +823,93 @@ class QuickLogSheetState extends State<QuickLogSheet> {
       ),
     ),
   );
+
+  /// 初めての人が、まだ観ていない舞台から始めるとき。予定のタブで予定を入れる
+  void _toPlan() {
+    AppInsights.logEvent('first_to_plan');
+    final nav = Navigator.of(context);
+    final host = nav.context;
+    nav.pop();
+    shellTab.value = 1;
+    PlanEditSheet.open(host).then((added) {
+      if (added != null) PlanNotifications.instance.askOnce();
+    });
+  }
+
+  /// 先週末（2 日以上前の、いちばん近い土曜日）
+  DateTime get _lastWeekend {
+    var d = _today.subtract(const Duration(days: 2));
+    while (d.weekday != DateTime.saturday) {
+      d = d.subtract(const Duration(days: 1));
+    }
+    return d;
+  }
+
+  /// 初めての人の 2 問目。いつ観たかと、昼か夜かだけ
+  Widget _whenStep() {
+    final fixed = _scan?.date;
+    final production = _production;
+    final where = [?production?.groupName, ?_venue].join('／');
+    const rule = Divider(height: 1, thickness: 1.5, color: Palette.ink);
+    void pick({int daysAgo = 0, DateTime? date, bool weekend = false}) => setState(() {
+      HapticFeedback.selectionClick();
+      _daysAgo = daysAgo;
+      _pickedDate = date;
+      _weekend = weekend;
+    });
+    final today = _pickedDate == null && _daysAgo == 0;
+    final yesterday = _pickedDate == null && _daysAgo == 1;
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _titleLine(),
+          if (where.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(where, key: const Key('when-where'), style: const TextStyle(fontSize: 12, color: Palette.inkSoft)),
+            ),
+          const Text('いつ観ましたか？', style: _heading),
+          const SizedBox(height: 18),
+          if (fixed != null && _pickedDate == null)
+            Row(
+              key: const Key('flow-date-fixed'),
+              children: [
+                Expanded(child: Text('${fixed.year}年${fixed.month}月${fixed.day}日', style: fieldStyle)),
+                const Text('チケットから', style: TextStyle(fontSize: 12, color: Palette.inkSoft)),
+                TextButton(key: const Key('flow-date-change'), onPressed: _pickDate, child: const Text('変える')),
+              ],
+            )
+          else
+            Wrap(
+              children: [
+                _tab(const Key('flow-day-0'), '今日', today, () => pick()),
+                _tab(const Key('flow-day-1'), '昨日', yesterday, () => pick(daysAgo: 1)),
+                _tab(const Key('flow-weekend'), '先週末', _weekend, () => pick(date: _lastWeekend, weekend: true)),
+                _tab(
+                  const Key('flow-date-pick'),
+                  _pickedDate != null && !_weekend ? '${_pickedDate!.month}/${_pickedDate!.day}' : '日付を選ぶ',
+                  _pickedDate != null && !_weekend,
+                  () async {
+                    await _pickDate();
+                    if (mounted) setState(() => _weekend = false);
+                  },
+                ),
+              ],
+            ),
+          rule,
+          const SizedBox(height: 22),
+          Wrap(
+            children: [
+              for (final (k, label) in const [('matinee', 'マチネ'), ('soiree', 'ソワレ')])
+                _tab(Key('flow-time-$k'), label, (_showTime ?? _scan?.showTime) == k, () => setState(() => _showTime = _showTime == k ? null : k)),
+            ],
+          ),
+          rule,
+        ],
+      ),
+    );
+  }
 
   Widget _placeStep() {
     final production = _production;
@@ -1286,9 +1412,12 @@ class _SelectedProduction extends StatelessWidget {
 
 /// 半券ができた瞬間。スタンプが押される
 class StubStampedScreen extends StatefulWidget {
-  const StubStampedScreen({super.key, required this.entry, required this.earned, this.venue, this.isNewVenue = false});
+  const StubStampedScreen({super.key, required this.entry, required this.earned, this.venue, this.isNewVenue = false, this.first = false});
   final TheaterLogEntry entry;
   final List<Achievement> earned;
+
+  /// 初めての 1 本。劇場・評価・推し・写真をここで書き足せるようにする
+  final bool first;
 
   /// 公演を選んで、劇場スタンプも一緒に押されたときの劇場
   final Venue? venue;
@@ -1304,7 +1433,7 @@ class StubStampedScreen extends StatefulWidget {
       PageRouteBuilder<void>(
         settings: const RouteSettings(name: 'stub_stamped'),
         transitionDuration: const Duration(milliseconds: 180),
-        pageBuilder: (_, _, _) => StubStampedScreen(entry: entry, earned: earned, venue: venue, isNewVenue: isNewVenue),
+        pageBuilder: (_, _, _) => StubStampedScreen(entry: entry, earned: earned, venue: venue, isNewVenue: isNewVenue, first: before.isEmpty),
         transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
       ),
     );
@@ -1327,12 +1456,107 @@ class _StubStampedScreenState extends State<StubStampedScreen> with TickerProvid
 
   Timer? _review;
 
+  /// ハンコが落ちたら本数を 1 つ数え上げる
+  bool _counted = false;
+  int? _rating;
+
+  void _impact() {
+    _shake.forward(from: 0);
+    setState(() => _counted = true);
+    // 初めての 1 本や、スタンプが貯まったときは紙吹雪（定式幕の三色と朱）
+    if (widget.earned.isNotEmpty) Celebration.burst(context, colors: const [Palette.sumi, Palette.kaki, Palette.moegi, Palette.vermilion]);
+  }
+
+  /// 書き足したあとの最新の記録
+  TheaterLogEntry _latest() => AppScope.of(context).log.entries.where((e) => e.id == widget.entry.id).firstOrNull ?? widget.entry;
+
+  Future<void> _rate(int i) async {
+    HapticFeedback.selectionClick();
+    setState(() => _rating = i);
+    final log = AppScope.of(context).log;
+    await log.upsert(_latest().copyWithDetails(rating: i));
+  }
+
+  void _addPlan() {
+    final nav = Navigator.of(context);
+    final host = nav.context;
+    nav.pop();
+    shellTab.value = 1;
+    PlanEditSheet.open(host).then((added) {
+      if (added != null) PlanNotifications.instance.askOnce();
+    });
+  }
+
   @override
   void dispose() {
     _review?.cancel();
     _c.dispose();
     _shake.dispose();
     super.dispose();
+  }
+
+  /// 初めての 1 本のあとの「書き足す」。どれもあとでよい
+  Widget _addMore() {
+    Widget row(Key key, String label, VoidCallback onTap) => InkWell(
+      key: key,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Palette.ink, width: 1.2))),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink))),
+            const Icon(Icons.add, size: 20, color: Palette.ink),
+          ],
+        ),
+      ),
+    );
+    final rating = _rating ?? widget.entry.rating;
+    return Column(
+      key: const Key('stamped-add-more'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('書き足す（あとでも）', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Palette.inkSoft)),
+        const SizedBox(height: 4),
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Palette.ink, width: 1.2))),
+          child: Row(
+            children: [
+              const Expanded(child: Text('どうでしたか', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink))),
+              for (var i = 1; i <= 5; i++)
+                IconButton(
+                  key: Key('stamped-star-$i'),
+                  tooltip: '$i',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _rate(i),
+                  icon: Icon((rating ?? 0) >= i ? Icons.star : Icons.star_border, color: Palette.vermilion),
+                ),
+            ],
+          ),
+        ),
+        row(const Key('stamped-oshi'), '推し（出演者・劇団）', () => OshiSheet.open(context, _latest())),
+        row(const Key('stamped-details'), '劇場・写真・座席・チケット代', () => LogEditScreen.open(context, entry: _latest())),
+        const SizedBox(height: 18),
+        OutlinedButton.icon(
+          key: const Key('stamped-plan'),
+          style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+          onPressed: _addPlan,
+          icon: const Icon(Icons.event_note_outlined, size: 18),
+          label: const Text('次の観劇の予定を入れる'),
+        ),
+        const SizedBox(height: 10),
+        FilledButton(
+          key: const Key('stamped-close'),
+          style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 15)),
+          onPressed: () {
+            shellTab.value = 0;
+            Navigator.of(context).pop();
+          },
+          child: const Text('半券帳へ'),
+        ),
+      ],
+    );
   }
 
   @override
@@ -1363,6 +1587,19 @@ class _StubStampedScreenState extends State<StubStampedScreen> with TickerProvid
                     child: Column(
                       children: [
                         const Spacer(flex: 2),
+                        // 主役は本数。ハンコが落ちた瞬間に 1 つ数え上がる
+                        Text('${d.year}年の', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.inkSoft)),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            CountUp(key: const Key('stamped-nth'), value: _counted || MediaQuery.disableAnimationsOf(context) ? nth : nth - 1, duration: const Duration(milliseconds: 380), style: const TextStyle(fontFamily: displayFont, fontWeight: FontWeight.w800, fontSize: 44, height: 1.1, color: Palette.sumi)),
+                            const SizedBox(width: 4),
+                            const Text('本目', style: TextStyle(fontFamily: displayFont, fontWeight: FontWeight.w800, fontSize: 20, color: Palette.sumi)),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
                         AnimatedBuilder(
                           animation: _shake,
                           builder: (_, child) => Transform.translate(
@@ -1386,7 +1623,7 @@ class _StubStampedScreenState extends State<StubStampedScreen> with TickerProvid
                                 bottom: -70,
                                 child: PonStamp(
                                   delay: const Duration(milliseconds: 420),
-                                  onImpact: () => _shake.forward(from: 0),
+                                  onImpact: _impact,
                                   child: Transform.rotate(
                                     angle: -0.16,
                                     child: PonSeal(key: const Key('stamped-count'), size: 132, label: '観劇', sub: '${two(d.year % 100)}.${two(d.month)}.${two(d.day)}', bottom: '$nth本目'),
@@ -1418,6 +1655,8 @@ class _StubStampedScreenState extends State<StubStampedScreen> with TickerProvid
                           ),
                         ),
                         const Spacer(flex: 3),
+                        if (widget.first) FadeTransition(opacity: restIn, child: _addMore()),
+                        if (!widget.first)
                         FadeTransition(
                           opacity: restIn,
                           child: Column(

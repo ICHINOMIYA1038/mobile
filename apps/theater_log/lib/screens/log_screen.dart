@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../widgets/illustrations.dart';
 import '../widgets/ticket_stub.dart';
 import '../widgets/log_calendar.dart';
+import '../widgets/next_show.dart';
 import '../widgets/pon_stamp.dart';
 import 'account_screen.dart';
 import 'log_edit_screen.dart';
@@ -208,6 +209,8 @@ class _LogScreenState extends State<LogScreen> {
                     ),
                   ),
                 ),
+              // 予定から、いちばん近い観劇
+              const NextShow(),
               if (_calendar) LogCalendar(entries: entries, onDay: (day) => _showDay(day, byId)),
               if (!_calendar && entries.length >= 5)
                 Padding(
@@ -383,6 +386,7 @@ class _Story extends StatelessWidget {
                         IconButton(key: const Key('open-account'), tooltip: 'アカウント', color: Colors.white, onPressed: () => AccountScreen.open(context), icon: const Icon(Icons.person_outline)),
                       ],
                     ),
+                    const Align(alignment: Alignment.centerLeft, child: NextShow(dark: true)),
                   ],
                 ),
               ),
