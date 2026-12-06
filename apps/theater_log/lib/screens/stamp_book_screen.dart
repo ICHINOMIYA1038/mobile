@@ -36,13 +36,14 @@ class StampBookScreen extends StatelessWidget {
               children: [
                 Center(child: StageArt.lanterns(key: const Key('art-lanterns'), width: 180)),
                 const SizedBox(height: 4),
+                // まとめのタブ。中身の作り込み（年・推しごとの数字）は次の段で
                 const Text(
-                  'スタンプ帳',
+                  'まとめ',
                   style: TextStyle(fontFamily: displayFont, fontWeight: FontWeight.w800, fontSize: 30, height: 1.1, color: Palette.sumi),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${items.length} 個のうち $done 個を押しました',
+                  'スタンプ帳　${items.length} 個のうち $done 個を押しました',
                   key: const Key('stamp-count'),
                   style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
                 ),

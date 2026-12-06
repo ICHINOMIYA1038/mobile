@@ -8,6 +8,7 @@ import 'package:theater_log/catalog/ticket_scan.dart';
 import 'package:theater_log/screens/quick_log_sheet.dart';
 import 'package:gikyoku_catalog/gikyoku_catalog.dart';
 import 'package:theater_log/catalog/theater_log.dart';
+import 'package:theater_log/catalog/theater_plans.dart';
 import 'package:theater_log/screens/log_screen.dart';
 import 'package:theater_log/screens/stamp_book_screen.dart';
 import 'package:theater_log/theme.dart';
@@ -23,6 +24,7 @@ Widget _scope(TheaterLog log, Widget child, {List<Venue> venues = const []}) => 
   log: log,
   auth: offlineAuth(),
   sync: offlineSync(offlineAuth(), log),
+  plans: TheaterPlans(),
   child: MaterialApp(theme: buildTheme(), home: Scaffold(body: child)),
 );
 

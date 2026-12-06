@@ -50,6 +50,10 @@ dependencies:
   firebase_crashlytics: ^5.2.7
   app_insights:
     path: ../../packages/app_insights
+  app_polish:
+    path: ../../packages/app_polish
+  flutter_local_notifications: ^18.0.1
+  timezone: ^0.10.0
   gikyoku_catalog:
     path: ../../packages/gikyoku_catalog
 

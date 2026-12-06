@@ -4,6 +4,7 @@ import 'package:gikyoku_catalog/gikyoku_catalog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:theater_log/app_scope.dart';
 import 'package:theater_log/catalog/theater_log.dart';
+import 'package:theater_log/catalog/theater_plans.dart';
 import 'package:theater_log/screens/account_screen.dart';
 import 'package:theater_log/screens/log_edit_screen.dart';
 import 'package:theater_log/screens/log_screen.dart';
@@ -19,6 +20,7 @@ Widget _scope(TheaterLog log, Widget child) => AppScope(
   log: log,
   auth: offlineAuth(),
   sync: offlineSync(offlineAuth(), log),
+  plans: TheaterPlans(),
   child: MaterialApp(theme: buildTheme(), home: Scaffold(body: child)),
 );
 

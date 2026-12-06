@@ -1,13 +1,16 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:app_insights/app_insights.dart';
+import 'package:app_polish/app_polish.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../widgets/illustrations.dart';
+import '../shell_tab.dart';
 import '../app_scope.dart';
 import '../account/community_api.dart';
 import '../catalog/achievements.dart';
@@ -376,19 +379,8 @@ class QuickLogSheetState extends State<QuickLogSheet> {
     await scope.log.upsert(entry);
     HapticFeedback.mediumImpact();
     AppInsights.logEvent('log_flow_save', parameters: {'step': _step.name});
-    final earned = newlyEarned(before, scope.log.entries);
-    // 劇場が分かれば、劇場スタンプも一緒に押される
-    final venue = scope.catalog.venues.where((v) => v.name == entry.venue).firstOrNull;
-    final isNewVenue = venue != null && !before.any((e) => e.venue == venue.name);
     navigator.pop();
-    navigator.push(
-      PageRouteBuilder<void>(
-        settings: const RouteSettings(name: 'stub_stamped'),
-        transitionDuration: const Duration(milliseconds: 180),
-        pageBuilder: (_, _, _) => StubStampedScreen(entry: entry, earned: earned, venue: venue, isNewVenue: isNewVenue),
-        transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
-      ),
-    );
+    StubStampedScreen.show(navigator, scope, entry, before);
   }
 
   /// 題名を入れたあとで閉じるときは、やめてよいか確かめる
@@ -1302,6 +1294,22 @@ class StubStampedScreen extends StatefulWidget {
   final Venue? venue;
   final bool isNewVenue;
 
+  /// 記録したあと、ハンコを押す画面へ。[before] は記録する前の一覧
+  static void show(NavigatorState navigator, AppScope scope, TheaterLogEntry entry, List<TheaterLogEntry> before) {
+    final earned = newlyEarned(before, scope.log.entries);
+    // 劇場が分かれば、劇場スタンプも一緒に押される
+    final venue = scope.catalog.venues.where((v) => v.name == entry.venue).firstOrNull;
+    final isNewVenue = venue != null && !before.any((e) => e.venue == venue.name);
+    navigator.push(
+      PageRouteBuilder<void>(
+        settings: const RouteSettings(name: 'stub_stamped'),
+        transitionDuration: const Duration(milliseconds: 180),
+        pageBuilder: (_, _, _) => StubStampedScreen(entry: entry, earned: earned, venue: venue, isNewVenue: isNewVenue),
+        transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
+      ),
+    );
+  }
+
   @override
   State<StubStampedScreen> createState() => _StubStampedScreenState();
 }
@@ -1311,7 +1319,17 @@ class _StubStampedScreenState extends State<StubStampedScreen> with TickerProvid
   late final _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 260));
 
   @override
+  void initState() {
+    super.initState();
+    // 1 本記録できた。ハンコを押し終えてから、条件がそろっていればレビューを頼む
+    _review = Timer(const Duration(milliseconds: 1600), ReviewPrompter.instance.recordWin);
+  }
+
+  Timer? _review;
+
+  @override
   void dispose() {
+    _review?.cancel();
     _c.dispose();
     _shake.dispose();
     super.dispose();
@@ -1440,7 +1458,10 @@ class _StubStampedScreenState extends State<StubStampedScreen> with TickerProvid
                                 child: FilledButton(
                                   key: const Key('stamped-close'),
                                   style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 15)),
-                                  onPressed: () => Navigator.of(context).pop(),
+                                  onPressed: () {
+                                    shellTab.value = 0;
+                                    Navigator.of(context).pop();
+                                  },
                                   child: const Text('半券帳へ'),
                                 ),
                               ),
