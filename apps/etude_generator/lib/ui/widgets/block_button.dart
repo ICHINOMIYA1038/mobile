@@ -14,6 +14,7 @@ class BlockButton extends StatelessWidget {
     return Container(
       height: 56,
       alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: filled ? stageRed : Colors.transparent,
         border: Border.all(
@@ -21,12 +22,17 @@ class BlockButton extends StatelessWidget {
           width: 2,
         ),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: filled ? Colors.white : colors.textPrimary,
-          fontSize: 17,
-          fontWeight: FontWeight.w900,
+      // 長い行の名前や大きい文字でも 2 行に割れて切れないよう、1 行のまま縮める。
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          maxLines: 1,
+          style: TextStyle(
+            color: filled ? Colors.white : colors.textPrimary,
+            fontSize: 17,
+            fontWeight: FontWeight.w900,
+          ),
         ),
       ),
     );

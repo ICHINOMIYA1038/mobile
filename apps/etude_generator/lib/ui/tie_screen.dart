@@ -63,6 +63,9 @@ class _TieScreenState extends State<TieScreen> {
     durationMinutes: widget.minutes,
   );
 
+  /// 進行表に、いまのお題と貼った縛りを覚えさせる（戻って開き直しても残す）。
+  void _remember() => widget.onPromptChanged?.call(_prompt.withTies(_ties));
+
   void _redraw() {
     setState(() {
       _prompt = _generator.generate(
@@ -72,7 +75,7 @@ class _TieScreenState extends State<TieScreen> {
       );
       _expanded = false;
     });
-    widget.onPromptChanged?.call(_prompt);
+    _remember();
   }
 
   void _addTie() {
@@ -86,6 +89,7 @@ class _TieScreenState extends State<TieScreen> {
         ),
       );
     });
+    _remember();
     AppInsights.logEvent('tie_add', parameters: {'count': _ties.length});
   }
 
@@ -143,7 +147,10 @@ class _TieScreenState extends State<TieScreen> {
                         label: '$tie（タップで外す）',
                         excludeSemantics: true,
                         child: GestureDetector(
-                          onTap: () => setState(() => _ties.removeAt(i)),
+                          onTap: () {
+                            setState(() => _ties.removeAt(i));
+                            _remember();
+                          },
                           child: Tape(text: tie, index: i + 1),
                         ),
                       ),
