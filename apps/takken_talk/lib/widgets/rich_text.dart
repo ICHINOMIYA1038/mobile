@@ -6,13 +6,21 @@ import '../theme.dart';
 
 /// 先生の本文の飾り（サイトの src/lib/richtext.ts と同じ決まり）。
 /// **太字** と ==マーカー== だけを扱う。AI は印を全角（＊＊ / ＝＝）で書くこともある。用語は最初の1回だけ押せるようにする。
+/// AI の返答は流れてくる途中でも描くので、閉じていない印（末尾の「**大事な」）はそこまでを太字にし、
+/// 届きかけの印（末尾の「*」1つ）や対になっていない印は画面に出さない。
 class RichBody extends StatelessWidget {
   const RichBody(this.text, {super.key, this.glossary = const [], this.style});
   final String text;
   final List<Term> glossary;
   final TextStyle? style;
 
-  static final _token = RegExp(r'((?:\*\*|＊＊)[^*＊\n]+?(?:\*\*|＊＊)|(?:==|＝＝)[^=＝\n]+?(?:==|＝＝))');
+  static final _token = RegExp(r'((?:\*\*|＊＊)[^*＊\n]+?(?:\*\*|＊＊|$)|(?:==|＝＝)[^=＝\n]+?(?:==|＝＝|$))');
+
+  /// 対になっていない印
+  static final _stray = RegExp(r'\*\*|＊＊|==|＝＝');
+
+  /// 流れてくる途中で、印の1文字目だけが届いている
+  static final _half = RegExp(r'(?<![*＊])[*＊]$|(?<![=＝])[=＝]$');
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +40,9 @@ class RichBody extends StatelessWidget {
     final seen = <String>{};
     final out = <InlineSpan>[];
 
-    void plain(String s) {
+    void plain(String raw) {
+      final s = raw.replaceAll(_stray, '');
+      if (s.isEmpty) return;
       if (termRe == null) {
         out.add(TextSpan(text: s));
         return;
@@ -53,11 +63,13 @@ class RichBody extends StatelessWidget {
       if (i < s.length) out.add(TextSpan(text: s.substring(i)));
     }
 
+    text = text.replaceFirst(_half, '');
     var last = 0;
     for (final m in _token.allMatches(text)) {
       if (m.start > last) plain(text.substring(last, m.start));
       final s = m.group(0)!;
-      final inner = s.substring(2, s.length - 2);
+      final closed = s.length >= 4 && _stray.hasMatch(s.substring(s.length - 2));
+      final inner = s.substring(2, closed ? s.length - 2 : s.length);
       if (s.startsWith('*') || s.startsWith('＊')) {
         out.add(TextSpan(text: inner, style: const TextStyle(fontWeight: FontWeight.w700)));
       } else {

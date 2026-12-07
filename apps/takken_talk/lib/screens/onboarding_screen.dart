@@ -204,10 +204,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
+        // 文字を大きくした小さい画面では 1 行に収まらないので、折り返して 2 段にする
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
           children: [
             TextButton(onPressed: _pickDate, style: TextButton.styleFrom(minimumSize: const Size(44, 44)), child: const Text('ほかの日を選ぶ')),
-            const Spacer(),
             TextButton(
               onPressed: () => setState(() => _exam = null),
               style: TextButton.styleFrom(minimumSize: const Size(44, 44), foregroundColor: d == null ? Palette.primary : Palette.inkSoft),
@@ -265,7 +266,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       button: graded == null ? null : '次へ',
       onNext: () => _go(3),
       children: [
-        QuestionCard(question: q, graded: graded, disabled: _sending, onAnswer: _answer, showBookmark: false, shownOn: 'study'),
+        // 出典の年度の列（長いと6行）は出さない。小さい画面で○×の札が画面の外に押し出されるため
+        QuestionCard(question: q, graded: graded, disabled: _sending, onAnswer: _answer, showBookmark: false, showOrigin: false, shownOn: 'study'),
       ],
     );
   }

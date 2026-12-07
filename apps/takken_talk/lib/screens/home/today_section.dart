@@ -366,10 +366,14 @@ class _ExamDays extends StatelessWidget {
               ],
             ),
           ),
-          CountUp(
-            value: d,
-            duration: const Duration(milliseconds: 900),
-            style: const TextStyle(fontSize: 72, height: 1, fontWeight: FontWeight.w900, color: Palette.primary, fontFeatures: [FontFeature.tabularFigures()]),
+          // もともと大きな数字なので文字の拡大は効かせない。背の低い画面（SE など）では小さくし、
+          // 下の「解き始める」が広告と下のタブに隠れないようにする
+          MediaQuery.withNoTextScaling(
+            child: CountUp(
+              value: d,
+              duration: const Duration(milliseconds: 900),
+              style: TextStyle(fontSize: MediaQuery.sizeOf(context).height < 700 ? 56 : 72, height: 1, fontWeight: FontWeight.w900, color: Palette.primary, fontFeatures: const [FontFeature.tabularFigures()]),
+            ),
           ),
           const Padding(
             padding: EdgeInsets.only(left: 4, bottom: 8),

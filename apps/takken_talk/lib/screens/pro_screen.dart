@@ -347,7 +347,7 @@ class _Cancel extends StatelessWidget {
   const _Cancel();
 
   static const _steps = [
-    'iPhone の「設定」アプリを開く',
+    '端末の「設定」アプリを開く',
     'いちばん上の自分の名前（Apple アカウント）を押す',
     '「サブスクリプション」を押す',
     '「AIとチャットしながら学ぶ宅建 - pAIrOf」を選び、「サブスクリプションをキャンセル」を押す',
