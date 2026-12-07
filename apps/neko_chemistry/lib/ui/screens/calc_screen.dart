@@ -8,6 +8,7 @@ import '../pro.dart';
 import '../theme.dart';
 import '../widgets/cat_mascot.dart';
 import '../widgets/neko_button.dart';
+import '../widgets/tablet_zoom.dart';
 
 /// 10²³ のような上付きの指数。
 String superscript(int n) {
@@ -417,7 +418,8 @@ class _CalcTrainerScreenState extends State<CalcTrainerScreen> {
         ],
       ),
       body: SafeArea(
-        child: ReadableWidth(child: Column(
+        // iPad では出題カードと同じく、スマホの組み方のまま拡大して読みやすくする
+        child: ReadableWidth(child: TabletZoom(child: Column(
           children: [
             Expanded(
               child: ListView(
@@ -520,7 +522,7 @@ class _CalcTrainerScreenState extends State<CalcTrainerScreen> {
                 ),
               ),
           ],
-        )),
+        ))),
       ),
     );
   }

@@ -23,6 +23,23 @@ class PlanNotifications {
 
   bool get _supported => !kIsWeb && Platform.isIOS;
 
+  /// 許可を聞いたうえで断られている（設定で切られた）とき true。予定のタブで知らせる
+  final denied = ValueNotifier<bool>(false);
+
+  /// 許可の今を読み直す。まだ聞いていない人には知らせない
+  Future<void> refreshDenied() async {
+    if (!_supported) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_askedKey) != true) return;
+      await init();
+      final options = await _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()?.checkPermissions();
+      if (options != null) denied.value = !options.isEnabled;
+    } catch (_) {
+      // 判定できないときは知らせない
+    }
+  }
+
   Future<void> init() async {
     if (_ready || !_supported) return;
     _ready = true;
@@ -57,6 +74,7 @@ class PlanNotifications {
     } catch (_) {
       // 許可が無くても予定は使える
     }
+    await refreshDenied();
   }
 
   /// 予定が変わるたびに、全部を予約し直す

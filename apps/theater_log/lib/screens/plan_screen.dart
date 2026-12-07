@@ -4,6 +4,7 @@ import 'package:app_insights/app_insights.dart';
 import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_scope.dart';
 import '../catalog/theater_plans.dart';
@@ -26,15 +27,29 @@ class PlanScreen extends StatefulWidget {
   State<PlanScreen> createState() => _PlanScreenState();
 }
 
-class _PlanScreenState extends State<PlanScreen> {
+class _PlanScreenState extends State<PlanScreen> with WidgetsBindingObserver {
   /// 今足した予定。軽く弾ませて見せる
   String? _justAdded;
   Timer? _ask;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    PlanNotifications.instance.refreshDenied();
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ask?.cancel();
     super.dispose();
+  }
+
+  /// 設定で許可して戻ってきたら、知らせを消す
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) PlanNotifications.instance.refreshDenied();
   }
 
   Future<void> _add() async {
@@ -93,6 +108,10 @@ class _PlanScreenState extends State<PlanScreen> {
                       ),
                     ),
                   const SizedBox(height: 14),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: PlanNotifications.instance.denied,
+                    builder: (context, denied, _) => denied ? const Padding(padding: EdgeInsets.only(bottom: 14), child: _NotificationsOff()) : const SizedBox.shrink(),
+                  ),
                   if (list.isEmpty) _EmptyPlans(onAdd: _add),
                   for (final p in list)
                     Padding(
@@ -108,6 +127,40 @@ class _PlanScreenState extends State<PlanScreen> {
       ),
     );
   }
+}
+
+/// 通知の許可を断った人への 1 行。押すと端末の設定を開く
+class _NotificationsOff extends StatelessWidget {
+  const _NotificationsOff();
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Palette.kinari,
+    borderRadius: BorderRadius.circular(6),
+    child: InkWell(
+      key: const Key('plan-notify-off'),
+      borderRadius: BorderRadius.circular(6),
+      onTap: () {
+        AppInsights.logEvent('plan_notify_settings');
+        launchUrl(Uri.parse('app-settings:'));
+      },
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: const Padding(
+          padding: EdgeInsets.fromLTRB(12, 8, 8, 8),
+          child: Row(
+            children: [
+              Icon(Icons.notifications_off_outlined, size: 20, color: Palette.kaki),
+              SizedBox(width: 8),
+              Expanded(child: Text('通知が切れています', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Palette.ink))),
+              Text('設定を開く', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Palette.kaki)),
+              Icon(Icons.chevron_right, size: 20, color: Palette.kaki),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _EmptyPlans extends StatelessWidget {
@@ -363,11 +416,18 @@ class _Actions extends StatelessWidget {
   Widget build(BuildContext context) {
     final next = plan.next;
     if (plan.lost) {
-      return TextButton(
-        key: const Key('plan-remove'),
-        style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32), foregroundColor: Palette.inkSoft),
-        onPressed: () => AppScope.of(context).plans.dismissLost(plan.id),
-        child: const Text('予定から外す'),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('落選として当選率に残します', key: Key('plan-lost-note'), style: TextStyle(fontSize: 12, color: Palette.inkSoft)),
+          const SizedBox(height: 6),
+          OutlinedButton(
+            key: const Key('plan-remove'),
+            style: _small,
+            onPressed: () => AppScope.of(context).plans.dismissLost(plan.id),
+            child: const Text('予定から外す'),
+          ),
+        ],
       );
     }
     return switch (next) {
