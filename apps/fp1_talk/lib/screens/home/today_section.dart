@@ -166,13 +166,15 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
     final home = state.home ?? const {};
     final (seen, total) = Today.kisoProgress(state.items);
     final today = jstDay();
+    // 背の低い画面（SE など）は間を詰め、今日の N 問のボタンが下の広告とタブに隠れないようにする
+    final short = MediaQuery.sizeOf(context).height < 700;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FadeSlideIn(index: 0, child: _ExamDays(days: (home['daysToExam'] as num?)?.toInt(), date: home['examDate'] as String?)),
-        const SizedBox(height: 12),
+        SizedBox(height: short ? 6 : 12),
         FadeSlideIn(index: 1, child: _Week(today: today, done: _done, popToday: _justDone)),
-        const SizedBox(height: 16),
+        SizedBox(height: short ? 8 : 16),
         FadeSlideIn(index: 2, child: _todayCard(context, state)),
         const SizedBox(height: 16),
         FadeSlideIn(
@@ -244,7 +246,8 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Expanded(child: Text('今日の$n問', style: title)),
+              // 大きな文字でも見出しは 1 行に（「今日の10 / 問」と折れると、下の「解き始める」が広告に隠れる）
+              Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('今日の$n問', style: title, maxLines: 1))),
               if (answered > 0)
                 Text('$answered / $n', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.primary))
               else
@@ -266,7 +269,7 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
               ],
             ),
           ],
-          const SizedBox(height: 14),
+          SizedBox(height: MediaQuery.sizeOf(context).height < 700 ? 10 : 14),
           _StartButton(key: const Key('today-start'), label: answered > 0 ? '続きを解く' : '解き始める', onTap: _opening ? null : _start),
         ],
       ),
@@ -280,7 +283,7 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.all(MediaQuery.sizeOf(context).height < 700 ? 14 : 18),
         decoration: BoxDecoration(
           color: Palette.paper,
           borderRadius: BorderRadius.circular(16),
@@ -356,18 +359,27 @@ class _ExamDays extends StatelessWidget {
                 const SizedBox(height: 2),
                 GestureDetector(
                   onTap: () => Shell.select(context, 4),
-                  child: Text(
-                    '${parsed.year}年${parsed.month}月${parsed.day}日（${_weekdays[parsed.weekday - 1]}）',
-                    style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
+                  // 大きな文字でも 1 行に（2 行に折れると、下の「解き始める」を押し下げる）
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '${parsed.year}年${parsed.month}月${parsed.day}日（${_weekdays[parsed.weekday - 1]}）',
+                      style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          CountUp(
-            value: d,
-            duration: const Duration(milliseconds: 900),
-            style: const TextStyle(fontSize: 72, height: 1, fontWeight: FontWeight.w900, color: Palette.primary, fontFeatures: [FontFeature.tabularFigures()]),
+          // もともと大きな数字なので文字の拡大は効かせない。背の低い画面（SE など）では小さくし、
+          // 下の「解き始める」が広告と下のタブに隠れないようにする
+          MediaQuery.withNoTextScaling(
+            child: CountUp(
+              value: d,
+              duration: const Duration(milliseconds: 900),
+              style: TextStyle(fontSize: MediaQuery.sizeOf(context).height < 700 ? 56 : 72, height: 1, fontWeight: FontWeight.w900, color: Palette.primary, fontFeatures: const [FontFeature.tabularFigures()]),
+            ),
           ),
           const Padding(
             padding: EdgeInsets.only(left: 4, bottom: 8),

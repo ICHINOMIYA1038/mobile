@@ -78,6 +78,23 @@ class Today {
 
   static Future<void> setSize(int n) async => (await SharedPreferences.getInstance()).setInt(_prefSize, n);
 
+  /// 次の学科試験の目安（サーバーの日付が無いとき）。例年 1 月・5 月は第4日曜日、9 月は第2日曜日
+  /// （2024-09-08・2025-01-26・2025-05-25・2025-09-14・2026-01-25 など）
+  static DateTime guessExamDay(DateTime today) {
+    DateTime sunday(int y, int m, int nth) {
+      final first = DateTime(y, m, 1);
+      return first.add(Duration(days: (7 - first.weekday) % 7 + 7 * (nth - 1)));
+    }
+
+    for (var y = today.year; y <= today.year + 1; y++) {
+      for (final (m, nth) in const [(1, 4), (5, 4), (9, 2)]) {
+        final d = sunday(y, m, nth);
+        if (!d.isBefore(today)) return d;
+      }
+    }
+    return sunday(today.year + 2, 1, 4);
+  }
+
   static Future<bool> onboarded() async => (await SharedPreferences.getInstance()).getBool(_prefOnboarded) == true;
   static Future<void> markOnboarded() async => (await SharedPreferences.getInstance()).setBool(_prefOnboarded, true);
 
