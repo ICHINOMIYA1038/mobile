@@ -90,22 +90,25 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
                   color: Theme.of(context).colorScheme.outline,
                 ),
               ),
-              const SizedBox(width: 8),
-              GestureDetector(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    settings: const RouteSettings(name: 'settings'),
-                    builder: (_) => const SettingsScreen(),
+              // 課金を出していない間は、設定に「広告を消す」が無いので案内しない。
+              if (purchasesEnabled) ...[
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      settings: const RouteSettings(name: 'settings'),
+                      builder: (_) => const SettingsScreen(),
+                    ),
+                  ),
+                  child: Text(
+                    '広告を消す',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                      decoration: TextDecoration.underline,
+                    ),
                   ),
                 ),
-                child: Text(
-                  '広告を消す',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                    decoration: TextDecoration.underline,
-                  ),
-                ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: 4),

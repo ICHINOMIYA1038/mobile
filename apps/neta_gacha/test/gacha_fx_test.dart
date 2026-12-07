@@ -259,6 +259,33 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('札が止まると少し遅れて「タップで戻る」が出る', (tester) async {
+      final clips = <Rarity, _FakeClip>{};
+      await pumpScreen(tester, _fakeLibrary(clips));
+
+      await tester.tap(find.byType(GachaStage));
+      await settleRoute(tester);
+      expect(find.text('タップで戻る'), findsNothing);
+
+      await tester.tapAt(const Offset(100, 100)); // 飛ばす
+      await tester.pump();
+      final hint = find.byKey(const ValueKey('gacha_fx_back_hint'));
+      expect(hint, findsOneWidget);
+      double opacity() => tester
+          .widget<AnimatedOpacity>(
+            find.ancestor(of: hint, matching: find.byType(AnimatedOpacity)),
+          )
+          .opacity;
+      expect(opacity(), 0);
+      await tester.pump(const Duration(milliseconds: 1300));
+      expect(opacity(), 1);
+
+      await tester.tapAt(const Offset(100, 100)); // 閉じる
+      await tester.pumpAndSettle();
+      expect(find.byType(GachaFxView), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('効果音を切ると音なしで流す', (tester) async {
       await SoundSettingsRepository().setEnabled(false);
       final clips = <Rarity, _FakeClip>{};

@@ -43,9 +43,30 @@ class _CustomPromptScreenState extends State<CustomPromptScreen> {
       _all.where((p) => p.situationId == _selectedSituationId).toList();
 
   Future<void> _remove(Prompt prompt) async {
+    final index = _all.indexWhere((p) => p.id == prompt.id);
+    setState(() => _all.removeWhere((p) => p.id == prompt.id));
     await _repository.remove(prompt.id);
     if (!mounted) return;
-    setState(() => _all.removeWhere((p) => p.id == prompt.id));
+    // 払うだけで消えるので、間違えたときに戻せるようにする。
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Text('ネタを消しました'),
+        action: SnackBarAction(
+          label: '元に戻す',
+          onPressed: () => _restore(prompt, index),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _restore(Prompt prompt, int index) async {
+    final all = await _repository.load();
+    if (all.any((p) => p.id == prompt.id)) return;
+    all.insert(index.clamp(0, all.length), prompt);
+    await _repository.save(all);
+    if (!mounted) return;
+    setState(() => _all = all);
   }
 
   Future<void> _showAddDialog() async {
@@ -54,11 +75,15 @@ class _CustomPromptScreenState extends State<CustomPromptScreen> {
 
     final text = await showDialog<String>(
       context: context,
+      // 書きかけで外を押しても消えないように、閉じるのは「キャンセル」だけ。
+      barrierDismissible: false,
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (dialogContext, setDialogState) {
             return AlertDialog(
-              title: const Text('カスタムお題を追加'),
+              // 小さい画面で文字を大きくし、キーボードが出ると中身が入りきらないので送れるようにする。
+              scrollable: true,
+              title: const Text('自分のネタを足す'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,7 +93,7 @@ class _CustomPromptScreenState extends State<CustomPromptScreen> {
                     autofocus: true,
                     maxLines: 3,
                     maxLength: kCustomPromptMaxLength,
-                    decoration: const InputDecoration(hintText: 'お題の内容'),
+                    decoration: const InputDecoration(hintText: 'ネタの内容'),
                     onChanged: (_) => setDialogState(() {}),
                   ),
                   const SizedBox(height: 16),
@@ -115,7 +140,7 @@ class _CustomPromptScreenState extends State<CustomPromptScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('同じお題がすでに登録されています')));
+      ).showSnackBar(const SnackBar(content: Text('同じネタがもうあります')));
       return;
     }
 
@@ -137,7 +162,7 @@ class _CustomPromptScreenState extends State<CustomPromptScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('カスタムお題')),
+      appBar: AppBar(title: const Text('自分のネタ')),
       body: DotPatternBackground(
         dotColor: colors.dotPattern,
         child: _loading
@@ -171,15 +196,16 @@ class _CustomPromptScreenState extends State<CustomPromptScreen> {
                     child: _filtered.isEmpty
                         ? Center(
                             child: Text(
-                              'このシチュエーションのカスタムお題はまだありません',
+                              'この場面の自分のネタはまだありません。\n右下の＋で足せます',
                               style: Theme.of(context).textTheme.bodyMedium,
                               textAlign: TextAlign.center,
                             ),
                           )
                         : ListView.builder(
+                            // 右下の＋で最後の行の端が隠れないよう、下を空ける。
                             padding: readablePadding(
                               context,
-                              const EdgeInsets.all(16),
+                              const EdgeInsets.fromLTRB(16, 16, 16, 96),
                             ),
                             itemCount: _filtered.length,
                             itemBuilder: (context, index) {

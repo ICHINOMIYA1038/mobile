@@ -166,8 +166,12 @@ class TalkedStamp extends StatelessWidget {
           color: _paper.withValues(alpha: 0.85),
           border: Border.all(color: shu, width: size * 0.06),
         ),
+        // 印は丸の大きさに合わせた絵なので、端末の文字の大きさでは拡げない（拡げると 2 行に割れて欠ける）。
         child: Text(
           label,
+          maxLines: 1,
+          softWrap: false,
+          textScaler: TextScaler.noScaling,
           style: TextStyle(
             fontFamily: uiFontFamily,
             fontWeight: FontWeight.w900,

@@ -49,16 +49,21 @@ class AdService {
   /// 読み込みに失敗したとき、待って読み直すか（テストではタイマーを残さないよう読み直さない）。
   static bool get retryOnFailure => !disableForTests;
 
+  /// 動作の確かめで、本番の ID を使わずにテスト広告を出す（`--dart-define=TEST_ADS=true`）。
+  static const _forceTestAds = bool.fromEnvironment('TEST_ADS');
+
   static String get bannerUnitId {
     if (Platform.isIOS) {
-      return _prodBannerIos.isEmpty ? _testBannerIos : _prodBannerIos;
+      return _prodBannerIos.isEmpty || _forceTestAds
+          ? _testBannerIos
+          : _prodBannerIos;
     }
     return _prodBannerAndroid.isEmpty ? _testBannerAndroid : _prodBannerAndroid;
   }
 
   static String get _interstitialUnitId {
     if (Platform.isIOS) {
-      return _prodInterstitialIos.isEmpty
+      return _prodInterstitialIos.isEmpty || _forceTestAds
           ? _testInterstitialIos
           : _prodInterstitialIos;
     }

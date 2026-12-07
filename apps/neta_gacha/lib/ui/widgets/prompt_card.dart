@@ -63,7 +63,7 @@ class PromptCard extends StatelessWidget {
                               : Icons.star_border_rounded,
                           color: isFavorite ? gachaOrange : colors.textMuted,
                         ),
-                        tooltip: isFavorite ? 'お気に入り解除' : 'お気に入りに追加',
+                        tooltip: isFavorite ? 'とっておくのをやめる' : 'とっておく',
                       ),
                     if (onShare != null)
                       IconButton(
