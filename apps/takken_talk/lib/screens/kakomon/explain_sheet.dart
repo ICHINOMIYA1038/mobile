@@ -157,6 +157,8 @@ class ExplainThread extends ChangeNotifier {
       if (e.isOverCap) {
         msgs.removeRange(msgs.length - 2, msgs.length);
         limit = e.message ?? '今日はもう話せません。';
+        // 自分の回数を使い切った（429）なら、下の「今日あと N 回」も 0 に（上限の知らせと食い違わないように）
+        if (e.status == 429) left = 0;
         Funnel.capReached('explain', e.code);
         askedWith = null;
       } else {
@@ -490,13 +492,15 @@ class _ExplainPanelState extends State<_ExplainPanel> {
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                ExplainThread.left != null ? '今日あと ${ExplainThread.left} 回話せます（学ぶ画面と共通）' : '答え合わせとは別に、1日に話せる回数から1回減ります',
-                style: const TextStyle(fontSize: 12, color: Palette.inkFaint),
+            // 上限の知らせが出ているあいだは、残りの回数の行を出さない（知らせと並べると食い違って見える）
+            if (t.limit == null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  ExplainThread.left != null ? '今日あと ${ExplainThread.left} 回話せます（学ぶ画面と共通）' : '答え合わせとは別に、1日に話せる回数から1回減ります',
+                  style: const TextStyle(fontSize: 12, color: Palette.inkFaint),
+                ),
               ),
-            ),
           ],
         ),
       ),

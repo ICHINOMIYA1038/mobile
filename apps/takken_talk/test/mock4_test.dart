@@ -207,6 +207,19 @@ void main() {
       });
     });
 
+    testWidgets('無料の1回を解いている途中は「受け終わりました」と Pro の案内を出さない（続きからだけ）', (tester) async {
+      await tester.runAsync(() async {
+        final deadline = DateTime.now().add(const Duration(minutes: 90)).millisecondsSinceEpoch;
+        final state = stateWith(pro: false, freeLeft: 0, open: {'id': 'x1', 'startedAt': 0, 'deadline': deadline});
+        await pump(tester, state, const MockIntroScreen());
+        await wait(tester, 100);
+        expect(find.text('途中の模擬試験があります'), findsOneWidget);
+        expect(find.text('Pro で模擬試験を受ける'), findsNothing);
+        expect(find.text('無料の1回は受け終わりました。'), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      });
+    });
+
     testWidgets('端末に記録が無くてもサーバーの解きかけから続けられる', (tester) async {
       await tester.runAsync(() async {
         final deadline = DateTime.now().add(const Duration(minutes: 90)).millisecondsSinceEpoch;

@@ -48,8 +48,10 @@ class MarkOval extends StatelessWidget {
                 ),
               ),
               Center(
+                // 楕円の大きさは決まっているので、文字の拡大を効かせると数字が下にはみ出す。高さに合わせて固定する
                 child: Text(
                   '$n',
+                  textScaler: TextScaler.noScaling,
                   style: TextStyle(
                     fontSize: height * 0.55,
                     fontWeight: FontWeight.w700,

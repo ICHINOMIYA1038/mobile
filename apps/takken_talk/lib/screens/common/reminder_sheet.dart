@@ -1,6 +1,7 @@
 import 'package:app_insights/app_insights.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../daily_reminder.dart';
 import '../../state/app_state.dart';
@@ -39,9 +40,11 @@ Future<void> offerReminderOnce(BuildContext context) async {
     context: context,
     backgroundColor: Palette.paper,
     routeSettings: const RouteSettings(name: 'reminder_offer'),
+    // 文字を大きくした小さい画面では、下の「今はしない」が切れないように高さを内容に合わせ、入りきらなければ送れるようにする
+    isScrollControlled: true,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setSheet) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -81,7 +84,7 @@ Future<void> offerReminderOnce(BuildContext context) async {
   if (on) {
     await syncReminder(AppScope.read(context));
   } else {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('通知は「設定」アプリで許可すると届きます')));
+    ScaffoldMessenger.of(context).showSnackBar(notifyDeniedSnackBar());
   }
 }
 
@@ -118,3 +121,11 @@ Future<(int, int)?> pickReminderTime(BuildContext context, int hour, int minute)
     ),
   );
 }
+
+/// 通知の許可が無くて入れられなかったときの知らせ。「設定」アプリのこのアプリの画面へ行けるようにする
+SnackBar notifyDeniedSnackBar() => SnackBar(
+  // 文字を大きくした小さい画面でも下のボタンを長く覆わないよう、短く
+  content: const Text('通知が許可されていません'),
+  duration: const Duration(seconds: 6),
+  action: SnackBarAction(label: '設定を開く', onPressed: () => launchUrl(Uri.parse('app-settings:'))),
+);

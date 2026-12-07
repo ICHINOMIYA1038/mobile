@@ -122,7 +122,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     if (on && !ok) {
       setState(() => _remind = false);
-      _toast('「設定」アプリで通知を許可すると届きます');
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(notifyDeniedSnackBar());
       return;
     }
     await syncReminder(AppScope.read(context));

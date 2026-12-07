@@ -180,6 +180,9 @@ class _MockIntroScreenState extends State<MockIntroScreen> {
                     ),
                   ),
                 const SizedBox(height: 16),
+                // 無料の1回を解いている途中（端末かサーバーに解きかけがある）は、上の「続きから」だけにする。
+                // 「Pro で受ける／無料の1回は受け終わりました」を並べると、まだ途中なのに終わったと読めるため
+                if (!(kind == MockStartKind.pro && (draft != null || serverOnly != null))) ...[
                 _StartButton(
                   busy: _starting || !_loaded,
                   onTap: _start,
@@ -194,6 +197,7 @@ class _MockIntroScreenState extends State<MockIntroScreen> {
                     padding: EdgeInsets.only(top: 6),
                     child: Text('無料の1回は受け終わりました。', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Palette.inkSoft)),
                   ),
+                ],
                 if (history.isNotEmpty) ...[
                   const SizedBox(height: 28),
                   const Text('これまでの結果', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.ink)),
