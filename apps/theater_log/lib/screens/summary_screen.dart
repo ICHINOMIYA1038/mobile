@@ -346,17 +346,22 @@ class _StampEntry extends StatelessWidget {
               children: [
                 const Icon(Icons.approval, size: 20, color: Palette.vermilion),
                 const SizedBox(width: 8),
+                // 文字を大きくしたときは 2 つの間で折り返し、数の途中では割らない
                 Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        const TextSpan(text: '劇場スタンプ ', style: label),
-                        TextSpan(text: '$venues', style: number),
-                        const TextSpan(text: '　スタンプ帳 ', style: label),
-                        TextSpan(text: '$earned', style: number),
-                        TextSpan(text: '/${items.length}', style: label),
-                      ],
-                    ),
+                  child: Wrap(
+                    spacing: 14,
+                    children: [
+                      Text.rich(TextSpan(children: [const TextSpan(text: '劇場スタンプ ', style: label), TextSpan(text: '$venues', style: number)])),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            const TextSpan(text: 'スタンプ帳 ', style: label),
+                            TextSpan(text: '$earned', style: number),
+                            TextSpan(text: '/${items.length}', style: label),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const Icon(Icons.keyboard_arrow_down, color: Palette.ink),

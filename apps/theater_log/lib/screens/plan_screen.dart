@@ -267,9 +267,14 @@ class _PlanCardState extends State<PlanCard> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text('${p.watchOn.year}', style: const TextStyle(fontSize: 11, color: Palette.inkSoft)),
-                          Text(
-                            '${p.watchOn.month}.${p.watchOn.day}',
-                            style: TextStyle(fontFamily: displayFont, fontSize: 21, fontWeight: FontWeight.w800, color: ink),
+                          // 文字を大きくしても「12.28」を 2 行に割らない
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '${p.watchOn.month}.${p.watchOn.day}',
+                              maxLines: 1,
+                              style: TextStyle(fontFamily: displayFont, fontSize: 21, fontWeight: FontWeight.w800, color: ink),
+                            ),
                           ),
                           const SizedBox(height: 2),
                           Text(
