@@ -153,7 +153,7 @@ for (const dev of devices) {
     const htmlPath = join(work, `${name}.html`);
     writeFileSync(htmlPath, html(slot, dev, d));
     const tmp = join(work, `${name}.raw.png`);
-    execFileSync(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--allow-file-access-from-files', `--window-size=${s.W},${s.H}`, `--screenshot=${tmp}`, `file://${htmlPath}`], { stdio: 'ignore' });
+    execFileSync(CHROME, ['--headless=new', '--use-mock-keychain', '--password-store=basic', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--allow-file-access-from-files', `--window-size=${s.W},${s.H}`, `--screenshot=${tmp}`, `file://${htmlPath}`], { stdio: 'ignore' });
     const out = join(outDir, `${name}.png`);
     execFileSync('magick', [tmp, '-crop', `${s.W}x${s.H}+0+0`, '+repage', '-background', '#000', '-alpha', 'remove', '-alpha', 'off', out]);
     console.log(`${out}`);
