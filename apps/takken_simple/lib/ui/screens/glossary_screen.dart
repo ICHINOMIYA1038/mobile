@@ -1,3 +1,4 @@
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/terms_data.dart';
@@ -37,7 +38,7 @@ class _GlossaryScreenState extends State<GlossaryScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('重要用語集')),
-      body: SafeArea(
+      body: ReadableWidth(child: SafeArea(
         child: Column(
           children: [
             Padding(
@@ -129,7 +130,7 @@ class _GlossaryScreenState extends State<GlossaryScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

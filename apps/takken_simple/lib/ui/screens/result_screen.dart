@@ -1,3 +1,4 @@
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../main.dart';
@@ -46,7 +47,7 @@ class _ResultScreenState extends State<ResultScreen> {
         title: const Text('おつかれさまでした'),
         automaticallyImplyLeading: false,
       ),
-      body: SafeArea(
+      body: ReadableWidth(child: SafeArea(
         child: Column(
           children: [
             Expanded(
@@ -174,7 +175,7 @@ class _ResultScreenState extends State<ResultScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

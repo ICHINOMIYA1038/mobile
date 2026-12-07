@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
@@ -139,7 +140,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           }
           final data = snapshot.data!;
           return ListView(
-            padding: const EdgeInsets.all(20),
+            padding: readablePadding(context, const EdgeInsets.all(20)),
             children: [
               Center(
                 child: SizedBox(

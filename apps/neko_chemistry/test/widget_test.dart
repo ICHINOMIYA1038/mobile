@@ -113,6 +113,10 @@ void main() {
   testWidgets('今日の画面が出て、範囲のタブからランダム挑戦→出題設定→クイズ画面と遷移する', (
     WidgetTester tester,
   ) async {
+    // スマホの画面で確かめる（iPad 幅では中身が 640 に収まり、縦に長くなる）。
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(_app());
     await tester.pump();
     await tester.pump();

@@ -56,7 +56,7 @@ class _ResultScreenState extends State<ResultScreen> {
       body: SafeArea(
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: readablePadding(context, const EdgeInsets.symmetric(horizontal: 24)),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

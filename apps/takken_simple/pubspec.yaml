@@ -26,6 +26,8 @@ dependencies:
   firebase_core: ^4.13.0
   app_insights:
     path: ../../packages/app_insights
+  app_polish:
+    path: ../../packages/app_polish
   firebase_crashlytics: ^5.2.7
 
 dev_dependencies:

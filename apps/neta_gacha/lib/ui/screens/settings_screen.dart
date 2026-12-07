@@ -1,3 +1,4 @@
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/ad_service.dart';
@@ -209,7 +210,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(
-                padding: const EdgeInsets.all(16),
+                padding: readablePadding(context, const EdgeInsets.all(16)),
                 children: [
                   _SettingsSection(
                     borderColor: borderColor,

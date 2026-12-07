@@ -1,3 +1,4 @@
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../main.dart';
@@ -14,7 +15,7 @@ class WeakQuestionsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('苦手問題')),
-      body: SafeArea(
+      body: ReadableWidth(child: SafeArea(
         child: questions.isEmpty
             ? const Center(
                 child: Padding(
@@ -84,7 +85,7 @@ class WeakQuestionsScreen extends StatelessWidget {
                   ),
                 ],
               ),
-      ),
+      )),
     );
   }
 }

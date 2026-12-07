@@ -1,3 +1,4 @@
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -61,7 +62,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 ),
               )
             : ListView.builder(
-                padding: const EdgeInsets.all(16),
+                padding: readablePadding(context, const EdgeInsets.all(16)),
                 itemCount: _favorites.length,
                 itemBuilder: (context, index) {
                   final prompt = _favorites[index];

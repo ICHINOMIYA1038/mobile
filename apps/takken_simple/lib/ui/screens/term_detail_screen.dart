@@ -1,3 +1,4 @@
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/term.dart';
@@ -43,7 +44,7 @@ class TermDetailScreen extends StatelessWidget {
         ),
         title: const Text('用語解説'),
       ),
-      body: SafeArea(
+      body: ReadableWidth(child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
           child: Column(
@@ -213,7 +214,7 @@ class TermDetailScreen extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

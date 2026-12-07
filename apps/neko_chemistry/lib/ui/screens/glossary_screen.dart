@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/elements.dart';
@@ -41,14 +42,14 @@ class _GlossaryScreenState extends State<GlossaryScreen>
           ],
         ),
       ),
-      body: TabBarView(
+      body: ReadableWidth(child: TabBarView(
         controller: _tabController,
         children: [
           _buildTermsTab(context),
           const _PeriodicTableTab(),
           const _FlashcardTab(),
         ],
-      ),
+      )),
     );
   }
 

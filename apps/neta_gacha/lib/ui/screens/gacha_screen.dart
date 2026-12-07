@@ -432,7 +432,10 @@ class _BottomPanel extends StatelessWidget {
     final colors = AppColors.of(context);
     final ink = colors.textPrimary;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+      padding: readablePadding(
+        context,
+        const EdgeInsets.fromLTRB(20, 4, 20, 12),
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

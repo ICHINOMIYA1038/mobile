@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
@@ -465,7 +466,7 @@ class _EditableDoremi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: readablePadding(context, const EdgeInsets.fromLTRB(16, 12, 16, 24)),
       children: [
         const Text('音をタップすると修正できます',
             style: TextStyle(color: AppColors.muted, fontSize: 12)),

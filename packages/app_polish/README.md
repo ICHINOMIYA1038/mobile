@@ -22,4 +22,8 @@ Celebration.burst(context);                            // 紙吹雪と振動。o
 CountUp(value: score, style: textStyle, format: (v) => '$v 点'); // 値が変わると数え上がる
 PopIn(child: stamp);                                   // 0→1.15→1.0 に弾み、傾きが戻りながら現れる
 ShakeX(trigger: wrongCount, child: answerCard);        // trigger が変わるたびに横に揺れる
+
+// iPad で中身が横に間延びしないよう 640 幅に収める（スマホ幅では何もしない）
+ListView(padding: readablePadding(context, const EdgeInsets.all(20)), children: [...]);
+ReadableWidth(child: column);                           // padding で包めない中身用
 ```

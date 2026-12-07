@@ -1,4 +1,5 @@
 import 'package:app_insights/app_insights.dart';
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -168,7 +169,10 @@ class _CardScreenState extends State<CardScreen> {
           child: IgnorePointer(
             ignoring: !_revealed,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+              padding: readablePadding(
+                context,
+                const EdgeInsets.fromLTRB(24, 8, 24, 0),
+              ),
               child: Row(
                 children: [
                   Expanded(
