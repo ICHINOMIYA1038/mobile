@@ -85,12 +85,12 @@ class _QuizScreenState extends State<QuizScreen> {
         content: const Text('ここまでの回答は記録されています。'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('続ける'),
-          ),
-          FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('やめる'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('続ける'),
           ),
         ],
       ),
@@ -137,102 +137,104 @@ class _QuizScreenState extends State<QuizScreen> {
             );
 
             return SafeArea(
-              child: ReadableWidth(child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 12,
+              child: ReadableWidth(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            c.isDaily
+                                ? '${c.dailyDoneBefore + c.currentIndex + 1} / ${c.dailyTotal}'
+                                : '第${c.currentIndex + 1}問 / ${c.totalCount}',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          Text(
+                            'スコア: ${c.score}',
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          c.isDaily
-                              ? '${c.dailyDoneBefore + c.currentIndex + 1} / ${c.dailyTotal}'
-                              : '第${c.currentIndex + 1}問 / ${c.totalCount}',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        Text(
-                          'スコア: ${c.score}',
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    // 画面が低い端末では収まりきらないことがあるため、その場合はスクロールで逃がす。
-                    child: SingleChildScrollView(
-                      child: Center(
-                        widthFactor: 1,
-                        child: SizedBox(
-                          width: trackSize.width,
-                          height:
-                              trackSize.height +
-                              _buttonGap +
-                              _nextButtonAreaHeight,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Positioned(
-                                left: trackPad,
-                                top: trackPad,
-                                child: ShakeX(
-                                  trigger: _wrongCount,
-                                  child: _QuizCard(
-                                    size: cardSize,
-                                    unit: q.unit,
-                                    question: q.question,
-                                    choices: q.choices,
-                                    selectedIndex: c.selectedIndex,
-                                    answerIndex: q.answerIndex,
-                                    explanation: q.explanation,
-                                    onSelect: c.selectAnswer,
-                                    isBookmarked: c.isCurrentBookmarked,
-                                    onToggleBookmark: c.toggleBookmark,
-                                  ),
-                                ),
-                              ),
-                              if (c.isCurrentCorrect == true)
+                    Expanded(
+                      // 画面が低い端末では収まりきらないことがあるため、その場合はスクロールで逃がす。
+                      child: SingleChildScrollView(
+                        child: Center(
+                          widthFactor: 1,
+                          child: SizedBox(
+                            width: trackSize.width,
+                            height:
+                                trackSize.height +
+                                _buttonGap +
+                                _nextButtonAreaHeight,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
                                 Positioned(
-                                  right: trackPad - 14,
-                                  top: trackPad - 22,
-                                  child: PopIn(
-                                    key: ValueKey('ok_${c.currentIndex}'),
-                                    child: const _CorrectStamp(),
+                                  left: trackPad,
+                                  top: trackPad,
+                                  child: ShakeX(
+                                    trigger: _wrongCount,
+                                    child: _QuizCard(
+                                      size: cardSize,
+                                      unit: q.unit,
+                                      question: q.question,
+                                      choices: q.choices,
+                                      selectedIndex: c.selectedIndex,
+                                      answerIndex: q.answerIndex,
+                                      explanation: q.explanation,
+                                      onSelect: c.selectAnswer,
+                                      isBookmarked: c.isCurrentBookmarked,
+                                      onToggleBookmark: c.toggleBookmark,
+                                    ),
                                   ),
                                 ),
-                              // カードの外(固定領域)に置くことで、解説文の長さに高さが左右されない。
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                top: trackSize.height + _buttonGap,
-                                height: _nextButtonAreaHeight,
-                                child: Center(
-                                  child: c.isAnswered
-                                      ? ElevatedButton(
-                                          onPressed: c.nextQuestion,
-                                          child: const Text('つぎへ'),
-                                        )
-                                      : null,
+                                if (c.isCurrentCorrect == true)
+                                  Positioned(
+                                    right: trackPad - 14,
+                                    top: trackPad - 22,
+                                    child: PopIn(
+                                      key: ValueKey('ok_${c.currentIndex}'),
+                                      child: const _CorrectStamp(),
+                                    ),
+                                  ),
+                                // カードの外(固定領域)に置くことで、解説文の長さに高さが左右されない。
+                                Positioned(
+                                  left: 0,
+                                  right: 0,
+                                  top: trackSize.height + _buttonGap,
+                                  height: _nextButtonAreaHeight,
+                                  child: Center(
+                                    child: c.isAnswered
+                                        ? ElevatedButton(
+                                            onPressed: c.nextQuestion,
+                                            child: const Text('つぎへ'),
+                                          )
+                                        : null,
+                                  ),
                                 ),
-                              ),
-                              // 猫はボタンに抱きつくため、一番上(最後)に描いてボタンに隠れないようにする。
-                              CatMascot(
-                                trackSize: trackSize,
-                                waiting: c.isAnswered,
-                                accessory: _accessory,
-                                correct: c.isCurrentCorrect,
-                              ),
-                            ],
+                                // 猫はボタンに抱きつくため、一番上(最後)に描いてボタンに隠れないようにする。
+                                CatMascot(
+                                  trackSize: trackSize,
+                                  waiting: c.isAnswered,
+                                  accessory: _accessory,
+                                  correct: c.isCurrentCorrect,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              )),
+                  ],
+                ),
+              ),
             );
           },
         ),
@@ -241,7 +243,7 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 }
 
-class _QuizCard extends StatelessWidget {
+class _QuizCard extends StatefulWidget {
   const _QuizCard({
     required this.size,
     required this.unit,
@@ -267,12 +269,49 @@ class _QuizCard extends StatelessWidget {
   final VoidCallback onToggleBookmark;
 
   @override
+  State<_QuizCard> createState() => _QuizCardState();
+}
+
+class _QuizCardState extends State<_QuizCard> {
+  final _scroll = ScrollController();
+
+  @override
+  void didUpdateWidget(covariant _QuizCard old) {
+    super.didUpdateWidget(old);
+    if (old.question != widget.question) {
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+    } else if (old.selectedIndex == null && widget.selectedIndex != null) {
+      // 答えたら、カードの下に出る解説が隠れないよう下まで送る。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scroll.hasClients) return;
+        final end = _scroll.position.maxScrollExtent;
+        if (end <= 0) return;
+        if (MediaQuery.disableAnimationsOf(context)) {
+          _scroll.jumpTo(end);
+        } else {
+          _scroll.animateTo(
+            end,
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+          );
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final answered = selectedIndex != null;
+    final answered = widget.selectedIndex != null;
 
     return Container(
-      width: size.width,
-      height: size.height,
+      width: widget.size.width,
+      height: widget.size.height,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColors.of(context).cardBackground,
@@ -285,78 +324,85 @@ class _QuizCard extends StatelessWidget {
           ),
         ],
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: labMint.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    unit,
-                    style: const TextStyle(
-                      color: labMint,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
+      child: Scrollbar(
+        controller: _scroll,
+        child: SingleChildScrollView(
+          controller: _scroll,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: labMint.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      widget.unit,
+                      style: const TextStyle(
+                        color: labMint,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  key: const ValueKey('bookmark_button'),
-                  onPressed: onToggleBookmark,
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  icon: Icon(
-                    isBookmarked ? Icons.star : Icons.star_border,
-                    color: isBookmarked
-                        ? nekoOrange
-                        : AppColors.of(
-                            context,
-                          ).textPrimary.withValues(alpha: 0.4),
+                  IconButton(
+                    key: const ValueKey('bookmark_button'),
+                    onPressed: widget.onToggleBookmark,
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    icon: Icon(
+                      widget.isBookmarked ? Icons.star : Icons.star_border,
+                      color: widget.isBookmarked
+                          ? nekoOrange
+                          : AppColors.of(
+                              context,
+                            ).textPrimary.withValues(alpha: 0.4),
+                    ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                widget.question,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 16),
+              ...List.generate(widget.choices.length, (i) {
+                return Padding(
+                  key: ValueKey('choice_$i'),
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _ChoiceButton(
+                    label: widget.choices[i],
+                    state: !answered
+                        ? _ChoiceState.idle
+                        : i == widget.answerIndex
+                        ? _ChoiceState.correct
+                        : i == widget.selectedIndex
+                        ? _ChoiceState.wrong
+                        : _ChoiceState.disabled,
+                    onTap: () => widget.onSelect(i),
+                  ),
+                );
+              }),
+              if (answered) ...[
+                const SizedBox(height: 4),
+                Text(
+                  widget.explanation,
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              question,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 16),
-            ...List.generate(choices.length, (i) {
-              return Padding(
-                key: ValueKey('choice_$i'),
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _ChoiceButton(
-                  label: choices[i],
-                  state: !answered
-                      ? _ChoiceState.idle
-                      : i == answerIndex
-                      ? _ChoiceState.correct
-                      : i == selectedIndex
-                      ? _ChoiceState.wrong
-                      : _ChoiceState.disabled,
-                  onTap: () => onSelect(i),
-                ),
-              );
-            }),
-            if (answered) ...[
-              const SizedBox(height: 4),
-              Text(explanation, style: Theme.of(context).textTheme.bodyMedium),
             ],
-          ],
+          ),
         ),
       ),
     );

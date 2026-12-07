@@ -64,10 +64,21 @@ class _RangeScreenState extends State<RangeScreen> {
     });
   }
 
+  /// 選んだ日付・単元はその場で保存する。「この範囲で決める」を押さずに
+  /// ほかのタブへ移っても、選んだ範囲が消えないように。
+  Future<void> _saving = Future.value();
+  void _autoSave() {
+    final plan = TestPlan(testDate: _testDate, units: _units);
+    final pro = ProScope.isPro(context);
+    _saving = _saving.then((_) => _service.savePlan(plan, pro: pro));
+  }
+
   Future<void> _save() async {
+    final pro = ProScope.isPro(context);
+    await _saving;
     await _service.savePlan(
       TestPlan(testDate: _testDate, units: _units),
-      pro: ProScope.isPro(context),
+      pro: pro,
     );
     if (!mounted) return;
     setState(() => _dirty = false);
@@ -99,7 +110,10 @@ class _RangeScreenState extends State<RangeScreen> {
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: readablePadding(context, const EdgeInsets.fromLTRB(20, 4, 20, 28)),
+              padding: readablePadding(
+                context,
+                const EdgeInsets.fromLTRB(20, 4, 20, 28),
+              ),
               children: [
                 Material(
                   color: colors.cardBackground,
@@ -126,6 +140,7 @@ class _RangeScreenState extends State<RangeScreen> {
                           _testDate = d;
                           _dirty = true;
                         });
+                        _autoSave();
                       }
                     },
                   ),
@@ -134,10 +149,13 @@ class _RangeScreenState extends State<RangeScreen> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: () => setState(() {
-                        _testDate = null;
-                        _dirty = true;
-                      }),
+                      onPressed: () {
+                        setState(() {
+                          _testDate = null;
+                          _dirty = true;
+                        });
+                        _autoSave();
+                      },
                       child: const Text('日付を外す'),
                     ),
                   )
@@ -145,10 +163,13 @@ class _RangeScreenState extends State<RangeScreen> {
                   const SizedBox(height: 12),
                 UnitPicker(
                   selected: _units,
-                  onChanged: (u) => setState(() {
-                    _units = u;
-                    _dirty = true;
-                  }),
+                  onChanged: (u) {
+                    setState(() {
+                      _units = u;
+                      _dirty = true;
+                    });
+                    _autoSave();
+                  },
                 ),
                 const SizedBox(height: 18),
                 Container(
