@@ -13,6 +13,7 @@ class FloorPlanView extends StatefulWidget {
   const FloorPlanView({
     super.key,
     required this.layout,
+    this.side = NeighborSide.right,
     this.marks = const [],
     this.showSteps = false,
     this.delay = Duration.zero,
@@ -20,6 +21,9 @@ class FloorPlanView extends StatefulWidget {
   });
 
   final RoomLayout layout;
+
+  /// 隣の部屋の側。左なら図・印・計測の場所を左右に写す。
+  final NeighborSide side;
   final List<PlanMark> marks;
   final bool showSteps;
   final Duration delay;
@@ -77,11 +81,11 @@ class _FloorPlanViewState extends State<FloorPlanView>
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final plan = FloorPlan.of(widget.layout);
+    final plan = FloorPlan.of(widget.layout, side: widget.side);
     final colors = PlanColors.of(scheme);
     final reduce = MediaQuery.disableAnimationsOf(context);
     return Semantics(
-      label: '${widget.layout.label}の間取り図',
+      label: '${widget.layout.label}の間取り図(隣の部屋は${widget.side.label})',
       child: AspectRatio(
         aspectRatio: FloorPlan.width / FloorPlan.height,
         child: LayoutBuilder(
@@ -118,12 +122,12 @@ class _FloorPlanViewState extends State<FloorPlanView>
                 if (widget.showSteps)
                   for (final (i, step) in InspectionStep.values.indexed)
                     at(
-                      FloorPlan.stepPoints[step]!,
+                      plan.stepPoint(step),
                       _StepDot(number: i + 1, scale: s, color: colors.ink),
                     ),
                 for (final (i, m) in widget.marks.indexed)
                   at(
-                    m.anchor,
+                    plan.place(m.anchor),
                     reduce
                         ? _MarkChip(mark: m, colors: colors, scale: s)
                         : PopIn(
@@ -150,6 +154,69 @@ class RoomLayoutLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       FittedBox(fit: BoxFit.scaleDown, child: Text(layout.label, maxLines: 1));
+}
+
+/// 隣の部屋はどっち側か(左・右)を選ぶ。窓を上にして見たときの向き。
+class NeighborSidePicker extends StatelessWidget {
+  const NeighborSidePicker({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final NeighborSide value;
+  final ValueChanged<NeighborSide> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            '隣の部屋はどっち側？',
+            style: Theme.of(
+              context,
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+          ),
+        ),
+        const SizedBox(width: 8),
+        SegmentedButton<NeighborSide>(
+          showSelectedIcon: false,
+          style: const ButtonStyle(visualDensity: VisualDensity.compact),
+          segments: const [
+            ButtonSegment(
+              value: NeighborSide.left,
+              icon: Icon(Icons.west, size: 16),
+              label: Text('左'),
+            ),
+            ButtonSegment(
+              value: NeighborSide.right,
+              icon: Icon(Icons.east, size: 16),
+              label: Text('右'),
+            ),
+          ],
+          selected: {value},
+          onSelectionChanged: (s) => onChanged(s.first),
+        ),
+      ],
+    );
+  }
+}
+
+/// 図が「自分の部屋の正確な図」と読まれないための一文。
+class PlanShapeNote extends StatelessWidget {
+  const PlanShapeNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Text(
+      '形は目安です。向きだけ合わせてください',
+      style: Theme.of(
+        context,
+      ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+    );
+  }
 }
 
 /// 図に使う色(テーマから)。
@@ -279,6 +346,12 @@ class _PlanPainter extends CustomPainter {
     final s = size.width / FloorPlan.width;
     canvas.save();
     canvas.scale(s);
+    // 線と色は隣が右の形の座標で描き、隣が左なら左右に写す。文字は写さない(下で戻す)。
+    canvas.save();
+    if (plan.mirrored) {
+      canvas.translate(FloorPlan.width, 0);
+      canvas.scale(-1, 1);
+    }
     canvas.drawRect(
       const Rect.fromLTWH(0, 0, FloorPlan.width, FloorPlan.height),
       Paint()..color = colors.paper,
@@ -331,6 +404,7 @@ class _PlanPainter extends CustomPainter {
       thin..style = PaintingStyle.stroke,
     );
     canvas.drawLine(FloorPlan.doorTo, FloorPlan.doorTo.translate(r, 0), thin);
+    canvas.restore();
 
     // 部屋の名前と、外の目印。
     if (!compact) {
@@ -338,25 +412,33 @@ class _PlanPainter extends CustomPainter {
         _text(
           canvas,
           name,
-          at,
+          plan.place(at),
           size: i == 0 ? 13 : 11,
           color: i == 0 ? colors.ink.withValues(alpha: 0.6) : colors.muted,
           bold: i == 0,
         );
       }
-      _text(
-        canvas,
-        '窓・道路側',
-        const Offset(156, 9),
-        size: 10,
-        color: colors.muted,
-      );
-      canvas.save();
-      canvas.translate(316, 136);
-      canvas.rotate(math.pi / 2);
-      _text(canvas, '隣の部屋', Offset.zero, size: 10, color: colors.muted);
-      canvas.restore();
     }
+    // 外の目印は小さな図でも出す。向きを合わせる手がかりなので、読める大きさと濃さで。
+    final label = colors.ink.withValues(alpha: 0.78);
+    _text(
+      canvas,
+      '窓・道路側',
+      plan.windowLabelAt,
+      size: 12,
+      color: label,
+      bold: true,
+    );
+    // 縦書き(1 文字ずつ縦に)。
+    _text(
+      canvas,
+      '隣\nの\n部\n屋',
+      plan.neighborLabelAt,
+      size: 13,
+      color: label,
+      bold: true,
+      lineHeight: 1.05,
+    );
     canvas.restore();
   }
 
@@ -415,14 +497,16 @@ class _PlanPainter extends CustomPainter {
     required double size,
     required Color color,
     bool bold = false,
+    double lineHeight = 1.2,
   }) {
     final tp = TextPainter(
+      textAlign: TextAlign.center,
       text: TextSpan(
         text: text,
         style: baseStyle.copyWith(
           fontSize: size,
           color: color,
-          height: 1.2,
+          height: lineHeight,
           fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
         ),
       ),
@@ -434,6 +518,7 @@ class _PlanPainter extends CustomPainter {
   @override
   bool shouldRepaint(_PlanPainter old) =>
       old.plan != plan ||
+      old.plan.side != plan.side ||
       old.colors != colors ||
       old.compact != compact ||
       old.highlights.length != highlights.length ||

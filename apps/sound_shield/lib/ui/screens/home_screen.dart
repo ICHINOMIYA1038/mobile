@@ -57,9 +57,20 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 12),
             Pressable(
               onTap: () => _startInspection(context),
-              child: const FloorPlanView(
-                layout: RoomLayout.oneK,
-                showSteps: true,
+              // 前に選んだ隣の向きに合わせる(初めてなら右)。
+              child: ListenableBuilder(
+                listenable: services.inspections,
+                builder: (context, _) => FloorPlanView(
+                  layout: RoomLayout.oneK,
+                  side:
+                      services
+                          .inspections
+                          .inspections
+                          .firstOrNull
+                          ?.neighborSide ??
+                      NeighborSide.right,
+                  showSteps: true,
+                ),
               ),
             ),
             const SizedBox(height: 12),

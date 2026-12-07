@@ -64,6 +64,16 @@ class _InspectionResultScreenState extends State<InspectionResultScreen> {
     );
   }
 
+  Future<void> _setSide(NeighborSide side) async {
+    if (side == _inspection.neighborSide) return;
+    setState(() => _inspection = _inspection.copyWith(neighborSide: side));
+    await AppScope.of(context).inspections.saveInspection(_inspection);
+    await AppInsights.logEvent(
+      'neighbor_side_changed',
+      parameters: {'side': side.name},
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final inspection = _inspection;
@@ -160,6 +170,11 @@ class _InspectionResultScreenState extends State<InspectionResultScreen> {
             const SizedBox(height: 14),
             _LayoutPicker(value: inspection.layout, onChanged: _setLayout),
             const SizedBox(height: 8),
+            NeighborSidePicker(
+              value: inspection.neighborSide,
+              onChanged: _setSide,
+            ),
+            const SizedBox(height: 8),
             DecoratedBox(
               decoration: BoxDecoration(
                 border: Border.all(
@@ -167,12 +182,15 @@ class _InspectionResultScreenState extends State<InspectionResultScreen> {
                 ),
               ),
               child: FloorPlanView(
-                key: ValueKey(inspection.layout),
+                key: ValueKey((inspection.layout, inspection.neighborSide)),
                 layout: inspection.layout,
+                side: inspection.neighborSide,
                 marks: PlanMark.fromScore(score),
                 delay: _countUp,
               ),
             ),
+            const SizedBox(height: 4),
+            const PlanShapeNote(),
             const SizedBox(height: 12),
             for (final c in weak) _WeakRow(component: c),
             if (score.isEvaluated && weak.isEmpty)
