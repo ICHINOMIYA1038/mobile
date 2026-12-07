@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'data/purchase_repository.dart';
+import 'data/summon_prefs.dart';
 import 'firebase_options.dart';
 import 'theme/app_colors.dart';
 import 'ui/screens/home_screen.dart';
@@ -21,6 +22,7 @@ Future<void> main() async {
   final purchases = PurchaseRepository();
   unawaited(purchases.init());
   unawaited(ReviewPrompter.instance.markLaunch());
+  unawaited(SummonSound.load());
   runApp(NetaMakerApp(purchases: purchases));
 }
 

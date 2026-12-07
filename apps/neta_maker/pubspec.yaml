@@ -45,6 +45,7 @@ dependencies:
   app_polish:
   in_app_purchase: ^3.2.0
   shared_preferences: ^2.5.5
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:
@@ -60,6 +61,7 @@ dev_dependencies:
   # 実機/シミュレータでAdMobが実際に広告を読み込めるかを確認するためのみに使用。
   integration_test:
     sdk: flutter
+  video_player_platform_interface: ^6.9.0
 
 # アプリアイコン: `dart run flutter_launcher_icons` で各プラットフォームに書き出す。
 # 元データは icon/icon.png（assets/ に置くとアプリ本体に同梱されてしまうため分けている）。
@@ -94,6 +96,8 @@ flutter:
   assets:
     - assets/mascot/
     - assets/textures/
+    # 召喚の動画（Blender で描いた 1080x1920 HEVC・音つき）と、読み込むまで見せる最初のコマ。
+    - assets/summon/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
