@@ -280,3 +280,20 @@ python3 tool/upload_to_play.py jp.pairof.netamaker build/app/outputs/bundle/rele
 2. AdMob の管理画面で、このアプリを Firebase にリンクする（広告収益が GA4 に入る。任意）
 3. プライバシーポリシーの更新（nullstead-web）が本番に出ていることを確かめる
 
+
+## 2026-12-07 追記: 1.1.0（ビルド 5）を審査の手前まで用意
+
+新機能: 二つ名カード（N・R・SR・SSR）、召喚の演出（効果音つき・サイレントモードで鳴らない）、画像で共有、パーティ診断（2〜4 人）。課金（`neta_maker.remove_ads`）は出さないので、版に IAP を付けていない。
+
+- 版: `pubspec.yaml` を `1.1.0+5` に。ASC に 1.1.0（appStoreVersion `d927038b-1c3e-4490-99bf-a03d61c275f9`）を作り、ビルド 5 を添付・輸出コンプライアンス false。審査には出していない（reviewSubmission は作っていない）
+- 名前・サブタイトル: 新しい版で出来た appInfo（`1a57aa9d-…`）側に入れた。文言と理由は `docs/store-listing.md` の「1.1.0 で入れた文」
+- ホーム画面の表示名（`ios/Runner/Info.plist` の CFBundleDisplayName）を「ネタメーカー」→「二つ名」に。Android の `android:label` は未変更（Play は内部テストのみのため）
+- マーケティング URL を https://nullstead.com/apps/neta-maker/ に（AdMob の app-ads.txt の確認に要る）。サポート URL は問い合わせ先の載った privacy のページのまま
+- 説明文・キーワードから「無料」「アプリ内課金は一切なく」を外した（2.3.7）
+- スクリーンショット: `tool/store_compose/out/` の iPhone 6.9・iPad 13 各 5 枚に入れ替え
+- ビルド: ExportOptions は手動署名（プロファイル「Neta Maker App Store」）。専用キーチェーン `takken.keychain` を `bws-run` で開けてから `flutter build ipa`
+
+**直しが要るもの（ASC Web・nullstead-web は親）**
+- App のプライバシー（ASC）: 変更なし。最近の名前（6 件）と効果音の設定は端末内にだけ保存し送らないので、収集に当たらない
+- Web のプライバシーポリシー（nullstead.com/apps/neta-maker/privacy）: 「診断結果は…保存も送信もされません（画面を離れると消えます）」を、`docs/privacy-policy.md` の 2026-12-07 の文（最近入力した名前 6 件と効果音の設定を端末内にだけ保存）に合わせる。あわせてアプリ名の表記「ネタメーカー」を「二つ名メーカー」に。「課金の仕組みはありません」は、課金を出す版まではそのままでよい
+- 実機の確認: 効果音の聞こえ方と、サイレントモードで鳴らないこと（TestFlight のビルド 5 で）
