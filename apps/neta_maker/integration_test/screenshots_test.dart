@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:neta_maker/data/purchase_repository.dart';
+import 'package:neta_maker/data/summon_prefs.dart';
 import 'package:neta_maker/main.dart';
 import 'package:neta_maker/ui/share_image.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -77,6 +78,9 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
     await prefs.setBool('neta_maker_ads_removed_v1', true);
+    // 撮影中に Mac で召喚の音を鳴らさない。
+    await prefs.setBool('neta_maker_summon_sound_v1', false);
+    await SummonSound.load();
     final purchases = PurchaseRepository();
     await purchases.init();
     expect(purchases.adsRemoved, isTrue);

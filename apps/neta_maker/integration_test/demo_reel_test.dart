@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:neta_maker/data/purchase_repository.dart';
+import 'package:neta_maker/data/summon_prefs.dart';
 import 'package:neta_maker/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -50,6 +51,7 @@ void main() {
     await prefs.clear();
     await prefs.setBool('neta_maker_ads_removed_v1', true);
     await prefs.setBool('neta_maker_summon_sound_v1', false);
+    await SummonSound.load(); // main() を通らないので、保存値をここで読む
     final purchases = PurchaseRepository();
     await purchases.init();
 
