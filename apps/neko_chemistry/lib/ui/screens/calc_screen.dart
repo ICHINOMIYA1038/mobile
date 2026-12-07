@@ -789,12 +789,16 @@ class _Stamp extends StatelessWidget {
         color: Colors.white,
         border: Border.all(color: const Color(0xFFD9433B), width: 3.5),
       ),
-      child: const Text(
-        'できた',
-        style: TextStyle(
-          color: Color(0xFFD9433B),
-          fontWeight: FontWeight.w900,
-          fontSize: 15,
+      // 文字を大きくする設定でも丸の中で割れないように縮める。
+      child: const FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          'できた',
+          style: TextStyle(
+            color: Color(0xFFD9433B),
+            fontWeight: FontWeight.w900,
+            fontSize: 15,
+          ),
         ),
       ),
     );

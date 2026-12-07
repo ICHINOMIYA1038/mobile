@@ -79,4 +79,22 @@ void main() {
     expect(find.text('2 / 12'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
   });
+
+  testWidgets('文字 1.35 倍でも、出題カードの 4 つ目の選択肢が送らずに見える', (tester) async {
+    tester.view.physicalSize = const Size(390, 844) * 3;
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.35;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      NekoChemistryApp(purchases: PurchaseRepository(iap: NoStoreIap())),
+    );
+    await _pumpUntil(tester, find.byKey(const ValueKey('start_daily')));
+    await tester.tap(find.byKey(const ValueKey('start_daily')));
+    await tester.pump();
+    await _pumpUntil(tester, find.byKey(const ValueKey('choice_3')));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const ValueKey('choice_3')).hitTestable(), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
 }

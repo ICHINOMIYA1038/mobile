@@ -18,7 +18,17 @@ class QuizScreen extends StatefulWidget {
 }
 
 class _QuizScreenState extends State<QuizScreen> {
-  static const cardSize = Size(300, 400);
+  static const _baseCardSize = Size(300, 400);
+
+  /// 文字を大きくする設定では、選択肢がカードの下に隠れないようカードを縦に伸ばす
+  /// （画面全体は縦に送れる）。
+  Size _cardSize(BuildContext context) {
+    final scale = (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(
+      1.0,
+      1.6,
+    );
+    return Size(_baseCardSize.width, _baseCardSize.height * scale);
+  }
   static const trackPad = 24.0;
   static const _buttonGap = 12.0;
   static const _nextButtonAreaHeight = 72.0;
@@ -131,6 +141,7 @@ class _QuizScreenState extends State<QuizScreen> {
             }
 
             final q = c.currentQuestion;
+            final cardSize = _cardSize(context);
             final trackSize = Size(
               cardSize.width + trackPad * 2,
               cardSize.height + trackPad * 2,
