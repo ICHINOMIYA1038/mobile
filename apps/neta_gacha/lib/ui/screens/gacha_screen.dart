@@ -202,13 +202,18 @@ class _GachaScreenState extends State<GachaScreen> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
-        title: const Text(
-          'ネタガチャ',
-          style: TextStyle(
-            fontFamily: uiFontFamily,
-            fontSize: 24,
-            fontWeight: FontWeight.w900,
-            color: gachaOrange,
+        // 文字を大きくしても名前が「ネタガ…」と切れないよう、入りきらなければ縮める。
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            'ネタガチャ',
+            style: TextStyle(
+              fontFamily: uiFontFamily,
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+              color: gachaOrange,
+            ),
           ),
         ),
         actions: [
@@ -509,16 +514,23 @@ class _BottomPanel extends StatelessWidget {
                     ),
                   ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: today > 0 ? 4 : 12),
           Row(
             children: [
-              Text(
-                'まだ話していないネタ',
-                style: TextStyle(
-                  fontFamily: uiFontFamily,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: ink,
+              // 小さい画面で文字を大きくすると数と並びきらないので、入りきらなければ縮める。
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'まだ話していないネタ',
+                    style: TextStyle(
+                      fontFamily: uiFontFamily,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: ink,
+                    ),
+                  ),
                 ),
               ),
               const Spacer(),
@@ -534,26 +546,29 @@ class _BottomPanel extends StatelessWidget {
                 format: (v) => '$v / $total',
               ),
               if (today > 0) ...[
-                const SizedBox(width: 10),
+                // 見た目の札は小さいまま、押せる所だけ上下左右に広げる（指で押しやすく）。
                 Pressable(
                   haptic: false,
                   onTap: onToday,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: shu, width: 2),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '今日 $today',
-                      style: const TextStyle(
-                        fontFamily: uiFontFamily,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                        color: shu,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 8, 0, 8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: shu, width: 2),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        '今日 $today',
+                        style: const TextStyle(
+                          fontFamily: uiFontFamily,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          color: shu,
+                        ),
                       ),
                     ),
                   ),
@@ -561,7 +576,7 @@ class _BottomPanel extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: today > 0 ? 0 : 6),
           _Meter(value: total == 0 ? 0 : remaining / total, ink: ink),
         ],
       ),

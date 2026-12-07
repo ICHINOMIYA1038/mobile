@@ -154,14 +154,18 @@ class _LiveModeScreenState extends State<LiveModeScreen>
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Text(
-                          '緑は OBS で抜けます',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: uiFontFamily,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF004D26),
+                        child: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '緑は OBS で抜けます',
+                            maxLines: 1,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: uiFontFamily,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF004D26),
+                            ),
                           ),
                         ),
                       ),

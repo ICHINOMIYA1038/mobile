@@ -36,9 +36,29 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   }
 
   Future<void> _remove(Prompt prompt) async {
+    final index = _favorites.indexWhere((p) => p.id == prompt.id);
+    setState(() => _favorites.removeWhere((p) => p.id == prompt.id));
     await _repository.toggle(prompt);
     if (!mounted) return;
-    setState(() => _favorites.removeWhere((p) => p.id == prompt.id));
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Text('とっておくのをやめました'),
+        action: SnackBarAction(
+          label: '元に戻す',
+          onPressed: () => _restore(prompt, index),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _restore(Prompt prompt, int index) async {
+    final all = await _repository.load();
+    if (all.any((p) => p.id == prompt.id)) return;
+    all.insert(index.clamp(0, all.length), prompt);
+    await _repository.save(all);
+    if (!mounted) return;
+    setState(() => _favorites = all);
   }
 
   void _share(Prompt prompt) {
@@ -49,7 +69,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('お気に入り')),
+      appBar: AppBar(title: const Text('とっておいたネタ')),
       body: DotPatternBackground(
         dotColor: colors.dotPattern,
         child: _loading
@@ -57,8 +77,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             : _favorites.isEmpty
             ? Center(
                 child: Text(
-                  'まだお気に入りがありません',
+                  'まだありません。\n札の下の「とっておく」でここに入ります',
                   style: Theme.of(context).textTheme.bodyLarge,
+                  textAlign: TextAlign.center,
                 ),
               )
             : ListView.builder(

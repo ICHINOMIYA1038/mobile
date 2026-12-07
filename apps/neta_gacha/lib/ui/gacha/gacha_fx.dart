@@ -434,10 +434,79 @@ class _GachaFxViewState extends State<GachaFxView>
                         top: rimRect.top - 16,
                         child: _FadeUp(child: RarityBadge(_spec.rarity)),
                       ),
+                      // 札が止まったあと、どこを押せば戻れるかを少し遅れて出す（初めての人が止まらないように）。
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: MediaQuery.paddingOf(context).bottom + 28,
+                        child: const _BackHint(),
+                      ),
                     ],
                   ],
                 );
               },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BackHint extends StatefulWidget {
+  const _BackHint();
+
+  @override
+  State<_BackHint> createState() => _BackHintState();
+}
+
+class _BackHintState extends State<_BackHint> {
+  bool _shown = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _shown = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: AnimatedOpacity(
+        opacity: _shown ? 1 : 0,
+        duration: const Duration(milliseconds: 300),
+        child: Center(
+          child: Container(
+            key: const ValueKey('gacha_fx_back_hint'),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0x99000000),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.touch_app_rounded, size: 16, color: Colors.white),
+                SizedBox(width: 4),
+                Text(
+                  'タップで戻る',
+                  style: TextStyle(
+                    fontFamily: 'ZenMaruGothic',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
