@@ -6,6 +6,9 @@ import '../models/question.dart';
 /// 1 日に出す問題の数。
 const kDailySize = 12;
 
+/// 今日の分に、出し直しの日が来た問題のために必ず空けておく枠。
+const kReviewReserve = 4;
+
 /// 今日の 12 問の中身。
 class DailyPick {
   const DailyPick({required this.reviewIds, required this.newIds});
@@ -128,8 +131,14 @@ DailyPick pickToday({
     unseen: unseen.length,
     daysLeft: daysUntil(plan?.testDate, today),
   );
-  final newTake = min(perDay, unseen.length);
-  final reviewTake = min(due.length, kDailySize - newTake);
+  // 新しい問題が 12 問ぶん要る日でも、出し直しの日が来た問題を
+  // [kReviewReserve] 問までは先に入れる（テスト前ほど苦手を戻したいので）。
+  final wantNew = min<int>(perDay, unseen.length);
+  final reviewTake = min<int>(
+    due.length,
+    kDailySize - min<int>(wantNew, kDailySize - kReviewReserve),
+  );
+  final newTake = min<int>(wantNew, kDailySize - reviewTake);
 
   final reviewIds = [for (final e in due.take(reviewTake)) e.key];
   final newIds = [for (final q in unseen.take(newTake)) q.id];
