@@ -85,53 +85,55 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: ReadableWidth(child: Column(
-          children: [
-            Row(
-              children: [
-                if (_page > 0)
-                  IconButton(
-                    tooltip: '戻る',
-                    onPressed: () => _go(_page - 1),
-                    icon: const Icon(Icons.arrow_back),
-                  ),
-                const Spacer(),
-                TextButton(
-                  onPressed: () => _finish(save: false),
-                  child: const Text('スキップ'),
-                ),
-              ],
-            ),
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                physics: const NeverScrollableScrollPhysics(),
-                children: [_datePage(), _unitPage(), _planPage()],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(_pageCount, (i) {
-                  final active = i == _page;
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: active ? 20 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: active
-                          ? nekoOrange
-                          : nekoOrange.withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(4),
+        child: ReadableWidth(
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  if (_page > 0)
+                    IconButton(
+                      tooltip: '戻る',
+                      onPressed: () => _go(_page - 1),
+                      icon: const Icon(Icons.arrow_back),
                     ),
-                  );
-                }),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () => _finish(save: false),
+                    child: const Text('スキップ'),
+                  ),
+                ],
               ),
-            ),
-          ],
-        )),
+              Expanded(
+                child: PageView(
+                  controller: _pageController,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [_datePage(), _unitPage(), _planPage()],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(_pageCount, (i) {
+                    final active = i == _page;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      width: active ? 20 : 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: active
+                            ? nekoOrange
+                            : nekoOrange.withValues(alpha: 0.25),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -200,21 +202,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
+  /// 小さい画面や大きな文字でも押すボタンが一覧の下に隠れないよう、ボタンは下に固定する。
+  Widget _withButton(Widget list, Widget button) => Column(
+    children: [
+      Expanded(child: list),
+      Padding(padding: const EdgeInsets.fromLTRB(24, 8, 24, 12), child: button),
+    ],
+  );
+
   Widget _unitPage() {
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      children: [
-        const SizedBox(height: 8),
-        _title('範囲は？'),
-        const SizedBox(height: 20),
-        UnitPicker(
-          selected: _units,
-          onChanged: (u) => setState(() => _units = u),
-        ),
-        const SizedBox(height: 28),
-        NekoButton(label: '次へ', onTap: () => _go(2)),
-        const SizedBox(height: 16),
-      ],
+    return _withButton(
+      ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        children: [
+          const SizedBox(height: 8),
+          _title('範囲は？'),
+          const SizedBox(height: 20),
+          UnitPicker(
+            selected: _units,
+            onChanged: (u) => setState(() => _units = u),
+          ),
+          const SizedBox(height: 16),
+        ],
+      ),
+      NekoButton(label: '次へ', onTap: () => _go(2)),
     );
   }
 
@@ -229,43 +240,44 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             today: DateTime.now(),
           );
     final days = daysUntil(_testDate, DateTime.now());
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      children: [
-        const SizedBox(height: 8),
-        const Center(
-          child: GrowingCat(
-            growth: CatGrowth(level: 0, points: 0, currentStreak: 1),
-            size: 150,
-          ),
-        ),
-        const SizedBox(height: 12),
-        _title('毎日 $kDailySize 問'),
-        const SizedBox(height: 16),
-        if (days != null)
-          Center(
-            child: Text(
-              'テストまで あと $days 日',
-              style: const TextStyle(
-                color: nekoOrange,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-              ),
+    return _withButton(
+      ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        children: [
+          const SizedBox(height: 8),
+          const Center(
+            child: GrowingCat(
+              growth: CatGrowth(level: 0, points: 0, currentStreak: 1),
+              size: 150,
             ),
           ),
-        const SizedBox(height: 8),
-        if (o != null)
-          Text(
-            planSentence(o, _testDate),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyLarge,
-          ),
-        const SizedBox(height: 12),
-        const _ReviewSteps(),
-        const SizedBox(height: 28),
-        NekoButton(label: 'はじめる', onTap: _finish),
-        const SizedBox(height: 16),
-      ],
+          const SizedBox(height: 12),
+          _title('毎日 $kDailySize 問'),
+          const SizedBox(height: 16),
+          if (days != null)
+            Center(
+              child: Text(
+                'テストまで あと $days 日',
+                style: const TextStyle(
+                  color: nekoOrange,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          if (o != null)
+            Text(
+              planSentence(o, _testDate),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+          const SizedBox(height: 12),
+          const _ReviewSteps(),
+          const SizedBox(height: 16),
+        ],
+      ),
+      NekoButton(label: 'はじめる', onTap: _finish),
     );
   }
 }
@@ -305,23 +317,28 @@ class _ReviewSteps extends StatelessWidget {
       excludeSemantics: true,
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.close, color: Colors.redAccent, size: 20),
-              const SizedBox(width: 6),
-              arrow,
-              const SizedBox(width: 6),
-              box('翌日', 0),
-              const SizedBox(width: 6),
-              arrow,
-              const SizedBox(width: 6),
-              box('3 日後', 1),
-              const SizedBox(width: 6),
-              arrow,
-              const SizedBox(width: 6),
-              box('7 日後', 2),
-            ],
+          // 小さい画面で文字を大きくすると横にはみ出すので、行ごと縮める。
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.close, color: Colors.redAccent, size: 20),
+                const SizedBox(width: 6),
+                arrow,
+                const SizedBox(width: 6),
+                box('翌日', 0),
+                const SizedBox(width: 6),
+                arrow,
+                const SizedBox(width: 6),
+                box('3 日後', 1),
+                const SizedBox(width: 6),
+                arrow,
+                const SizedBox(width: 6),
+                box('7 日後', 2),
+              ],
+            ),
           ),
         ],
       ),

@@ -222,6 +222,31 @@ class _CalcTrainerScreenState extends State<CalcTrainerScreen> {
 
   CalcProblem get _p => _problems[_index];
 
+  /// 段が進んだら、新しく出た段（できたあとの式のふりかえり）が下に隠れないよう送る。
+  final _list = ScrollController();
+
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_list.hasClients) return;
+      final end = _list.position.maxScrollExtent;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _list.jumpTo(end);
+      } else {
+        _list.animateTo(
+          end,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _list.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -266,6 +291,7 @@ class _CalcTrainerScreenState extends State<CalcTrainerScreen> {
       _wrongStep = -1;
       _hint = null;
     });
+    _scrollToEnd();
     if (nextStep == 4) {
       _store.markCalcSolved(_p.id);
       Celebration.burst(context, colors: const [nekoOrange, labMint]);
@@ -292,6 +318,9 @@ class _CalcTrainerScreenState extends State<CalcTrainerScreen> {
 
   void _key(String k) {
     setState(() {
+      // 打ち直し始めたら、前の答えへの「もう一度計算してみて」を下げる
+      // （_wrongStep は残す。変えると段が揺れ直すため）。
+      if (_wrongStep == 2) _hint = null;
       if (k == '⌫') {
         if (_input.isNotEmpty) _input = _input.substring(0, _input.length - 1);
       } else if (k == '.') {
@@ -346,6 +375,7 @@ class _CalcTrainerScreenState extends State<CalcTrainerScreen> {
       _wrongStep = -1;
       _hint = null;
     });
+    if (_list.hasClients) _list.jumpTo(0);
     await _guardLocked();
   }
 
@@ -391,6 +421,7 @@ class _CalcTrainerScreenState extends State<CalcTrainerScreen> {
           children: [
             Expanded(
               child: ListView(
+                controller: _list,
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                 children: [
                   Text(
@@ -758,12 +789,16 @@ class _Stamp extends StatelessWidget {
         color: Colors.white,
         border: Border.all(color: const Color(0xFFD9433B), width: 3.5),
       ),
-      child: const Text(
-        'できた',
-        style: TextStyle(
-          color: Color(0xFFD9433B),
-          fontWeight: FontWeight.w900,
-          fontSize: 15,
+      // 文字を大きくする設定でも丸の中で割れないように縮める。
+      child: const FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          'できた',
+          style: TextStyle(
+            color: Color(0xFFD9433B),
+            fontWeight: FontWeight.w900,
+            fontSize: 15,
+          ),
         ),
       ),
     );

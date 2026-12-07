@@ -76,7 +76,9 @@ class _AccessoryScreenState extends State<AccessoryScreen> {
                   child: Text(
                     'アクセサリーをタップして着せ替えよう',
                     style: TextStyle(
-                      color: AppColors.of(context).textPrimary.withValues(alpha: 0.6),
+                      color: AppColors.of(
+                        context,
+                      ).textPrimary.withValues(alpha: 0.6),
                       fontSize: 13,
                     ),
                   ),
@@ -184,19 +186,18 @@ class _AccessoryChip extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Icon(
-              unlocked ? accessory.icon : Icons.lock_outline,
-              color: color,
-            ),
+            Icon(unlocked ? accessory.icon : Icons.lock_outline, color: color),
             const SizedBox(height: 6),
-            Text(
-              accessory.label,
-              style: TextStyle(fontSize: 12, color: color),
-            ),
+            Text(accessory.label, style: TextStyle(fontSize: 12, color: color)),
             const SizedBox(height: 2),
             Text(
               unlocked ? (selected ? '装着中' : 'タップで装着') : accessory.hint,
-              style: TextStyle(fontSize: 9, color: color),
+              style: TextStyle(
+                fontSize: 11,
+                color: unlocked
+                    ? color
+                    : colors.textPrimary.withValues(alpha: 0.6),
+              ),
               textAlign: TextAlign.center,
             ),
           ],

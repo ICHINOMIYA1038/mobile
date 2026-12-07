@@ -36,10 +36,11 @@ class _GlossaryScreenState extends State<GlossaryScreen>
         title: const Text('用語集'),
         bottom: TabBar(
           controller: _tabController,
+          // 小さい画面で文字を大きくすると「元素周期表」の端が切れるので縮めて収める。
           tabs: const [
-            Tab(text: '用語'),
-            Tab(text: '元素周期表'),
-            Tab(text: '暗記カード'),
+            Tab(child: FittedBox(child: Text('用語'))),
+            Tab(child: FittedBox(child: Text('元素周期表'))),
+            Tab(child: FittedBox(child: Text('暗記カード'))),
           ],
         ),
       ),
@@ -486,22 +487,26 @@ class _ElementTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: color.withValues(alpha: 0.4)),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              '${info.atomicNumber}',
-              style: TextStyle(fontSize: 8, color: color),
-            ),
-            Text(
-              info.symbol,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: color,
+        // マスの高さは固定なので、文字を大きくする設定では中身ごと縮めて収める。
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                '${info.atomicNumber}',
+                style: TextStyle(fontSize: 10, color: color),
               ),
-            ),
-          ],
+              Text(
+                info.symbol,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

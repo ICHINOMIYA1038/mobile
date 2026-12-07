@@ -177,6 +177,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             }
                             if (!mounted) return;
                             setState(() => _notificationsEnabled = granted);
+                            // 一度断ると iOS は許可の画面をもう出さないので、
+                            // 押しても何も起きないように見える。どこで直すかを伝える。
+                            if (!granted) {
+                              ScaffoldMessenger.of(this.context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    '通知が許可されていません。iPhone の「設定」→「通知」→「猫と学ぶ高校化学」で許可してください',
+                                  ),
+                                ),
+                              );
+                            }
                           } else {
                             await _progressRepository.setNotificationsEnabled(
                               false,

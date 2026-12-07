@@ -183,10 +183,11 @@ class _CatMascotState extends State<CatMascot> with TickerProviderStateMixin {
         return Positioned(
           left: x - size / 2 - _hitPadding,
           top: y - size / 2 - bob * 3 - _hitPadding,
-          // 抱きついている間は「つぎへ」ボタンの上に重なるため、タップを透過させて
-          // ボタン自体は押せる状態を保つ。
+          // 答えたあと（「つぎへ」が出ている間）は、ボタンへ向かう途中や抱きついている間に
+          // ボタンの上へ重なるので、タップを透過させてボタンを必ず押せるようにする。
+          // （向かう途中で押すと猫が鳴くだけで次へ進まなかった）
           child: IgnorePointer(
-            ignoring: hugAmount > 0.5,
+            ignoring: widget.waiting || hugAmount > 0.5,
             child: GestureDetector(
               onTap: _onTap,
               // opaqueにすることで、見た目上は何も描かれていない余白部分でも

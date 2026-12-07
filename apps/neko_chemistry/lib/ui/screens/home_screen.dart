@@ -350,12 +350,16 @@ class _DoneStamp extends StatelessWidget {
           shape: BoxShape.circle,
           border: Border.all(color: const Color(0xFFD9433B), width: 4),
         ),
-        child: const Text(
-          'できた',
-          style: TextStyle(
-            color: Color(0xFFD9433B),
-            fontWeight: FontWeight.w900,
-            fontSize: 18,
+        // 文字を大きくする設定でも丸の中で割れないように縮める。
+        child: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            'できた',
+            style: TextStyle(
+              color: Color(0xFFD9433B),
+              fontWeight: FontWeight.w900,
+              fontSize: 18,
+            ),
           ),
         ),
       ),
