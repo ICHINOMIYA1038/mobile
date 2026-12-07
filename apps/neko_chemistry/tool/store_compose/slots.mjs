@@ -9,7 +9,7 @@ export const theme = { bg: '#FFF4E4', fg: '#7A3E14', sub: '#9A5A2C', marker: '#F
 
 const both = (raw) => ({ iphone: { raw }, ipad: { raw } });
 export const slots = [
-  { id: '01_today', badge: '高校化学 *510*問', head: ['テストまでの日数から', '[今日の12問]'], sub: '間違えた問題は翌日・3日後・7日後に', ...both('01_today.png') },
+  { id: '01_today', badge: '高校化学 *510*問', head: ['テストから逆算して', '[今日の12問]'], sub: '間違えた問題は翌日・3日後・7日後に', ...both('01_today.png') },
   { id: '02_calc', badge: 'mol計算 *25*問', head: ['[mol計算]を', '4段で組み立てる'], sub: '式・数・計算・単位の順に1段ずつ', ...both('02_calc.png') },
   { id: '03_cat_room', badge: '猫は *6*段階に育つ', head: ['解くほど', '[猫が育つ]'], sub: '正解数と続けた日数で部屋もにぎやかに', ...both('03_cat_room.png') },
   { id: '04_correct', badge: '全問に解説つき', head: ['答えたら', 'すぐ[丸つけ]'], sub: '解説で、なぜそうなるかまで', ...both('04_correct.png') },
