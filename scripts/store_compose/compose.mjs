@@ -112,6 +112,16 @@ function html(slot, dev, d) {
     // 倍率（端末の画面に対して）を記録
     console.log(`  ${slot.id} ${dev}: zoom ×${(z / k).toFixed(2)} (vs device)`);
   }
+  // float: 画面の外に浮かせて置く画像（アプリが書き出した共有用の画像など）。src は raw と同じフォルダ。
+  //   { src, w, x: 'left'|'right'|数, y: 数, rotate: 度 }
+  let float = '';
+  if (d.float) {
+    const f = d.float;
+    const src = join(dirname(raw), f.src);
+    if (!existsSync(src)) throw new Error(`no float: ${src}`);
+    const fx = f.x === 'left' ? (dev === 'ipad' ? 64 : 34) : f.x === 'right' ? s.W - f.w - (dev === 'ipad' ? 64 : 34) : f.x;
+    float = `<img class="float" src="file://${src}" style="left:${fx}px;top:${f.y}px;width:${f.w}px;transform:rotate(${f.rotate ?? 0}deg)">`;
+  }
   const pro = slot.pro
     ? `<div class="corner">${slot.isNew ? '<span class="new">NEW</span>' : ''}<span class="pro">Pro</span></div>`
     : '';
@@ -139,6 +149,7 @@ h1 .big { font-size: 1.3em; line-height: 1; }
 .btn { position: absolute; background: #3A3A3E; border-radius: 3px; }
 .zoom { position: absolute; background: #fff; border-radius: 32px; box-shadow: 0 30px 70px rgba(0,0,0,${green ? 0.45 : 0.22}), 0 6px 18px rgba(0,0,0,.12); }
 .crop { border-radius: 16px; background-repeat: no-repeat; }
+.float { position: absolute; border-radius: ${dev === 'ipad' ? 28 : 22}px; box-shadow: 0 30px 70px rgba(0,0,0,${green ? 0.5 : 0.25}), 0 6px 18px rgba(0,0,0,.15); }
 .note { position: absolute; left: 0; right: 0; bottom: ${dev === 'ipad' ? 44 : 40}px; text-align: center; font-family: H6; font-size: ${s.note}px; color: #fff; }
 .notein { display: inline-block; }
 </style></head><body>
@@ -156,6 +167,7 @@ ${pro}
   <img src="file://${raw}">
 </div>
 ${zoom}
+${float}
 ${slot.note ? `<div class="note"><span class="notein" style="background:${C.badgeBg};padding:${s.note * 0.4}px ${s.note * 0.9}px;border-radius:999px">${esc(slot.note)}</span></div>` : ''}
 </body></html>`;
 }

@@ -2,6 +2,7 @@ import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../logic/phrase_break.dart';
 import '../../logic/maker_engine.dart';
 import '../../logic/name_card.dart';
 import '../../models/maker_result.dart';
@@ -136,7 +137,8 @@ class _ResultCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              result.answer,
+              keepPhrases(result.answer),
+              semanticsLabel: result.answer,
               key: const Key('resultAnswer'),
               style: GoogleFonts.shipporiMinchoB1(
                 fontSize: result.answer.length > 12 ? 28 : 38,

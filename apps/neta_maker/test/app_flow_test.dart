@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:neta_maker/logic/phrase_break.dart';
 import 'package:neta_maker/logic/name_card.dart';
 import 'package:neta_maker/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -53,7 +54,7 @@ void main() {
 
     final card = NameCard.forName('たろう');
     expect(find.byKey(const Key('tradingCard')), findsOneWidget);
-    expect(find.text(card.zensei.answer), findsOneWidget);
+    expect(find.text(keepPhrases(card.zensei.answer)), findsOneWidget);
     expect(find.text(card.rarity.label), findsOneWidget);
 
     // 友達も引く → 最初の画面に戻り、最近の名前に残る。
@@ -67,8 +68,9 @@ void main() {
     await tester.pumpWidget(const NetaMakerApp());
     await _settle(tester);
 
-    Future<String> answer() async =>
-        tester.widget<Text>(find.byKey(const Key('resultAnswer'))).data!;
+    Future<String> answer() async => tester
+        .widget<Text>(find.byKey(const Key('resultAnswer')))
+        .semanticsLabel!;
 
     await tester.tap(find.text('前世だけ'));
     await tester.enterText(find.byType(TextField), '花子');

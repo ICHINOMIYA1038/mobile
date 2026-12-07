@@ -5,10 +5,13 @@
 export const theme = { bg: '#5A1A26', fg: '#F2D27A', sub: '#E9DCC0', marker: '#E9DCC0', markerFg: '#5A1A26', badgeBg: '#E9DCC0', badgeFg: '#5A1A26', badgeNum: '#8E2A2A', dark: true };
 
 const both = (raw) => ({ iphone: { raw }, ipad: { raw } });
+// 04 の float は共有で渡すのと同じ画像（テストが書き出す 04_share_image.png）を端末の横に浮かせる。
+// iPad の 05 は中身が 640 幅で上に寄るので、カードを拡大パネルで重ねる。
+// 素材は tool/screenshots.sh で撮ったもの。02 は続けて撮った 02_circle_a〜d から虹の陣が見えるコマを選び 02_circle.png に写す。
 export const slots = [
-  { id: '01_home', badge: '診断 *3*種', head: ['名前を', '[入れるだけ]'], sub: '二つ名・前世・脳内を診断', ...both('01_home.png') },
-  { id: '02_input', badge: '*3*秒でスタート', head: ['友だちの名前でも', '[すぐ診断]'], sub: '同じ名前ならいつも同じ結果', ...both('02_input.png') },
-  { id: '03_result_futatsuna', badge: '二つ名', head: ['あなただけの', '[二つ名]を判定'], sub: '中二病な称号が決まる', ...both('03_result_futatsuna.png') },
-  { id: '04_result_zensei', badge: '前世', head: ['あなたの', '[前世]を視る'], sub: '時代・役職・エピソードつき', ...both('04_result_zensei.png') },
-  { id: '05_result_nounai', badge: '脳内', head: ['頭の中を', '[のぞき見る]'], sub: '理性と本能のキーワードで診断', ...both('05_result_nounai.png') },
+  { id: '01_ssr_card', badge: '*SSR*', head: ['名前で決まる', '[二つ名]カード'], sub: '同じ名前なら、いつも同じ1枚', ...both('01_ssr_card.png') },
+  { id: '02_circle', badge: 'N・R・SR・*SSR*', head: ['名前で召喚', '[レア度]が決まる'], sub: '虹の陣が出たら SSR', ...both('02_circle.png') },
+  { id: '03_party', badge: '*2〜4*人', head: ['友達と', '[パーティ診断]'], sub: '役割と相性がわかる', ...both('03_party.png') },
+  { id: '04_share', badge: '画像で保存', head: ['カードを', '[画像でシェア]'], sub: '保存して SNS に載せられる', iphone: { raw: '04_share.png', float: { src: '04_share_image.png', w: 700, x: 'right', y: 1480, rotate: 4 } }, ipad: { raw: '04_share.png', float: { src: '04_share_image.png', w: 820, x: 'right', y: 1500, rotate: 4 } } },
+  { id: '05_zensei', badge: '前世', head: ['名前で', '[前世]を診断'], sub: '時代・役職・逸話つき', iphone: { raw: '05_zensei.png' }, ipad: { raw: '05_zensei.png', zoom: { crop: [420, 190, 1224, 580], w: 1800, x: 'center', y: 1500 } } },
 ];
