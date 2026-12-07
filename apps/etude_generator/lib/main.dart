@@ -435,12 +435,14 @@ class _SettingsCard extends StatelessWidget {
                   child: const SizedBox(width: 9, height: 9),
                 ),
                 const SizedBox(width: 9),
-                const Text(
-                  'HOW SHALL WE PLAY?',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.5,
+                const Flexible(
+                  child: Text(
+                    'HOW SHALL WE PLAY?',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.5,
+                    ),
                   ),
                 ),
               ],
@@ -655,59 +657,91 @@ class PromptCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        prompt.title,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          height: 1.3,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -.5,
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final title = Text(
+                      prompt.title,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        height: 1.3,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -.5,
+                      ),
+                    );
+                    final actions = Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: '共有',
+                          onPressed: () => _share(context),
+                          style: IconButton.styleFrom(
+                            backgroundColor: colors.surfaceAlt,
+                          ),
+                          icon: Icon(
+                            Icons.ios_share_rounded,
+                            color: colors.accent,
+                          ),
                         ),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: '共有',
-                      onPressed: () => _share(context),
-                      style: IconButton.styleFrom(
-                        backgroundColor: colors.surfaceAlt,
-                      ),
-                      icon: Icon(Icons.ios_share_rounded, color: colors.accent),
-                    ),
-                    if (onAddToPlan != null) ...[
-                      const SizedBox(width: 8),
-                      IconButton(
-                        tooltip: addedToPlan ? '進行表に入れました' : '進行表に入れる',
-                        onPressed: addedToPlan ? null : onAddToPlan,
-                        style: IconButton.styleFrom(
-                          backgroundColor: colors.surfaceAlt,
+                        if (onAddToPlan != null) ...[
+                          const SizedBox(width: 8),
+                          IconButton(
+                            tooltip: addedToPlan ? '進行表に入れました' : '進行表に入れる',
+                            onPressed: addedToPlan ? null : onAddToPlan,
+                            style: IconButton.styleFrom(
+                              backgroundColor: colors.surfaceAlt,
+                            ),
+                            icon: Icon(
+                              addedToPlan
+                                  ? Icons.playlist_add_check_rounded
+                                  : Icons.playlist_add_rounded,
+                              color: colors.accent,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: isFavorite ? 'お気に入りから削除' : 'お気に入りに追加',
+                          onPressed: onFavorite,
+                          style: IconButton.styleFrom(
+                            backgroundColor: colors.surfaceAlt,
+                          ),
+                          icon: Icon(
+                            isFavorite
+                                ? Icons.bookmark_rounded
+                                : Icons.bookmark_border_rounded,
+                            color: colors.accent,
+                          ),
                         ),
-                        icon: Icon(
-                          addedToPlan
-                              ? Icons.playlist_add_check_rounded
-                              : Icons.playlist_add_rounded,
-                          color: colors.accent,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(width: 8),
-                    IconButton(
-                      tooltip: isFavorite ? 'お気に入りから削除' : 'お気に入りに追加',
-                      onPressed: onFavorite,
-                      style: IconButton.styleFrom(
-                        backgroundColor: colors.surfaceAlt,
-                      ),
-                      icon: Icon(
-                        isFavorite
-                            ? Icons.bookmark_rounded
-                            : Icons.bookmark_border_rounded,
-                        color: colors.accent,
-                      ),
-                    ),
-                  ],
+                      ],
+                    );
+                    // 小さい画面・大きい文字では、題名の横に 3 つのボタンを並べると
+                    // 題名が 1 行 4〜5 字に細切れになる。そのときだけボタンを題名の上に置く。
+                    final buttons = onAddToPlan != null ? 3 : 2;
+                    final titleWidth = constraints.maxWidth - buttons * 56;
+                    final narrow =
+                        titleWidth <
+                        MediaQuery.textScalerOf(context).scale(24) * 5.5;
+                    if (narrow) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: actions,
+                          ),
+                          const SizedBox(height: 6),
+                          title,
+                        ],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: title),
+                        actions,
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -1878,6 +1912,33 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     return _prompts.where((prompt) => prompt.genre == genre).toList();
   }
 
+  // 消したお題は二度と引けないことが多いので、すぐ戻せるようにする。
+  // onRemove はお気に入りの付け外しなので、もう一度呼ぶと元に戻る。
+  Future<void> _delete(EtudePrompt prompt) async {
+    final index = _prompts.indexOf(prompt);
+    setState(() => _prompts.remove(prompt));
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Text('お気に入りから外しました'),
+        persist: false,
+        duration: const Duration(seconds: 5),
+        action: SnackBarAction(
+          label: '元に戻す',
+          onPressed: () async {
+            if (mounted) {
+              setState(
+                () => _prompts.insert(index.clamp(0, _prompts.length), prompt),
+              );
+            }
+            await widget.onRemove(prompt);
+          },
+        ),
+      ),
+    );
+    await widget.onRemove(prompt);
+  }
+
   @override
   Widget build(BuildContext context) {
     final showFilter = _availableGenres.length > 1;
@@ -1956,10 +2017,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     return _FavoriteCard(
                       prompt: prompt,
                       index: index,
-                      onDelete: () async {
-                        setState(() => _prompts.remove(prompt));
-                        await widget.onRemove(prompt);
-                      },
+                      onDelete: () => _delete(prompt),
                     );
                   },
                 ),

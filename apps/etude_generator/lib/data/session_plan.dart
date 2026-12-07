@@ -82,6 +82,21 @@ class SessionPlan {
   }
 
   bool get started => items.any((item) => item.done);
+
+  /// 決まった流れから手を入れていないか（組の追加・削除・人数や時間の変更、
+  /// 引いておいたお題と縛り）。済の印は [started] で見る。
+  bool get isTemplate {
+    Map<String, Object?> shape(PlanItem i) => i.toJson()..remove('done');
+    final base = SessionPlan.template(length, day: day).items;
+    if (base.length != items.length) return false;
+    for (var i = 0; i < items.length; i++) {
+      if (jsonEncode(shape(items[i])) != jsonEncode(shape(base[i]))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   bool get finished => items.isNotEmpty && items.every((item) => item.done);
 
   /// 次に足すエチュードの組の名前（A組・B組…）。

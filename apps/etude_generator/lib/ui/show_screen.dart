@@ -105,6 +105,45 @@ class _ShowScreenState extends State<ShowScreen>
     });
   }
 
+  /// 演じている途中で抜けるときだけ確かめる。
+  Future<bool> _confirm({required String title, required String ok}) async {
+    final answer = await showDialog<bool>(
+      context: context,
+      routeSettings: const RouteSettings(name: 'show_leave_confirm'),
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('続ける'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(ok),
+          ),
+        ],
+      ),
+    );
+    return mounted && answer == true;
+  }
+
+  Future<void> _close() async {
+    final playing = _phase == _Phase.running || _phase == _Phase.paused;
+    if (playing && !await _confirm(title: '公演をやめますか？', ok: 'やめる')) return;
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _requestNext() async {
+    if (_phase != _Phase.ended) {
+      final title = widget.onFinished != null
+          ? 'この組を済にして次へ進みますか？'
+          : '公演をやめますか？';
+      final ok = widget.onFinished != null ? '済にする' : 'やめる';
+      if (!await _confirm(title: title, ok: ok)) return;
+    }
+    if (mounted) _next();
+  }
+
   void _next() {
     _timer?.cancel();
     final onFinished = widget.onFinished;
@@ -155,7 +194,7 @@ class _ShowScreenState extends State<ShowScreen>
                   alignment: Alignment.centerLeft,
                   child: IconButton(
                     tooltip: '閉じる',
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: _close,
                     color: Colors.white70,
                     icon: const Icon(Icons.close_rounded),
                   ),
@@ -166,28 +205,52 @@ class _ShowScreenState extends State<ShowScreen>
                       Positioned.fill(
                         child: Column(
                           children: [
+                            // 客席から縛りまで一度に見えるよう、入りきらない
+                            // ときは送らせずに札ごと縮める（小さい画面・大きい文字）。
                             Expanded(
-                              child: Center(
-                                child: SingleChildScrollView(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                  ),
-                                  child: _Board(
-                                    title: widget.prompt.title,
-                                    tapes: tapes,
-                                  ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                ),
+                                child: LayoutBuilder(
+                                  builder: (context, c) {
+                                    Widget board = _Board(
+                                      title: widget.prompt.title,
+                                      tapes: tapes,
+                                    );
+                                    // 低い画面では文字の拡大を止めてから縮める
+                                    // （札ごと縮めると幅も細くなり、1 行が数文字になる）。
+                                    if (c.maxHeight < 520) {
+                                      board = MediaQuery.withClampedTextScaling(
+                                        maxScaleFactor: 1,
+                                        child: board,
+                                      );
+                                    }
+                                    return Center(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: SizedBox(
+                                          width: c.maxWidth,
+                                          child: board,
+                                        ),
+                                      ),
+                                    );
+                                  },
                                 ),
                               ),
                             ),
                             const SizedBox(height: 18),
-                            Text(
-                              _clockLabel,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 84,
-                                height: 1,
-                                fontWeight: FontWeight.w900,
-                                fontFeatures: [FontFeature.tabularFigures()],
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                _clockLabel,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 84,
+                                  height: 1,
+                                  fontWeight: FontWeight.w900,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
                               ),
                             ),
                             const SizedBox(height: 18),
@@ -207,7 +270,7 @@ class _ShowScreenState extends State<ShowScreen>
                       Expanded(
                         flex: 10,
                         child: Pressable(
-                          onTap: _next,
+                          onTap: _requestNext,
                           child: _ShowButton(label: '次の組', filled: false),
                         ),
                       ),
@@ -284,16 +347,21 @@ class _ShowButton extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: 56,
     alignment: Alignment.center,
+    padding: const EdgeInsets.symmetric(horizontal: 10),
     decoration: BoxDecoration(
       color: filled ? const Color(0xFFFBFAF5) : Colors.transparent,
       border: Border.all(color: const Color(0xFFFBFAF5), width: 2),
     ),
-    child: Text(
-      label,
-      style: TextStyle(
-        color: filled ? const Color(0xFF7D1626) : const Color(0xFFFBFAF5),
-        fontSize: 17,
-        fontWeight: FontWeight.w900,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        label,
+        maxLines: 1,
+        style: TextStyle(
+          color: filled ? const Color(0xFF7D1626) : const Color(0xFFFBFAF5),
+          fontSize: 17,
+          fontWeight: FontWeight.w900,
+        ),
       ),
     ),
   );

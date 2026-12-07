@@ -43,6 +43,15 @@ class _PlanScreenState extends State<PlanScreen> {
   /// 済の印を弾ませるのは、いま済ませた行だけ（開き直したときは静かに出す）。
   final Set<PlanItem> _justDone = {};
 
+  /// 行を順に出す動きは、開いた直後に一度だけ。送って作り直された行まで
+  /// 遅れて出ると、長い進行表を下へ送ったときに一瞬空白に見える。
+  DateTime? _shownAt;
+  bool get _introOver {
+    final shownAt = _shownAt;
+    return shownAt != null &&
+        clock.now().difference(shownAt) > const Duration(milliseconds: 900);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -58,6 +67,7 @@ class _PlanScreenState extends State<PlanScreen> {
       _plan = plan;
       _days = days;
     });
+    _shownAt = clock.now();
   }
 
   // 広告を出す画面に着く前に、同意の確認（UMP）と SDK の準備を済ませておく。
@@ -185,13 +195,14 @@ class _PlanScreenState extends State<PlanScreen> {
   Future<void> _changeLength(int length) async {
     final plan = _plan;
     if (plan == null || plan.length == length) return;
-    if (plan.started) {
+    // 済の印や、組・時間の変更が黙って消えないよう、手を入れた後は確かめる。
+    if (plan.started || !plan.isTemplate) {
       final ok = await showDialog<bool>(
         context: context,
         routeSettings: const RouteSettings(name: 'plan_reset_confirm'),
         builder: (context) => AlertDialog(
           title: const Text('進行表を組み直しますか？'),
-          content: const Text('済んだ印は消えます。'),
+          content: Text(plan.started ? '済の印と、組や時間の変更は消えます。' : '組や時間の変更は消えます。'),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -235,12 +246,41 @@ class _PlanScreenState extends State<PlanScreen> {
             onChanged: change,
             onRemove: () {
               Navigator.pop(sheetContext);
-              _update(() => _plan!.items.remove(item));
+              _removeItem(item);
             },
           );
         },
       ),
     );
+  }
+
+  void _removeItem(PlanItem item) {
+    final plan = _plan;
+    if (plan == null) return;
+    final index = plan.items.indexOf(item);
+    if (index < 0) return;
+    _update(() => plan.items.removeAt(index));
+    final title = item.isEtude ? 'エチュード ${item.title}' : item.title;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('$titleを外しました'),
+          // 取り消しのボタンがあっても、下の「始める」を隠したまま残さない。
+          persist: false,
+          duration: const Duration(seconds: 5),
+          action: SnackBarAction(
+            label: '元に戻す',
+            onPressed: () {
+              if (!mounted || _plan != plan) return;
+              _update(
+                () =>
+                    plan.items.insert(index.clamp(0, plan.items.length), item),
+              );
+            },
+          ),
+        ),
+      );
   }
 
   // ---- 表示 ----
@@ -284,61 +324,7 @@ class _PlanScreenState extends State<PlanScreen> {
               top: false,
               child: Column(
                 children: [
-                  Expanded(
-                    child: ListView(
-                      padding: readablePadding(
-                        context,
-                        const EdgeInsets.fromLTRB(22, 0, 22, 20),
-                      ),
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '今日の稽古',
-                                style: TextStyle(
-                                  color: colors.textPrimary,
-                                  fontSize: 30,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              '${now.month}/${now.day}（${_weekdays[now.weekday - 1]}）',
-                              style: TextStyle(
-                                color: colors.textSecondary,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        _LengthSegment(
-                          value: plan.length,
-                          onChanged: _changeLength,
-                        ),
-                        const SizedBox(height: 14),
-                        _buildList(plan),
-                        if (!plan.finished)
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton.icon(
-                              onPressed: () =>
-                                  _update(() => plan.addEtude(plan.newEtude())),
-                              icon: const Icon(Icons.add_rounded),
-                              label: const Text('エチュードを足す'),
-                              style: TextButton.styleFrom(
-                                foregroundColor: colors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        const SizedBox(height: 10),
-                        _PracticeCalendar(days: _days, today: now),
-                      ],
-                    ),
-                  ),
+                  Expanded(child: _buildBody(plan, now)),
                   Padding(
                     padding: readablePadding(
                       context,
@@ -365,34 +351,108 @@ class _PlanScreenState extends State<PlanScreen> {
     );
   }
 
+  // 見出し・行・足すボタンを 1 本の CustomScrollView に並べる。以前は ListView の中に
+  // shrinkWrap の ReorderableListView を入れていて、組が多いと下まで送ったときに行が
+  // 描かれず空白になっていた（2026-12-07 の操作性の確かめ）。
+  Widget _buildBody(SessionPlan plan, DateTime now) {
+    final colors = context.colors;
+    final pad = readablePadding(
+      context,
+      const EdgeInsets.fromLTRB(22, 0, 22, 20),
+    );
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: pad.copyWith(bottom: 14),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '今日の稽古',
+                        style: TextStyle(
+                          color: colors.textPrimary,
+                          fontSize: 30,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${now.month}/${now.day}（${_weekdays[now.weekday - 1]}）',
+                      style: TextStyle(
+                        color: colors.textSecondary,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _LengthSegment(value: plan.length, onChanged: _changeLength),
+              ],
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: pad.copyWith(top: 0, bottom: 0),
+          sliver: _buildList(plan),
+        ),
+        SliverPadding(
+          padding: pad.copyWith(top: 0),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!plan.finished)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () =>
+                          _update(() => plan.addEtude(plan.newEtude())),
+                      icon: const Icon(Icons.add_rounded),
+                      label: const Text('エチュードを足す'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 10),
+                _PracticeCalendar(days: _days, today: now),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildList(SessionPlan plan) {
     final current = plan.currentIndex;
-    return ReorderableListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      buildDefaultDragHandles: false,
+    return SliverReorderableList(
       itemCount: plan.items.length,
       onReorderItem: (from, to) =>
           _update(() => plan.items.insert(to, plan.items.removeAt(from))),
       itemBuilder: (context, i) {
         final item = plan.items[i];
         final isCurrent = i == current;
+        final row = _PlanRow(
+          item: item,
+          colorIndex: i,
+          current: isCurrent,
+          running: isCurrent && _running,
+          secondsLeft: _secondsLeft,
+          animateSeal: _justDone.contains(item),
+          onTap: item.done ? null : () => _editItem(item),
+        );
         return ReorderableDelayedDragStartListener(
           key: ObjectKey(item),
           index: i,
           enabled: !item.done,
-          child: FadeSlideIn(
-            index: i,
-            child: _PlanRow(
-              item: item,
-              colorIndex: i,
-              current: isCurrent,
-              running: isCurrent && _running,
-              secondsLeft: _secondsLeft,
-              animateSeal: _justDone.contains(item),
-              onTap: item.done ? null : () => _editItem(item),
-            ),
-          ),
+          child: _introOver ? row : FadeSlideIn(index: i, child: row),
         );
       },
     );
@@ -400,6 +460,18 @@ class _PlanScreenState extends State<PlanScreen> {
 
   Widget _buildMainButton(SessionPlan plan) {
     final index = plan.currentIndex;
+    if (plan.items.isEmpty) {
+      // 行を全部外したとき。「おつかれさまでした」ではなく、組み直す道を出す。
+      return Pressable(
+        onTap: () {
+          _stopWarmup();
+          _update(
+            () => _plan = SessionPlan.template(plan.length, day: plan.day),
+          );
+        },
+        child: const BlockButton(label: '進行表を組み直す', filled: false),
+      );
+    }
     if (index == null) {
       return Pressable(
         onTap: _restart,
