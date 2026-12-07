@@ -35,7 +35,7 @@ flutter build ipa --release --export-options-plist=build/ios/ipa/ExportOptions.p
   端末別 `DEVICE_DAILY_LIMIT=30`（メモリ内）。超過は 429 で「明日またお試しください」
 - 計算上の最大費用: 150回/日 × 約60秒 × 2vCPU/4GiB ≒ 月 ¥9,000 弱
 - GCP 予算アラート「doremi-omr 月1万円上限」（50/80/100% でメール）。**請求の自動停止はしていない**
-- デプロイ: `gcloud run deploy doremi-omr --account ichiryo108@gmail.com --source omr_service ...`
+- デプロイ: `gcloud run deploy doremi-omr --account <オーナーの Google アカウント> --source omr_service ...`
   （`--account` 必須。既定アカウントは別組織のもので UNAUTHENTICATED になる）
 
 ## 審査・リリース

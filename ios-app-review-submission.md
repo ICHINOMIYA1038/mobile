@@ -22,7 +22,7 @@ TOMOSHIBI小屋の審査却下(2026-07-31 提出分、Submission ID `c976f520-27
 
 - Xcode 26.6 (`xcode-select -p` → `/Applications/Xcode.app/Contents/Developer`)
 - Team ID: `SZFUZ58P49`
-- コード署名: `security find-identity -v -p codesigning` で見つかるのは `Apple Development: RYOHEI ICHINOMIYA (96CM58C79P)` のみ。Distribution証明書はキーチェーンから直接は見えないが、自動署名(`signingStyle: automatic`)で過去にアーカイブ・エクスポートが成功しているため、Xcodeの自動証明書管理で問題なく動くと思われる。
+- コード署名: `security find-identity -v -p codesigning` で見つかるのは `Apple Development: <氏名> (96CM58C79P)` のみ。Distribution証明書はキーチェーンから直接は見えないが、自動署名(`signingStyle: automatic`)で過去にアーカイブ・エクスポートが成功しているため、Xcodeの自動証明書管理で問題なく動くと思われる。
 
 ## 新規ビルドの提出手順
 

@@ -28,7 +28,7 @@
 `x-goog-user-project` ヘッダが無いと 403 になる。
 
 ```sh
-TOKEN=$(gcloud auth print-access-token --account=ichiryo108@gmail.com)
+TOKEN=$(gcloud auth print-access-token --account=<オーナーの Google アカウント>)
 curl -s -H "Authorization: Bearer $TOKEN" \
      -H "x-goog-user-project: ichinomiya-apps" \
      "https://firebase.googleapis.com/v1beta1/projects/ichinomiya-apps/analyticsDetails"
