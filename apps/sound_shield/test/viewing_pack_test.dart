@@ -74,6 +74,65 @@ Widget _app(AppServices services, Widget home) => AppScope(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  group('課金を出さない間に使い始めた人', () {
+    test('起動後に診断を保存すると印が付き、のちに売り始めても無料のまま', () async {
+      debugPurchasesEnabled = false;
+      addTearDown(() => debugPurchasesEnabled = null);
+      final repo = InspectionRepository();
+      await repo.load();
+      final pack = ViewingPack.offline();
+      await pack.init();
+      await pack.followRecords(repo);
+      expect(pack.legacyUser, isFalse);
+      await repo.saveInspection(_inspection('1'));
+      await Future<void>.delayed(Duration.zero);
+      expect(pack.legacyUser, isTrue);
+
+      // 売り始めた版の起動：最初の判定で記録が無くても、印は残る。
+      debugPurchasesEnabled = true;
+      final later = ViewingPack.offline();
+      await later.init();
+      await later.grandfatherIfNeeded(hadData: false);
+      expect(later.unlocked, isTrue);
+    });
+
+    test('前の起動で記録を作っていれば、起動時の判定で印が付く', () async {
+      debugPurchasesEnabled = false;
+      addTearDown(() => debugPurchasesEnabled = null);
+      final first = InspectionRepository();
+      await first.load();
+      await first.saveInspection(_inspection('1'));
+      // 前の版で「判定済み・記録なし」になっていた人でも付く。
+      await (await SharedPreferences.getInstance()).setBool(
+        ViewingPack.legacyCheckedKey,
+        true,
+      );
+      final repo = InspectionRepository();
+      await repo.load();
+      expect(repo.inspections, isNotEmpty);
+      final pack = ViewingPack.offline();
+      await pack.init();
+      await pack.followRecords(repo);
+      expect(pack.legacyUser, isTrue);
+    });
+
+    test('記録を作らないまま売り始めた人は、パックなし', () async {
+      debugPurchasesEnabled = false;
+      addTearDown(() => debugPurchasesEnabled = null);
+      final repo = InspectionRepository();
+      await repo.load();
+      final pack = ViewingPack.offline();
+      await pack.init();
+      await pack.followRecords(repo);
+      expect(pack.legacyUser, isFalse);
+      debugPurchasesEnabled = true;
+      expect(pack.unlocked, isFalse);
+      // 売っている間に作った記録では付かない。
+      await pack.markFreePeriodUserIfNeeded(hasData: true);
+      expect(pack.unlocked, isFalse);
+    });
+  });
+
   group('ViewingPack の前から使っている人（kPurchasesEnabled = true）', () {
     setUp(() => debugPurchasesEnabled = true);
     tearDown(() => debugPurchasesEnabled = null);

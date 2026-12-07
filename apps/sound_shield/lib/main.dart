@@ -33,12 +33,9 @@ Future<void> main() async {
   // 内見パックの前から使っている人(記録がある人)は、読み終えた時点で無料のまま残す。
   final pack = services.viewingPack;
   pack.init();
+  // 課金を出さない間に記録を作った人も、のちに売り始めたとき無料のまま残す。
   services.inspections.load().then(
-    (_) => pack.grandfatherIfNeeded(
-      hadData:
-          services.inspections.inspections.isNotEmpty ||
-          services.inspections.records.isNotEmpty,
-    ),
+    (_) => pack.followRecords(services.inspections),
   );
   services.calibration.load();
   ReviewPrompter.instance.markLaunch();
