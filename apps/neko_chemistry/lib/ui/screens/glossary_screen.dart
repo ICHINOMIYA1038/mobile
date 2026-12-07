@@ -36,10 +36,11 @@ class _GlossaryScreenState extends State<GlossaryScreen>
         title: const Text('用語集'),
         bottom: TabBar(
           controller: _tabController,
+          // 小さい画面で文字を大きくすると「元素周期表」の端が切れるので縮めて収める。
           tabs: const [
-            Tab(text: '用語'),
-            Tab(text: '元素周期表'),
-            Tab(text: '暗記カード'),
+            Tab(child: FittedBox(child: Text('用語'))),
+            Tab(child: FittedBox(child: Text('元素周期表'))),
+            Tab(child: FittedBox(child: Text('暗記カード'))),
           ],
         ),
       ),

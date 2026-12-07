@@ -42,11 +42,21 @@ class _QuizScreenState extends State<QuizScreen> {
   int _wrongCount = 0;
   bool? _lastResult;
 
+  /// 画面全体の縦の送り。文字が大きいと「つぎへ」が画面の下に出るので、答えたら見える所まで送る。
+  final _page = ScrollController();
+
   void _onAnswered() {
     final c = widget.controller;
     final r = c.isCurrentCorrect;
     if (r == null || r == _lastResult) return;
     _lastResult = r;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_page.hasClients) return;
+      final end = _page.position.maxScrollExtent;
+      if (end <= _page.offset) return;
+      // 送る量は「つぎへ」の分だけなので、動かさずに合わせる。
+      _page.jumpTo(end);
+    });
     if (r) {
       HapticFeedback.lightImpact();
     } else {
@@ -67,6 +77,7 @@ class _QuizScreenState extends State<QuizScreen> {
     final c = widget.controller;
     if (!c.isLoaded || c.isFinished) return;
     if (!c.isAnswered) {
+      if (_lastResult != null && _page.hasClients) _page.jumpTo(0);
       _lastResult = null;
     } else {
       _onAnswered();
@@ -76,6 +87,7 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   void dispose() {
     widget.controller.removeListener(_watch);
+    _page.dispose();
     super.dispose();
   }
 
@@ -180,6 +192,7 @@ class _QuizScreenState extends State<QuizScreen> {
                     Expanded(
                       // 画面が低い端末では収まりきらないことがあるため、その場合はスクロールで逃がす。
                       child: SingleChildScrollView(
+                        controller: _page,
                         child: Center(
                           widthFactor: 1,
                           child: _ScaleUpOnTablet(
