@@ -81,6 +81,8 @@ class _CustomPromptScreenState extends State<CustomPromptScreen> {
         return StatefulBuilder(
           builder: (dialogContext, setDialogState) {
             return AlertDialog(
+              // 小さい画面で文字を大きくし、キーボードが出ると中身が入りきらないので送れるようにする。
+              scrollable: true,
               title: const Text('自分のネタを足す'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
