@@ -59,6 +59,29 @@ FP1級学科の過去問710問を、AIの先生と解きながら覚えるアプ
 2. 応用編の計算は、途中の値まで答え合わせ
 3. 6分野908論点を、AIとの会話で
 
+### 4-2. スクリーンショット（2026-12-07 に新しい画面で撮り直したもの）
+
+上の 4 の案（過去問・計算・会話）より前に、2026-12-07 に入った「今日の N 問」の流れを 1〜4 枚目に置く。宅建（`apps/takken_talk/docs/store-listing.md`）と同じ並び。画像は `tool/store_compose/out/`（iPhone 6.9 インチ 1320×2868・iPad 13 インチ 2048×2732）。App Store Connect にはまだ上げていない。
+
+| # | ファイル | 見出し | 小見出し |
+|---|---|---|---|
+| 1 | `01_today` | 今日やる10問が、もう決まっている | 試験日から逆算 |
+| 2 | `02_why` | まちがえたら、先生に「なぜ？」 | 聞く文は考えなくていい |
+| 3 | `03_redpen` | 四答択一は、赤ペンで丸つけ | 選択肢ごとに、なぜ○か×か |
+| 4 | `04_result` | 10問おわったら、花丸がつく | まちがえた問は、あとの日にもう一度 |
+| 5 | `05_calc` | 応用編の計算も、電卓つきで練習 | 計算過程の途中の値まで答え合わせ |
+| 6 | `06_kakomon` | 本試験の形式で、11回分を解く（バッジ 過去問710問） | 2023年5月〜2026年9月の学科試験から |
+| 7 | `07_hero` | AIの先生と話して、FP1級がわかる（バッジ 2027年1月試験対応） | つまずいた所で何度でも聞ける |
+| 8 | `08_figure` | 計算の手順も、図でスッと入る（バッジ 図解480枚） | 会話の中に図解が出てくる |
+| 9 | `09_forecast` | いまの実力を、200点満点で予測（Pro） | 基礎編・応用編、分野ごとにあと何点か |
+| 10 | `10_mock` | 本試験と同じ、150分の模擬試験（Pro） | 基礎編50問・応用編5設例 |
+
+撮り方（本番には記録しない）:
+1. サイト（`~/private/pairof-shikaku`）を手元で起動する。AI の鍵は環境変数で渡し、ファイルに書かない: `CLOUDFLARE_INCLUDE_PROCESS_ENV=true bws-run --app PAIROF_SHIKAKU all -- pnpm dev --port 3171`。D1 は `--local`（初回は `npx wrangler d1 migrations apply pairof-shikaku --local`）
+2. 手元のサイトに学習者を作り（`POST /api/v1/users`）、`entitlements` に fp1 の行を入れて Pro にする。○×を 400 問ほどと、章ごとに基礎編を十数問答えておく（`/api/v1/fp1/answer`・`/item-answer`）
+3. 基礎編の四答択一の正答表（`content/fp1/items` の `id:answer` をカンマで）を作り、`tool/store_shots.sh <UDID> <出力先> --dart-define=API_BASE=http://localhost:3171 --dart-define=PRO_TOKEN=… --dart-define=PRO_USER=… --dart-define=TODAY_KEY=…`（`integration_test/store_shots_test.dart` の先頭）
+4. 撮った画面を `tool/store_compose/raw/iphone|ipad/` に置き、`node tool/store_compose/compose.mjs --out tool/store_compose/out`（文言と拡大は `slots.mjs`）
+
 ### 5. アプリ内イベントとカスタムプロダクトページ
 
 - アプリ内イベント: 「FP1級 1月試験 直前の過去問11回」（19 字 / 30 字） 期間 2027-01-01〜試験日（31日以内）。試験直前に過去問 11 回分を回ごとに解く企画。試験日が確定したら期間を合わせる。未インストールの人には、イベント名で検索されたときだけカードが出る（Apple の仕様。`reports/2026-12-07-app-quality/apple-store-features.md`）。

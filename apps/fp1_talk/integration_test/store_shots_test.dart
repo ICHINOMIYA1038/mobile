@@ -3,18 +3,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fp1_talk/api/client.dart';
+import 'package:fp1_talk/daily_reminder.dart';
 import 'package:fp1_talk/main.dart';
+import 'package:fp1_talk/screens/items/item_set_screen.dart';
 import 'package:fp1_talk/state/app_state.dart';
 import 'package:fp1_talk/today.dart';
 import 'package:fp1_talk/widgets/figure/figure_view.dart';
 
 /// ストアの画像の素材を撮る（本物の AI）。「SHOT 名前」で外から撮る（tool/store_shots.sh）。
 /// 価格・「無料」が写る画面は撮らない（Guideline 2.3.7）。広告が写らないように Pro の学習者で撮る。
-/// 手元のサイト（.dev.vars を本物のキーに差し替えたもの）に、学習の記録を入れた Pro の学習者を作ってトークンを渡す
-/// （作り方は fp1_pro_test.dart の頭と同じ。記録は /answer・/item-answer に送って入れる）:
-///   `tool/store_shots.sh <UDID> <出力先> --dart-define=API_BASE=http://localhost:3130 --dart-define=PRO_TOKEN=<token> --dart-define=PRO_USER=<userId>`
+/// 本番には向けない: 手元のサイト（pairof-shikaku の pnpm dev）と、そこで作った Pro の学習者で撮る（docs/store-listing.md「撮り方」）。
+/// 会話と「なぜ？」は本物の AI で撮りたいので、手元のサイトは AI の鍵を環境変数で渡して起動する（記録は手元の D1）:
+///   CLOUDFLARE_INCLUDE_PROCESS_ENV=true bws-run --app PAIROF_SHIKAKU all -- pnpm dev --port 3171
+///   tool/store_shots.sh UDID 出力先 --dart-define=API_BASE=http://localhost:3171 --dart-define=PRO_TOKEN=… --dart-define=PRO_USER=… --dart-define=TODAY_KEY=…
+/// TODAY_KEY は基礎編の四答択一の正答（「fp1-…:番号」をカンマで）。今日の N 問を 2 問だけまちがえて花丸の結果で撮るため。
 const _proToken = String.fromEnvironment('PRO_TOKEN');
 const _proUser = String.fromEnvironment('PRO_USER');
+const _todayKey = String.fromEnvironment('TODAY_KEY');
+const _onlyToday = bool.fromEnvironment('ONLY_TODAY'); // 今日の N 問の 4 枚だけ撮り直すとき
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -82,16 +88,72 @@ void main() {
 
   testWidgets('ストアの画像', (tester) async {
     expect(_proToken, isNotEmpty, reason: '--dart-define=PRO_TOKEN=… が要る');
+    expect(const String.fromEnvironment('API_BASE'), startsWith('http://localhost'), reason: '本番に記録しない');
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('ps_token', _proToken);
     await prefs.setString('ps_user_id', _proUser);
     final state = AppState(ApiClient());
     await Today.markOnboarded(); // 初回の画面（試験日・1日の量・1問目）は飛ばす
+    // 今日の分は組み直し、きのうまでの 5 日は終えた日にする（今週の花丸）
+    await Today.clear(_proUser);
+    await DailyReminder.instance.takeAsk(); // 結果の画面で毎日の通知の案内を出さない（1回だけ聞く分をここで使う）
+    final now = DateTime.parse(jstDay());
+    for (var d = 1; d <= 5; d++) {
+      await Today.markDone(_proUser, Today.ymd(now.subtract(Duration(days: d))));
+    }
     await tester.pumpWidget(AppScope(state: state, child: const App()));
     await state.init();
     await settle(tester, 6);
     expect(state.me?['pro'], isTrue);
-    await shot(tester, 'home');
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+
+    // 1. ホーム（試験までの日数・今週の花丸・今日の N 問・1周目）
+    await shot(tester, 'today');
+
+    // 2. 今日の N 問: 2問目をまちがえる → 赤ペンの丸 → 先生に「なぜ？」→ 残りを解いて結果（花丸）
+    final key = {for (final p in _todayKey.split(',').where((s) => s.contains(':'))) p.split(':')[0]: int.parse(p.split(':')[1])};
+    expect(key, isNotEmpty, reason: '--dart-define=TODAY_KEY=… が要る');
+    await tapVisible(tester, find.byKey(const Key('today-start')));
+    expect(await waitFor(tester, find.byKey(const Key('option-1'))), isTrue);
+    final screen = tester.state(find.byType(ItemSetScreen));
+    final today = (screen.widget as ItemSetScreen).today!;
+    for (var i = 0; i < today.items.length; i++) {
+      final right = key[today.items[i]['id']] ?? 1;
+      final pick = i == 1 || i == 6 ? right % 4 + 1 : right;
+      await tapVisible(tester, find.byKey(Key('option-$pick')));
+      expect(await waitFor(tester, find.byKey(const Key('item-result'))), isTrue);
+      await settle(tester, 3);
+      if (i == 1) {
+        final why = find.byKey(const ValueKey('ask_why'));
+        expect(why, findsOneWidget);
+        // 選択肢の 1 が画面の上に来るように（正しい番号の赤ペンの丸・選んだ番号の斜線・選択肢ごとの解説）
+        // ignore: use_build_context_synchronously
+        Scrollable.ensureVisible(tester.element(find.byKey(const Key('option-1'))), alignment: 0.08);
+        await settle(tester, 2);
+        await shot(tester, 'redpen');
+        await tapVisible(tester, why);
+        await settle(tester, 6);
+        for (var s = 0; s < 90 && find.byType(ActionChip).evaluate().isEmpty; s++) {
+          await settle(tester, 1);
+        }
+        await settle(tester, 3);
+        await shot(tester, 'why');
+        await tester.tap(find.text('問題に戻る'));
+        await settle(tester, 2);
+      }
+      final next = find.byKey(Key(i == today.items.length - 1 ? 'today-result' : 'item-next'));
+      await tapVisible(tester, next);
+      await settle(tester, 2);
+    }
+    expect(await waitFor(tester, find.byKey(const Key('today-home'))), isTrue);
+    await settle(tester, 4);
+    await shot(tester, 'today_result');
+    await tester.tap(find.byKey(const Key('today-home')));
+    await settle(tester, 6);
+    await shot(tester, 'today_done');
+    nav.popUntil((r) => r.isFirst);
+    await settle(tester, 2);
+    if (_onlyToday) return;
 
     // 会話: 最初の説明 → 図 → ○×
     // 章の会話はホームの下のカリキュラムから（上は今日の10問）
