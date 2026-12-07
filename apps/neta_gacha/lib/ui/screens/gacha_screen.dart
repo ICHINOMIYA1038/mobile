@@ -42,6 +42,16 @@ const _confettiColors = [
   Color(0xFFFFA8C5),
 ];
 
+/// 場面のチップの並び。配信中によく使う「締め」を、横に送らずに押せる前のほう
+/// （「開始」と「無言になった」の間）へ置く。「無言になった」の後ろでは SE で切れる。
+/// カプセルの色は [kSituations] の並びで決まるので、そちらは変えない。
+const _chipFront = ['opening', 'closing', 'silence', 'no_comments'];
+final List<Situation> _chipOrder = [
+  for (final id in _chipFront) situationById(id),
+  for (final s in kSituations)
+    if (!_chipFront.contains(s.id)) s,
+];
+
 Color capsuleColorFor(String situationId) {
   final i = kSituations.indexWhere((s) => s.id == situationId);
   return kCapsuleColors[(i < 0 ? 0 : i) % kCapsuleColors.length];
@@ -113,15 +123,27 @@ class _GachaScreenState extends State<GachaScreen> {
     );
   }
 
+  /// 演出の最後の画面で選ばれた一手。札が出きったら（[_onRevealed]）実行する。
+  GachaFxAction? _pendingFxAction;
+
   Future<void> _onRevealed() async {
     if (!mounted) return;
     setState(() => _spinning = false);
+    final action = _pendingFxAction;
+    _pendingFxAction = null;
+    if (action == GachaFxAction.talked && !_controller.currentIsTalked) {
+      unawaited(_toggleTalked());
+    }
     // 全画面広告は札が出きってから、この画面が表示中のときだけ出す（配信モード中は出さない）。
     if (_controller.takeInterstitialDue()) {
       await Future<void>.delayed(const Duration(milliseconds: 1200));
       if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
-      if (AdService.liveMode) return;
-      await _controller.showInterstitial();
+      if (!AdService.liveMode) await _controller.showInterstitial();
+    }
+    if (action == GachaFxAction.again &&
+        mounted &&
+        (ModalRoute.of(context)?.isCurrent ?? false)) {
+      await _spin();
     }
   }
 
@@ -274,6 +296,7 @@ class _GachaScreenState extends State<GachaScreen> {
                                 ),
                           onKnob: _spin,
                           onRevealed: _onRevealed,
+                          onFxAction: (a) => _pendingFxAction = a,
                         ),
                       ),
               ),
@@ -357,10 +380,10 @@ class _SceneChips extends StatelessWidget {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-        itemCount: kSituations.length,
+        itemCount: _chipOrder.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
-          final s = kSituations[i];
+          final s = _chipOrder[i];
           final on = s.id == selectedId;
           final hot = kHotSituationIds.contains(s.id);
           return Semantics(

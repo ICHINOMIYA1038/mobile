@@ -36,7 +36,9 @@ void main() {
     expect(find.text('名前回し'), findsOneWidget);
     expect(find.text('始める：名前回し'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('お題を引く'));
+    // 前の版から来た人が見つけられるよう、さいころに字が付いている。
+    expect(find.text('お題だけ'), findsOneWidget);
+    await tester.tap(find.text('お題だけ'));
     await tester.pumpAndSettle();
     expect(find.text('お題をつくる'), findsOneWidget);
   });

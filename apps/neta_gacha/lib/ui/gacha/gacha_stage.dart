@@ -31,6 +31,7 @@ class GachaStage extends StatefulWidget {
     this.face,
     this.onKnob,
     this.onRevealed,
+    this.onFxAction,
   });
 
   final Rarity rarity;
@@ -53,6 +54,9 @@ class GachaStage extends StatefulWidget {
 
   /// 札が出きった。
   final VoidCallback? onRevealed;
+
+  /// 全画面の演出の最後で「話した」「もう 1 回」が押された。札が出きる前（閉じた直後）に呼ぶ。
+  final ValueChanged<GachaFxAction>? onFxAction;
 
   /// 演出の長さ。配信のテンポを止めないよう 2 秒ほど。
   static const duration = Duration(milliseconds: 2100);
@@ -137,11 +141,12 @@ class _GachaStageState extends State<GachaStage>
       if (!mounted) return;
       final withSound = await fx.soundEnabled();
       if (!mounted) return;
-      await Navigator.of(
+      final action = await Navigator.of(
         context,
       ).push(GachaFxRoute(clip: clip, withSound: withSound, face: face));
       unawaited(clip.rewind());
       if (!mounted) return;
+      if (action != null) widget.onFxAction?.call(action);
       setState(() => _videoPlaying = false);
       _c.forward(from: _T.cardStart);
     });

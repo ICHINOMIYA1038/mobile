@@ -286,6 +286,59 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('最後の画面の「話した」で、戻ると話した印が付く', (tester) async {
+      final clips = <Rarity, _FakeClip>{};
+      final controller = await pumpScreen(tester, _fakeLibrary(clips));
+      await tester.tap(find.byType(GachaStage));
+      await settleRoute(tester);
+      await tester.tapAt(const Offset(100, 100)); // 飛ばす
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(controller.currentIsTalked, isFalse);
+
+      await tester.tap(find.byKey(const ValueKey('gacha_fx_talked')));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      expect(find.byType(GachaFxView), findsNothing);
+      expect(controller.currentIsTalked, isTrue);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('最後の画面の「もう 1 回」で、印を付けずに次を引く', (tester) async {
+      final clips = <Rarity, _FakeClip>{};
+      final controller = await pumpScreen(tester, _fakeLibrary(clips));
+      await tester.tap(find.byType(GachaStage));
+      await settleRoute(tester);
+      final first = controller.drawSequence;
+      await tester.tapAt(const Offset(100, 100)); // 飛ばす
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.tap(find.byKey(const ValueKey('gacha_fx_again')));
+      await tester.pumpAndSettle();
+      await settleRoute(tester);
+      expect(controller.drawSequence, first + 1);
+      expect(controller.todayTalked, isEmpty);
+      expect(find.byType(GachaFxView), findsOneWidget);
+      await tester.tapAt(const Offset(100, 100));
+      await tester.pump();
+      await tester.tapAt(const Offset(100, 100));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('場面のチップの「締め」は、横に送らずに押せる', (tester) async {
+      tester.view.physicalSize = const Size(750, 1334); // SE
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await pumpScreen(tester, _fakeLibrary({}));
+      expect(find.text('締め').hitTestable(), findsOneWidget);
+      expect(find.text('無言になった').hitTestable(), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('効果音を切ると音なしで流す', (tester) async {
       await SoundSettingsRepository().setEnabled(false);
       final clips = <Rarity, _FakeClip>{};
