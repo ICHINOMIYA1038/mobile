@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:app_polish/app_polish.dart';
@@ -39,10 +40,8 @@ class _FakeClip implements GachaFxClip {
   Future<void> rewind() async => rewound++;
 
   @override
-  Widget buildView() => const ColoredBox(
-    key: ValueKey('fake_video'),
-    color: Color(0xFF333333),
-  );
+  Widget buildView() =>
+      const ColoredBox(key: ValueKey('fake_video'), color: Color(0xFF333333));
 }
 
 GachaFxLibrary _fakeLibrary(Map<Rarity, _FakeClip> clips) {
@@ -192,6 +191,21 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       expect(find.byKey(const ValueKey('gacha_fx_end')), findsOneWidget);
     });
+    testWidgets('iPad の大きな札では、文字も札に合わせて大きくする', (tester) async {
+      tester.view.physicalSize = const Size(2064, 2752);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await open(tester);
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final videoRect = gachaFxVideoRect(const Size(1032, 1376));
+      final textRect = gachaFxMap(videoRect, GachaFxSpec.textSafe);
+      expect(textRect.width, greaterThan(gachaFxFaceWidth));
+      // 電話の札（30pt の文字）より、文字の高さが大きく出る。
+      final text = tester.getRect(find.text('テストのネタ'));
+      expect(text.height, greaterThan(30 * 1.4), reason: '$text / $textRect');
+    });
   });
 
   group('ガチャ画面とのつなぎ', () {
@@ -285,6 +299,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(GachaFxView), findsNothing);
       expect(find.text(controller.currentPrompt!.text), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+    testWidgets('ガチャ画面の上に配信モードを開いて引いても、動画を重ねない', (tester) async {
+      tester.view.physicalSize = const Size(2532, 1170);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final clips = <Rarity, _FakeClip>{};
+      final controller = await pumpScreen(tester, _fakeLibrary(clips));
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(
+        nav.push(
+          MaterialPageRoute<void>(
+            builder: (_) => LiveModeScreen(controller: controller),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('回す'));
+      await tester.pumpAndSettle();
+      expect(find.byType(GachaFxView), findsNothing);
+      expect(clips.values.every((c) => c.started == 0), isTrue);
+      expect(find.byType(LiveModeScreen), findsOneWidget);
+
+      // 閉じて戻ると、配信モードで引いた札がそのまま出ている。
+      nav.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(NetaCard), findsOneWidget);
+      expect(find.byType(GachaFxView), findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
   });

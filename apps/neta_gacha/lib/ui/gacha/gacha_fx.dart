@@ -95,6 +95,9 @@ class GachaFxSpec {
 /// ただし札の縁の幅の半分（[GachaFxSpec.keepVisible]）より内側が切れるほどは拡大しない。
 /// そのときだけ上下か左右に黒い帯が出る（今の iPhone・iPad では出ない）。
 /// 札の位置は返した四角に対する割合で決まるので、どの画面でも動画の札とずれない。
+/// 札の文字を組む幅の上限（いちばん大きな電話の札の幅 336 に少し足したもの）。これより大きな札では、この幅で組んで拡大する。
+const gachaFxFaceWidth = 340.0;
+
 Rect gachaFxVideoRect(Size screen, {Size video = GachaFxSpec.videoSize}) {
   const keep = GachaFxSpec.keepVisible;
   final cover = math.max(
@@ -412,11 +415,15 @@ class _GachaFxViewState extends State<GachaFxView>
                       Positioned.fromRect(
                         rect: textRect,
                         child: _FadeUp(
+                          // 札の文字は電話の幅で組み、iPad など札が大きい画面では札に合わせて拡大する
+                          // （そのままだと大きな札の真ん中に小さな 1 行だけになる）。
                           child: FittedBox(
-                            fit: BoxFit.scaleDown,
+                            fit: textRect.width > gachaFxFaceWidth
+                                ? BoxFit.contain
+                                : BoxFit.scaleDown,
                             alignment: Alignment.center,
                             child: SizedBox(
-                              width: textRect.width,
+                              width: math.min(textRect.width, gachaFxFaceWidth),
                               child: widget.face,
                             ),
                           ),
@@ -452,7 +459,10 @@ class _FadeUp extends StatelessWidget {
       curve: Curves.easeOutCubic,
       builder: (context, t, child) => Opacity(
         opacity: t,
-        child: Transform.translate(offset: Offset(0, 8 * (1 - t)), child: child),
+        child: Transform.translate(
+          offset: Offset(0, 8 * (1 - t)),
+          child: child,
+        ),
       ),
       child: child,
     );
@@ -480,11 +490,7 @@ class RarityBadge extends StatelessWidget {
       Rarity.n => (const Color(0xFFE7E4EC), null, const Color(0xFF4A4558)),
       Rarity.r => (const Color(0xFF2F7BEA), null, Colors.white),
       Rarity.sr => (const Color(0xFFE0A21B), null, Colors.white),
-      Rarity.ssr => (
-        null,
-        const LinearGradient(colors: _ssr),
-        Colors.white,
-      ),
+      Rarity.ssr => (null, const LinearGradient(colors: _ssr), Colors.white),
     };
     return Container(
       padding: EdgeInsets.symmetric(horizontal: size * 0.6, vertical: 2),

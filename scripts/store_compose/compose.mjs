@@ -49,6 +49,18 @@ const DEV = {
   },
 };
 
+function landscapeDev(base, dev, d) {
+  const devW = base.W - (dev === 'ipad' ? 150 : 70);
+  return {
+    ...base,
+    rawW: base.rawH, rawH: base.rawW,
+    devW, devTop: d.devTop ?? base.devTop + 60,
+    bezel: dev === 'ipad' ? 30 : 16,
+    outerR: dev === 'ipad' ? 80 : 120, screenR: dev === 'ipad' ? 52 : 106,
+    devX: null,
+  };
+}
+
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const headHtml = (line) =>
   esc(line)
@@ -64,7 +76,9 @@ function html(slot, dev, d) {
   const markerBg = C.marker;
   const raw = join(app, dev === 'ipad' ? 'screenshots_ipad' : 'screenshots', d.raw);
   if (!existsSync(raw)) throw new Error(`no raw: ${raw}`);
-  const s = DEV[dev];
+  // landscape: true = 横長の画面（配信モードなど）。端末の枠を横に倒し、幅いっぱいに置く。
+  //   raw は横長の画像（幅 > 高さ）にしておく。devTop で縦の位置を変えられる。
+  const s = d.landscape ? landscapeDev(DEV[dev], dev, d) : DEV[dev];
   const screenW = s.devW - s.bezel * 2;
   const k = screenW / s.rawW; // 画面の縮尺
   const screenH = Math.round(s.rawH * k);
@@ -135,7 +149,7 @@ h1 .big { font-size: 1.3em; line-height: 1; }
 </div>
 ${pro}
 <div class="device">
-  ${dev === 'iphone' ? `<div class="btn" style="left:-10px;top:${s.devW * 0.36}px;width:6px;height:${s.devW * 0.09}px"></div>
+  ${d.landscape ? '' : dev === 'iphone' ? `<div class="btn" style="left:-10px;top:${s.devW * 0.36}px;width:6px;height:${s.devW * 0.09}px"></div>
   <div class="btn" style="left:-10px;top:${s.devW * 0.5}px;width:6px;height:${s.devW * 0.14}px"></div>
   <div class="btn" style="left:-10px;top:${s.devW * 0.68}px;width:6px;height:${s.devW * 0.14}px"></div>
   <div class="btn" style="right:-10px;top:${s.devW * 0.56}px;width:6px;height:${s.devW * 0.2}px"></div>` : `<div class="btn" style="right:${s.devW * 0.1}px;top:-11px;width:${s.devW * 0.08}px;height:7px"></div>`}
