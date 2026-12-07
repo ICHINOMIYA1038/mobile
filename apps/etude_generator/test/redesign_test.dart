@@ -8,6 +8,7 @@ import 'package:etude_generator/models/etude_prompt.dart';
 import 'package:etude_generator/theme/app_colors.dart';
 import 'package:etude_generator/ui/show_screen.dart';
 import 'package:etude_generator/ui/tie_screen.dart';
+import 'package:etude_generator/ui/widgets/ad_banner_slot.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -170,6 +171,21 @@ void main() {
     await tester.tap(find.text('購入を復元'));
     await tester.pumpAndSettle();
     expect(find.text('いまはストアに接続できません'), findsOneWidget);
+  });
+
+  testWidgets('広告を消す買い切りを持っていれば、広告を読み込まない', (tester) async {
+    final purchases = PurchaseRepository();
+    await purchases.debugSetAdsRemoved(true);
+    AdBannerSlot.debugLoadRequests = 0;
+    await tester.pumpWidget(_host(const AdBannerSlot(), purchases: purchases));
+    await tester.pump();
+    expect(AdBannerSlot.debugLoadRequests, 0);
+    expect(find.text('広告'), findsNothing);
+
+    await purchases.debugSetAdsRemoved(false);
+    await tester.pumpWidget(_host(const AdBannerSlot(), purchases: purchases));
+    await tester.pump();
+    expect(AdBannerSlot.debugLoadRequests, 1);
   });
 
   testWidgets('購入済みなら広告を消す入口が出ない', (tester) async {

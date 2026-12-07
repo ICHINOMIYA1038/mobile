@@ -1,7 +1,7 @@
 import 'dart:io';
 
+import 'package:etude_generator/data/purchase_repository.dart';
 import 'package:etude_generator/main.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,73 +48,75 @@ void main() {
     }
   }
 
-  testWidgets('ストア用スクリーンショット', (tester) async {
-    // 1枚目: タイトル画面。キャッチコピーが主役。
-    await tester.pumpWidget(const EtudeApp());
+  Future<void> tapText(WidgetTester tester, String text) async {
+    await tester.ensureVisible(find.text(text));
     await tester.pumpAndSettle();
-    await shoot(tester, '01_home');
+    await tester.tap(find.text(text));
+    await tester.pumpAndSettle();
+  }
 
-    // 2枚目: 生成画面。人数・ジャンル・時間の選択UIが並ぶ状態。
-    await tester.tap(find.text('はじめる'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('3人'));
-    await tester.tap(find.text('ミステリー'));
-    await tester.tap(find.text('10分'));
-    await tester.pumpAndSettle();
-    await shoot(tester, '02_settings');
-
-    // 3枚目: お題の結果画面。場所・状況・秘密・制約が出そろった状態。
-    // カード見出しが画面上端付近に来る程度だけ手動でスクロールする
-    // （ensureVisibleでボタンまで送るとカード上部の見出しが欠けてしまうため）。
-    await tester.tap(find.text('お題をつくる'));
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -260));
-    await tester.pumpAndSettle();
-    await shoot(tester, '03_result');
-
-    // 4枚目: 役を引く画面。自分だけに見せる役の内容（目的・秘密）。
-    await tester.ensureVisible(find.text('このエチュードを実行する'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('このエチュードを実行する'));
-    await tester.pumpAndSettle();
-    final introButton = find.text('わかりました');
-    if (introButton.evaluate().isNotEmpty) {
-      await tester.tap(introButton);
-      await tester.pumpAndSettle();
+  /// 役を全員分引いて、配役を終える。1 人目の役が出た所で [firstShot] を撮る。
+  Future<void> drawAllRoles(WidgetTester tester, {String? firstShot}) async {
+    if (find.text('わかりました').evaluate().isNotEmpty) {
+      await tapText(tester, 'わかりました');
     }
-    await tester.tap(find.text('一人目の役を引く'));
-    await tester.pumpAndSettle();
-    await shoot(tester, '04_role_draw');
+    for (var i = 0; i < 4; i++) {
+      final draw = find.textContaining('の役を引く');
+      if (draw.evaluate().isEmpty) break;
+      await tester.tap(draw);
+      await tester.pumpAndSettle();
+      if (i == 0 && firstShot != null) await shoot(tester, firstShot);
+      final next = find.text('次の人へ').evaluate().isNotEmpty ? '次の人へ' : '配役完了';
+      await tapText(tester, next);
+    }
+  }
 
-    // 残りの役を引き終えて配役を完了させる。
-    await tester.ensureVisible(find.text('次の人へ'));
+  testWidgets('ストア用スクリーンショット', (tester) async {
+    // 1枚目: 稽古の進行表（30分）。名前回しが済み、ワンワードの時間が動いている所。
+    // ストアの画像にテスト広告を写さないため、広告を消した状態で撮る。
+    final purchases = PurchaseRepository();
+    await purchases.debugSetAdsRemoved(true);
+    await tester.pumpWidget(EtudeApp(purchases: purchases));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('次の人へ'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('二人目の役を引く'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('次の人へ'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('次の人へ'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('三人目の役を引く'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('配役完了'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('配役完了'));
-    await tester.pumpAndSettle();
+    await tapText(tester, '始める：名前回し');
+    await tapText(tester, '済んだ：次へ');
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tapText(tester, '始める：ワンワード・ストーリー');
+    await tester.pump(const Duration(seconds: 2));
+    await shoot(tester, '01_plan');
 
-    // 5枚目: 実演画面。タイマーと、全員に見せてよい条件。
+    // 2枚目: お題に縛りのテープを 2 枚重ねた所。
+    await tapText(tester, '済んだ：次へ');
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tapText(tester, '次へ：A組のお題を引く');
+    await tapText(tester, '＋ 縛りをもう 1 枚');
+    await tapText(tester, '＋ 縛りをもう 1 枚');
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await shoot(tester, '02_ties');
+
+    // 4枚目: 役を引く画面（目的と秘密）。
+    await tapText(tester, '役を配る');
+    await drawAllRoles(tester, firstShot: '04_role_draw');
+
+    // 3枚目: 公演モード。幕を開けて時間が動いている所。
+    await tapText(tester, '公演モードで始める');
+    await tapText(tester, '幕を開けてスタート');
+    await tester.pump(const Duration(seconds: 3));
+    await shoot(tester, '03_show');
+
+    // 5枚目: B組を普通の実演で回し、振り返りの画面。
+    await tapText(tester, '次の組');
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tapText(tester, '次へ：B組のお題を引く');
+    await tapText(tester, '役を配る');
+    await drawAllRoles(tester);
     await tester.ensureVisible(find.text('エチュードを始める'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('エチュードを始める'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
-    await shoot(tester, '05_performance');
-
-    // 6枚目: 振り返り画面。演じた後の問い。
     await tester.tap(find.text('終了する'));
     await tester.pumpAndSettle();
-    await shoot(tester, '06_reflection');
+    await shoot(tester, '05_reflection');
   });
 }
