@@ -106,6 +106,29 @@ void main() {
     expect(proPick.reviewIds, containsAll(['A1', 'B2', 'C4']));
   });
 
+  test('テスト直前で新しい問題が 12 問ぶん要る日も、出し直しの枠は残る', () {
+    final all = _questions();
+    final plan = TestPlan(
+      testDate: today.add(const Duration(days: 3)),
+      units: {'A', 'B'},
+    );
+    final reviews = {
+      for (var i = 0; i < 6; i++)
+        'A$i': ReviewCard(stage: 1, due: today.subtract(Duration(days: i))),
+    };
+    final pick = pickToday(
+      all: all,
+      plan: plan,
+      reviews: reviews,
+      seen: {for (var i = 0; i < 6; i++) 'A$i': false},
+      today: today,
+      pro: false,
+    );
+    expect(pick.all.length, kDailySize);
+    expect(pick.reviewIds.length, kReviewReserve);
+    expect(pick.newIds.length, kDailySize - kReviewReserve);
+  });
+
   test('範囲を解き終えていても 12 問そろう', () {
     final all = _questions();
     final plan = TestPlan(units: {'A'});
