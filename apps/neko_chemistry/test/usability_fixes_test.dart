@@ -130,4 +130,29 @@ void main() {
     expect(find.text('はじめる').hitTestable(), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
   });
+
+  testWidgets('iPad では出題カードを広げ、「つぎへ」も押せる', (tester) async {
+    tester.view.physicalSize = const Size(1032, 1376);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      NekoChemistryApp(purchases: PurchaseRepository(iap: NoStoreIap())),
+    );
+    await _pumpUntil(tester, find.byKey(const ValueKey('start_daily')));
+    await tester.tap(find.byKey(const ValueKey('start_daily')));
+    await tester.pump();
+    await _pumpUntil(tester, find.byKey(const ValueKey('choice_0')));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(
+      tester.getRect(find.byKey(const ValueKey('choice_0'))).width,
+      greaterThan(380),
+    );
+    await tester.tap(find.byKey(const ValueKey('choice_0')));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.tap(find.text('つぎへ'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('2 / 12'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -180,12 +182,13 @@ class _QuizScreenState extends State<QuizScreen> {
                       child: SingleChildScrollView(
                         child: Center(
                           widthFactor: 1,
-                          child: SizedBox(
-                            width: trackSize.width,
-                            height:
-                                trackSize.height +
-                                _buttonGap +
-                                _nextButtonAreaHeight,
+                          child: _ScaleUpOnTablet(
+                            size: Size(
+                              trackSize.width,
+                              trackSize.height +
+                                  _buttonGap +
+                                  _nextButtonAreaHeight,
+                            ),
                             child: Stack(
                               clipBehavior: Clip.none,
                               children: [
@@ -532,6 +535,34 @@ class _CorrectStamp extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// iPad では、スマホの大きさのカードが広い画面の中で小さく浮くので、
+/// 読みやすい幅（640）まで猫ごと拡大する。スマホではそのまま。
+class _ScaleUpOnTablet extends StatelessWidget {
+  const _ScaleUpOnTablet({required this.size, required this.child});
+
+  final Size size;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    final scale = screen.shortestSide < 700
+        ? 1.0
+        : (math.min(screen.width, 640.0) / size.width).clamp(1.0, 1.6);
+    final inner = SizedBox(
+      width: size.width,
+      height: size.height,
+      child: child,
+    );
+    if (scale == 1.0) return inner;
+    return SizedBox(
+      width: size.width * scale,
+      height: size.height * scale,
+      child: FittedBox(child: inner),
     );
   }
 }
