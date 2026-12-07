@@ -29,7 +29,7 @@ class _MockResultScreenState extends State<MockResultScreen> {
   late Map<String, dynamic>? _r = widget.result;
   Object? _error;
 
-  /// 問の一覧の絞り込み: all / wrong（まちがえた。未回答も含む）/ blank（未回答）
+  /// 問の一覧の絞り込み: all / wrong（塗ってまちがえた）/ blank（未回答）
   String _filter = 'all';
 
   @override
@@ -68,7 +68,10 @@ class _MockResultScreenState extends State<MockResultScreen> {
     final counts = {for (final f in const ['all', 'wrong', 'blank']) f: mockFilter(items, f).length};
     final review = (r['review'] as String? ?? '').trim();
     final weak = weakestSubject(bySubject);
-    final weakWrong = weak == null ? const <(int, Map<String, dynamic>)>[] : [for (final e in mockFilter(items, 'wrong')) if (e.$2['subjectLabel'] == weak) e];
+    // 苦手の科目は正答率（未回答も不正解に数える）で決めるので、見直しも未回答を含めた「正解でない問」にする
+    final weakWrong = weak == null ? const <(int, Map<String, dynamic>)>[] : [for (final e in mockFilter(items, 'missed')) if (e.$2['subjectLabel'] == weak) e];
+    final weakBlank = weakWrong.where((e) => e.$2['choice'] == null).length;
+    final weakKind = weakBlank == 0 ? 'まちがい' : weakBlank == weakWrong.length ? '未回答' : 'まちがい・未回答';
     final pro = AppScope.of(context).me?['pro'] == true;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
@@ -109,7 +112,7 @@ class _MockResultScreenState extends State<MockResultScreen> {
                   key: const ValueKey('mock_weak'),
                   onPressed: () => _openItem(weakWrong, 0),
                   icon: const Icon(Icons.replay),
-                  label: Text('$weakのまちがい ${weakWrong.length}問を見直す'),
+                  label: Text('$weakの$weakKind ${weakWrong.length}問を見直す'),
                 ),
               ],
               if (!pro && r['free'] == true) ...[
@@ -155,10 +158,17 @@ class _MockResultScreenState extends State<MockResultScreen> {
       );
 }
 
-/// 結果の絞り込み。番号（0 始まり）と問の組で返す
+/// 結果の絞り込み。番号（0 始まり）と問の組で返す。
+/// wrong は塗ってまちがえた問だけ、blank は未回答、missed は両方（正解でない問。点数・科目の正答率と同じ数え方）
 List<(int, Map<String, dynamic>)> mockFilter(List<Map<String, dynamic>> items, String filter) => [
       for (final (i, it) in items.indexed)
-        if (filter == 'all' || (filter == 'wrong' && it['correct'] != true) || (filter == 'blank' && it['choice'] == null)) (i, it),
+        if (switch (filter) {
+          'wrong' => it['choice'] != null && it['correct'] != true,
+          'blank' => it['choice'] == null,
+          'missed' => it['correct'] != true,
+          _ => true,
+        })
+          (i, it),
     ];
 
 /// 正答率がいちばん低い科目（全問正解の科目だけなら null）

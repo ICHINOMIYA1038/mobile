@@ -20,10 +20,17 @@ class MockResultScreen extends StatefulWidget {
   State<MockResultScreen> createState() => _MockResultScreenState();
 }
 
-/// 問の一覧の絞り込み: all / wrong（すべての欄が合ったわけではない。未回答も含む）/ blank（未回答）。返すのは（元の位置, 問）
+/// 問の一覧の絞り込み: all / wrong（答えて、すべての欄が合ったわけではない）/ blank（未回答）/ missed（wrong と blank の両方）。
+/// 返すのは（元の位置, 問）
 List<(int, Map<String, dynamic>)> mockFilter(List<Map<String, dynamic>> items, String filter) => [
   for (final (i, it) in items.indexed)
-    if (filter == 'all' || (filter == 'wrong' && (it['result'] as Map?)?['correct'] != true) || (filter == 'blank' && it['response'] == null)) (i, it),
+    if (switch (filter) {
+      'wrong' => it['response'] != null && (it['result'] as Map?)?['correct'] != true,
+      'blank' => it['response'] == null,
+      'missed' => (it['result'] as Map?)?['correct'] != true,
+      _ => true,
+    })
+      (i, it),
 ];
 
 class _MockResultScreenState extends State<MockResultScreen> {
