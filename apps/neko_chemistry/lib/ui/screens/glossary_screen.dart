@@ -486,22 +486,26 @@ class _ElementTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: color.withValues(alpha: 0.4)),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              '${info.atomicNumber}',
-              style: TextStyle(fontSize: 8, color: color),
-            ),
-            Text(
-              info.symbol,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: color,
+        // マスの高さは固定なので、文字を大きくする設定では中身ごと縮めて収める。
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                '${info.atomicNumber}',
+                style: TextStyle(fontSize: 10, color: color),
               ),
-            ),
-          ],
+              Text(
+                info.symbol,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

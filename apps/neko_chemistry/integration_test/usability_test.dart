@@ -199,14 +199,31 @@ Future<void> _answer(
   final right = cur?.$2 ?? 0;
   final n = cur?.$1.choices.length ?? 4;
   final pick = wrong ? (right + 1) % n : right;
+  // 文字が大きいと選択肢がカードの下に隠れるので、カードの中を送って出す（送る手数も数える）。
+  final choice = find.byKey(ValueKey('choice_$pick'));
+  if (choice.evaluate().isNotEmpty && choice.hitTestable().evaluate().isEmpty) {
+    s.taps++;
+    await tester.ensureVisible(choice);
+    await _wait(tester, 0.4);
+  }
   await s.tap(tester, find.byKey(ValueKey('choice_$pick')), after: 0.8);
 }
 
-Future<void> _next(WidgetTester tester, _Shooter s) =>
-    s.tap(tester, find.text('つぎへ'), after: 0.8);
+Future<void> _next(WidgetTester tester, _Shooter s) async {
+  final next = find.text('つぎへ');
+  if (next.evaluate().isNotEmpty && next.hitTestable().evaluate().isEmpty) {
+    s.taps++;
+    await tester.ensureVisible(next);
+    await _wait(tester, 0.4);
+  }
+  await s.tap(tester, next, after: 0.8);
+}
 
 Future<void> _run(WidgetTester tester, _Variant v) async {
   await _clear();
+  // 初めての今日の分を終えると、iOS の通知の許可の画面が出る。テストからは押せず、
+  // 後の画面を全部覆うので、聞いた済みにしておく（許可の画面は実機で確かめる）。
+  await ProgressRepository().markAskedNotificationPermission();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await tester.pumpWidget(const NekoChemistryApp());
   await _wait(tester, 2.5);
