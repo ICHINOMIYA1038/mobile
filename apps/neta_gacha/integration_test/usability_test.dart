@@ -217,7 +217,7 @@ Future<void> _run(WidgetTester tester, _Variant v) async {
   await s.tapText(tester, 'コメントが来ない');
   await s.spin(tester, by: find.text('回す'));
   await s.shoot(tester, 'nocomment_card');
-  // 締めは横に送らないと見えない。
+  // 締めは前のほうに置いた（以前は横に送らないと見えなかった）。送った回数を数える。
   final chips = find.byType(ListView).first;
   var swipes = 0;
   while (find.text('締め').hitTestable().evaluate().isEmpty && swipes < 8) {

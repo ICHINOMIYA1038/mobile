@@ -270,10 +270,21 @@ class _VideoClip implements GachaFxClip {
   }
 }
 
+/// 演出の最後の画面で選んだ次の一手。何も選ばずに閉じたら null。
+enum GachaFxAction {
+  /// 話した印を付けて戻る。
+  talked,
+
+  /// 印を付けずにもう 1 回引く。
+  again,
+}
+
 /// 全画面で動画を流し、最後のコマで止めて札の文字を重ねる画面。
 ///
 /// どこを押しても最後のコマへ飛ぶ。札が止まったあとに押すと閉じる。
-class GachaFxRoute extends PageRouteBuilder<void> {
+/// 札の下の「話した」「もう 1 回」を押すと、その一手を結果として返して閉じる
+/// （1 回引くたびの手数を減らすため）。
+class GachaFxRoute extends PageRouteBuilder<GachaFxAction> {
   GachaFxRoute({
     required GachaFxClip clip,
     required bool withSound,
@@ -371,10 +382,14 @@ class _GachaFxViewState extends State<GachaFxView>
       _toEnd(stopClip: true);
       return;
     }
+    _close(null);
+  }
+
+  void _close(GachaFxAction? action) {
     if (_closing) return;
     _closing = true;
     widget.clip.stop();
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(action);
   }
 
   @override
@@ -438,13 +453,131 @@ class _GachaFxViewState extends State<GachaFxView>
                       Positioned(
                         left: 0,
                         right: 0,
-                        bottom: MediaQuery.paddingOf(context).bottom + 28,
+                        bottom: MediaQuery.paddingOf(context).bottom + 92,
                         child: const _BackHint(),
+                      ),
+                      Positioned(
+                        left: 24,
+                        right: 24,
+                        bottom: MediaQuery.paddingOf(context).bottom + 24,
+                        child: _FadeUp(
+                          child: _NextActions(
+                            onTalked: () => _close(GachaFxAction.talked),
+                            onAgain: () => _close(GachaFxAction.again),
+                          ),
+                        ),
                       ),
                     ],
                   ],
                 );
               },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 札の下に置く「話した」「もう 1 回」。戻ってから押し直さずに済むようにする。
+class _NextActions extends StatelessWidget {
+  const _NextActions({required this.onTalked, required this.onAgain});
+
+  final VoidCallback onTalked;
+  final VoidCallback onAgain;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: _FxButton(
+                key: const ValueKey('gacha_fx_talked'),
+                label: '話した',
+                icon: Icons.record_voice_over_rounded,
+                background: const Color(0xFFFF6B4A),
+                border: null,
+                onTap: onTalked,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: _FxButton(
+                key: const ValueKey('gacha_fx_again'),
+                label: 'もう 1 回',
+                icon: Icons.refresh_rounded,
+                background: const Color(0x33FFFFFF),
+                border: const Color(0x99FFFFFF),
+                onTap: onAgain,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FxButton extends StatelessWidget {
+  const _FxButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.background,
+    required this.border,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color background;
+  final Color? border;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: background,
+        shape: StadiumBorder(
+          side: border == null ? BorderSide.none : BorderSide(color: border!),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 52,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              // 文字を大きくする設定でも 1 行に収める（入りきらなければ縮める）。
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 22, color: Colors.white),
+                    const SizedBox(width: 6),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontFamily: 'ZenMaruGothic',
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

@@ -260,6 +260,27 @@ void main() {
     expect(_panelOpacity(tester), 1);
   });
 
+  testWidgets('流れはじめて 2 秒で「タップで飛ばす」が出て、止まると消える', (tester) async {
+    phone(tester);
+    await draw(tester, _nameWith(Rarity.sr));
+    double opacity() => tester
+        .widget<AnimatedOpacity>(
+          find.ancestor(
+            of: find.byKey(const Key('summonSkipHint')),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        )
+        .opacity;
+    expect(opacity(), 0);
+    await tester.pump(const Duration(seconds: 2));
+    expect(opacity(), 1);
+    expect(find.text('タップで飛ばす'), findsOneWidget);
+
+    fake.position = SummonVideoLayout.holdAt(Rarity.sr);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(opacity(), 0);
+  });
+
   testWidgets('同じ名前の 2 回目は、カードが降りてくる所から流す', (tester) async {
     phone(tester);
     final name = _nameWith(Rarity.r);

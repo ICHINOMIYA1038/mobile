@@ -310,10 +310,24 @@ class _PlanScreenState extends State<PlanScreen> {
               icon: const Icon(Icons.workspace_premium_outlined),
               onPressed: () => showRemoveAdsSheet(context),
             ),
-          IconButton(
-            tooltip: 'お題を引く',
-            icon: const Icon(Icons.casino_rounded),
-            onPressed: _openGenerator,
+          // 前の版はお題を引くだけのアプリだった。その入口がさいころだけだと
+          // 見つけにくいので、字を添える。
+          Tooltip(
+            message: 'お題を引く',
+            child: TextButton.icon(
+              onPressed: _openGenerator,
+              style: TextButton.styleFrom(
+                foregroundColor: colors.textPrimary,
+                minimumSize: const Size(44, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+              ),
+              icon: const Icon(Icons.casino_rounded, size: 22),
+              label: const Text(
+                'お題だけ',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                maxLines: 1,
+              ),
+            ),
           ),
           const SizedBox(width: 6),
         ],

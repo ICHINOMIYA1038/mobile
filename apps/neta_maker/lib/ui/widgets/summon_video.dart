@@ -60,6 +60,10 @@ class _SummonVideoStageState extends State<SummonVideoStage> {
   bool _failed = false;
   Duration _startAt = Duration.zero;
 
+  /// 流れはじめて少したったら「タップで飛ばす」を出す（押すと飛ばせることが画面に無かった）。
+  bool _skipHint = false;
+  Timer? _skipHintTimer;
+
   @override
   void initState() {
     super.initState();
@@ -89,6 +93,9 @@ class _SummonVideoStageState extends State<SummonVideoStage> {
         await _c.seekTo(_startAt);
       }
       if (!mounted || _held) return;
+      _skipHintTimer = Timer(const Duration(seconds: 2), () {
+        if (mounted && !_held) setState(() => _skipHint = true);
+      });
       await _c.play();
     } catch (_) {
       _fail();
@@ -175,6 +182,7 @@ class _SummonVideoStageState extends State<SummonVideoStage> {
 
   @override
   void dispose() {
+    _skipHintTimer?.cancel();
     SummonSound.on.removeListener(_applyVolume);
     _c.removeListener(_onTick);
     unawaited(_c.dispose());
@@ -236,7 +244,7 @@ class _SummonVideoStageState extends State<SummonVideoStage> {
               ),
             ],
           );
-          return TweenAnimationBuilder<Matrix4>(
+          final moving = TweenAnimationBuilder<Matrix4>(
             tween: Matrix4Tween(
               end: Matrix4.identity()
                 ..translateByDouble(fit.shift.dx, fit.shift.dy, 0, 1)
@@ -248,7 +256,61 @@ class _SummonVideoStageState extends State<SummonVideoStage> {
                 Transform(transform: m, child: child),
             child: stage,
           );
+          return Stack(
+            children: [
+              Positioned.fill(child: moving),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: MediaQuery.paddingOf(context).bottom + 28,
+                child: _SkipHint(shown: _skipHint && !_held),
+              ),
+            ],
+          );
         },
+      ),
+    );
+  }
+}
+
+class _SkipHint extends StatelessWidget {
+  const _SkipHint({required this.shown});
+
+  final bool shown;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: IgnorePointer(
+        child: AnimatedOpacity(
+          opacity: shown ? 1 : 0,
+          duration: const Duration(milliseconds: 300),
+          child: Center(
+            child: Container(
+              key: const Key('summonSkipHint'),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0x80000000),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.touch_app_rounded, size: 16, color: Colors.white),
+                  SizedBox(width: 4),
+                  Text(
+                    'タップで飛ばす',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
