@@ -12,6 +12,7 @@ import 'package:takken_talk/daily_reminder.dart';
 import 'package:takken_talk/screens/common/reminder_sheet.dart';
 import 'package:takken_talk/screens/home/today_section.dart';
 import 'package:takken_talk/screens/onboarding_screen.dart';
+import 'package:takken_talk/screens/pro/mark_sheet.dart';
 import 'package:takken_talk/state/app_state.dart';
 
 /// 操作性の確かめ（2026-12-07）で見つけた、小さい画面で文字を大きくしたときのはみ出し
@@ -88,5 +89,11 @@ void main() {
   testWidgets('通知を断ったときの知らせから「設定」アプリを開ける', (tester) async {
     final bar = notifyDeniedSnackBar();
     expect(bar.action?.label, '設定を開く');
+  });
+
+  testWidgets('文字を大きく: 解答用紙の楕円の数字が楕円からはみ出さない', (tester) async {
+    await tester.pumpWidget(_app(const Scaffold(body: Center(child: MarkOval(n: 3, marked: false))), scale: 2));
+    // 楕円の大きさは決まっているので、数字には文字の拡大を効かせない（実機の 1.35 倍で下にはみ出していた）
+    expect(tester.widget<Text>(find.text('3')).textScaler, TextScaler.noScaling);
   });
 }

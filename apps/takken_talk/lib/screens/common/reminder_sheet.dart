@@ -124,7 +124,8 @@ Future<(int, int)?> pickReminderTime(BuildContext context, int hour, int minute)
 
 /// 通知の許可が無くて入れられなかったときの知らせ。「設定」アプリのこのアプリの画面へ行けるようにする
 SnackBar notifyDeniedSnackBar() => SnackBar(
-  content: const Text('通知が許可されていません。「設定」アプリで許可すると届きます'),
-  duration: const Duration(seconds: 8),
+  // 文字を大きくした小さい画面でも下のボタンを長く覆わないよう、短く
+  content: const Text('通知が許可されていません'),
+  duration: const Duration(seconds: 6),
   action: SnackBarAction(label: '設定を開く', onPressed: () => launchUrl(Uri.parse('app-settings:'))),
 );
