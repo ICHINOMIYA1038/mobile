@@ -94,7 +94,18 @@ void main() {
     await tester.pump();
     await _pumpUntil(tester, find.byKey(const ValueKey('choice_3')));
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.byKey(const ValueKey('choice_3')).hitTestable(), findsOneWidget);
+    // カードの中を送らなくても、4 つ目の選択肢がカードの見えている範囲に収まる
+    // （画面全体は縦に送れるので、画面に収まるかは問わない）。
+    final choice = tester.getRect(find.byKey(const ValueKey('choice_3')));
+    final card = tester.getRect(
+      find
+          .ancestor(
+            of: find.byKey(const ValueKey('choice_3')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(choice.bottom, lessThanOrEqualTo(card.bottom));
     await tester.pump(const Duration(seconds: 2));
   });
 
