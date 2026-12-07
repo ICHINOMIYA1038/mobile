@@ -32,6 +32,21 @@ enum RoomLayout {
       RoomLayout.oneK;
 }
 
+/// 隣の部屋がどちら側か(窓を上にして見たとき)。図・印・計測の場所を左右に合わせる(採点には使わない)。
+enum NeighborSide {
+  left('左'),
+  right('右');
+
+  const NeighborSide(this.label);
+
+  final String label;
+
+  /// 古い記録(向きを選ぶ前)は右として読む。
+  static NeighborSide fromName(String? name) =>
+      NeighborSide.values.where((s) => s.name == name).firstOrNull ??
+      NeighborSide.right;
+}
+
 /// 1物件(1部屋)分の内見診断。
 class Inspection {
   const Inspection({
@@ -40,6 +55,7 @@ class Inspection {
     required this.createdAt,
     this.memo = '',
     this.layout = RoomLayout.oneK,
+    this.neighborSide = NeighborSide.right,
     this.ambient,
     this.window,
     this.knock,
@@ -52,6 +68,7 @@ class Inspection {
   final DateTime createdAt;
   final String memo;
   final RoomLayout layout;
+  final NeighborSide neighborSide;
   final MeasurementResult? ambient;
   final MeasurementResult? window;
   final ImpulseResult? knock;
@@ -69,6 +86,7 @@ class Inspection {
     String? name,
     String? memo,
     RoomLayout? layout,
+    NeighborSide? neighborSide,
     MeasurementResult? ambient,
     MeasurementResult? window,
     ImpulseResult? knock,
@@ -81,6 +99,7 @@ class Inspection {
       createdAt: createdAt,
       memo: memo ?? this.memo,
       layout: layout ?? this.layout,
+      neighborSide: neighborSide ?? this.neighborSide,
       ambient: ambient ?? this.ambient,
       window: window ?? this.window,
       knock: knock ?? this.knock,
@@ -95,6 +114,7 @@ class Inspection {
     'createdAt': createdAt.toIso8601String(),
     'memo': memo,
     'layout': layout.name,
+    'neighborSide': neighborSide.name,
     'ambient': ambient?.toJson(),
     'window': window?.toJson(),
     'knock': knock?.toJson(),
@@ -114,6 +134,7 @@ class Inspection {
       createdAt: DateTime.parse(json['createdAt'] as String),
       memo: (json['memo'] as String?) ?? '',
       layout: RoomLayout.fromName(json['layout'] as String?),
+      neighborSide: NeighborSide.fromName(json['neighborSide'] as String?),
       ambient: measurement(json['ambient']),
       window: measurement(json['window']),
       knock: impulse(json['knock']),

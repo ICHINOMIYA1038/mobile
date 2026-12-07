@@ -5,14 +5,16 @@ import 'inspection_scorer.dart';
 
 /// 間取り図の形。画面(CustomPainter)と PDF の両方がこの座標で描く。
 ///
-/// 座標は [width]×[height] の箱の中。上が窓(バルコニー・道路側)、右が隣の部屋、
-/// 左下が玄関。どの形でも主の部屋は上側([roomArea])にあり、印の位置は共通。
+/// 座標は [width]×[height] の箱の中。定数は隣の部屋が右の形(上が窓〈バルコニー・道路側〉、
+/// 左下が玄関)で書き、隣が左の部屋では [place] で左右に写して描く。
+/// どの形でも主の部屋は上側([roomArea])にあり、印の位置は共通。
 class FloorPlan {
   const FloorPlan._({
     required this.layout,
     required this.partitions,
     required this.rooms,
     this.counter,
+    this.side = NeighborSide.right,
   });
 
   static const width = 330.0;
@@ -38,6 +40,21 @@ class FloorPlan {
 
   final RoomLayout layout;
 
+  /// 隣の部屋の側。左なら図全体を左右に写す(玄関は右下になる)。
+  final NeighborSide side;
+
+  bool get mirrored => side == NeighborSide.left;
+
+  /// 定数の座標(隣が右の形)を、この図の座標に写す。
+  Offset place(Offset p) => mirrored ? Offset(width - p.dx, p.dy) : p;
+
+  /// 計測の場所(1〜5)の、この図での位置。
+  Offset stepPoint(InspectionStep step) => place(stepPoints[step]!);
+
+  /// 図の外の目印「窓・道路側」「隣の部屋」の位置(文字の中心)。
+  Offset get windowLabelAt => place(const Offset(156, 10));
+  Offset get neighborLabelAt => place(const Offset(314, 98));
+
   /// 間仕切り(細い線)。
   final List<(Offset, Offset)> partitions;
 
@@ -47,7 +64,22 @@ class FloorPlan {
   /// 台所の流し台(ワンルームだけ)。
   final Rect? counter;
 
-  static FloorPlan of(RoomLayout layout) => switch (layout) {
+  static FloorPlan of(
+    RoomLayout layout, {
+    NeighborSide side = NeighborSide.right,
+  }) => _shapes(layout)._withSide(side);
+
+  FloorPlan _withSide(NeighborSide side) => side == this.side
+      ? this
+      : FloorPlan._(
+          layout: layout,
+          partitions: partitions,
+          rooms: rooms,
+          counter: counter,
+          side: side,
+        );
+
+  static FloorPlan _shapes(RoomLayout layout) => switch (layout) {
     RoomLayout.oneRoom => const FloorPlan._(
       layout: RoomLayout.oneRoom,
       partitions: [
@@ -135,6 +167,8 @@ class PlanMark {
   final String key;
   final String label;
   final double penalty;
+
+  /// 隣が右の形での位置。描くときは [FloorPlan.place] で図の向きに写す。
   final Offset anchor;
 
   MarkLevel get level => levelOf(penalty);

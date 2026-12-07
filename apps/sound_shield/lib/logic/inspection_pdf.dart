@@ -162,7 +162,12 @@ class InspectionPdf {
       child: pw.Row(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          planImage(i.layout, PlanMark.fromScore(s), width: 190),
+          planImage(
+            i.layout,
+            PlanMark.fromScore(s),
+            width: 190,
+            side: i.neighborSide,
+          ),
           pw.SizedBox(width: 12),
           pw.Expanded(child: _sectionBody(i, s)),
         ],
@@ -268,8 +273,9 @@ class InspectionPdf {
     RoomLayout layout,
     List<PlanMark> marks, {
     required double width,
+    NeighborSide side = NeighborSide.right,
   }) {
-    final plan = FloorPlan.of(layout);
+    final plan = FloorPlan.of(layout, side: side);
     final k = width / FloorPlan.width;
     final height = FloorPlan.height * k;
     return pw.SizedBox(
@@ -282,9 +288,27 @@ class InspectionPdf {
             painter: (canvas, size) =>
                 _paintPlan(canvas, plan, marks, k, size.y),
           ),
+          // 隣の部屋の目印(縦書き)。向きを取り違えないよう、図の外に出す。
+          pw.Positioned(
+            left: plan.neighborLabelAt.dx * k - 6,
+            top: plan.neighborLabelAt.dy * k - 24,
+            child: pw.SizedBox(
+              width: 12,
+              child: pw.Text(
+                '隣\nの\n部\n屋',
+                textAlign: pw.TextAlign.center,
+                style: pw.TextStyle(
+                  fontSize: 9,
+                  lineSpacing: -2.5,
+                  fontWeight: pw.FontWeight.bold,
+                  color: _ink,
+                ),
+              ),
+            ),
+          ),
           for (final m in marks)
             pw.Positioned(
-              left: m.anchor.dx * k - _chipWidth(m.text) / 2,
+              left: plan.place(m.anchor).dx * k - _chipWidth(m.text) / 2,
               top: m.anchor.dy * k - 7,
               child: pw.Container(
                 width: _chipWidth(m.text),
@@ -337,8 +361,8 @@ class InspectionPdf {
     double k,
     double h,
   ) {
-    // PDF は左下が原点なので、上下を返す。
-    double x(double v) => v * k;
+    // PDF は左下が原点なので、上下を返す。隣が左なら左右も返す(座標は隣が右の形で書く)。
+    double x(double v) => plan.place(Offset(v, 0)).dx * k;
     double y(double v) => h - v * k;
     void line(Offset a, Offset b) {
       canvas
@@ -346,19 +370,25 @@ class InspectionPdf {
         ..lineTo(x(b.dx), y(b.dy));
     }
 
+    void rect(Rect r) => canvas.drawRect(
+      math.min(x(r.left), x(r.right)),
+      y(r.bottom),
+      r.width * k,
+      r.height * k,
+    );
+
     for (final m in marks) {
       final c = _levelColor(m.level);
       switch (m.key) {
         case 'window':
-          canvas
-            ..setFillColor(PdfColor(c.red, c.green, c.blue, 0.3))
-            ..drawRect(
-              x(FloorPlan.windowFrom.dx - 4),
-              y(FloorPlan.windowFrom.dy + 8),
-              (FloorPlan.windowTo.dx - FloorPlan.windowFrom.dx + 8) * k,
-              16 * k,
-            )
-            ..fillPath();
+          canvas.setFillColor(PdfColor(c.red, c.green, c.blue, 0.3));
+          rect(
+            Rect.fromPoints(
+              FloorPlan.windowFrom.translate(-4, -8),
+              FloorPlan.windowTo.translate(4, 8),
+            ),
+          );
+          canvas.fillPath();
         case 'neighbor' || 'wall':
           final from = m.key == 'wall'
               ? FloorPlan.wallFrom
@@ -383,8 +413,9 @@ class InspectionPdf {
     final o = FloorPlan.outer;
     canvas
       ..setStrokeColor(_ink)
-      ..setLineWidth(5 * k)
-      ..drawRect(x(o.left), y(o.bottom), o.width * k, o.height * k)
+      ..setLineWidth(5 * k);
+    rect(o);
+    canvas
       ..strokePath()
       ..setLineWidth(2.5 * k);
     for (final (a, b) in plan.partitions) {
@@ -392,10 +423,9 @@ class InspectionPdf {
     }
     canvas.strokePath();
     if (plan.counter case final r?) {
-      canvas
-        ..setLineWidth(1.2 * k)
-        ..drawRect(x(r.left), y(r.bottom), r.width * k, r.height * k)
-        ..strokePath();
+      canvas.setLineWidth(1.2 * k);
+      rect(r);
+      canvas.strokePath();
     }
     // 窓は外壁を白で抜いて 2 本線。ドアも外壁を抜く。
     canvas

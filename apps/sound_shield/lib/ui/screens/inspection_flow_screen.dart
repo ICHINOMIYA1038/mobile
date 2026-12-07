@@ -53,6 +53,20 @@ class _InspectionFlowScreenState extends State<InspectionFlowScreen> {
     });
   }
 
+  bool _sideFromLast = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 新しい診断の隣の向きは、前に選んだ向き(ホームの図と同じ)から始める。
+    if (_sideFromLast || widget.existing != null) return;
+    _sideFromLast = true;
+    final last = AppScope.of(context).inspections.inspections.firstOrNull;
+    if (last != null) {
+      _inspection = _inspection.copyWith(neighborSide: last.neighborSide);
+    }
+  }
+
   @override
   void dispose() {
     // 待機中に画面を離れたらネイティブ側の待機も止める。
@@ -271,7 +285,21 @@ class _InspectionFlowScreenState extends State<InspectionFlowScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    FloorPlanView(layout: _inspection.layout, showSteps: true),
+                    NeighborSidePicker(
+                      value: _inspection.neighborSide,
+                      onChanged: (v) => setState(
+                        () =>
+                            _inspection = _inspection.copyWith(neighborSide: v),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    FloorPlanView(
+                      layout: _inspection.layout,
+                      side: _inspection.neighborSide,
+                      showSteps: true,
+                    ),
+                    const SizedBox(height: 4),
+                    const PlanShapeNote(),
                     const SizedBox(height: 8),
                     for (final (i, step) in InspectionStep.values.indexed)
                       FadeSlideIn(
