@@ -109,3 +109,9 @@ flutter test
 - アプリの紹介ページ（https://nullstead.com/apps/neko-chemistry/）: タイトル・構造化データ・FAQ に「無料」「広告やアクセス解析も一切なし」「広告・アクセス解析なし」がある。広告とアクセス解析の記述を今に合わせる（タイトルの「無料」は Web なので 2.3.7 の対象外だが、FAQ の「広告はありますか？」の答えは直す）
 - AdMob: 「プライバシーとメッセージ」の EEA/UK 向け同意メッセージをこのアプリにも当てる。版が出たら app-ads.txt の確認が通るかを見る
 - 実機の確認（TestFlight のビルド 5）: バナーが結果画面と用語集の一覧の下にだけ出ること
+
+## 2026-12-08 ビルド 6 で審査に提出
+
+- 最新の origin/main（c69f1de）から `1.1.0+6` を作り直し、altool でアップロード。版 1.1.0（`577dea4c-…`）への添付と審査の提出は、App のプライバシーの回答を直してから行う（`attach_submit.py 6795530032 577dea4c-4732-46a2-94a9-a2d3f4a1124a 6`）
+- 署名: `takken.keychain` を `bws-run` の KEYCHAIN_PASSWORD で開け、手動署名の ExportOptions（プロファイル「Neko Chemistry App Store」）で書き出した
+- 12-08: App のプライバシー（デバイス ID にサードパーティ広告、広告データ）を ASC Web で公開、Web のプライバシーポリシー（12-07 更新）と AdMob の GDPR メッセージも済。そのあと `attach_submit.py` でビルド 6 を添付して提出、WAITING_FOR_REVIEW
