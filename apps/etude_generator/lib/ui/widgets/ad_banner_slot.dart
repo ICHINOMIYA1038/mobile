@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../../data/ad_service.dart';
+import '../../data/purchase_repository.dart';
 import '../../theme/app_colors.dart';
 
 /// 実演画面・振り返り画面の中に置く控えめなバナー。
@@ -11,8 +12,13 @@ import '../../theme/app_colors.dart';
 /// `test/no_ads_during_activity_test.dart` がこの約束を検証している。
 ///
 /// 読み込めなかった場合は高さ0で消える（枠だけ残して場所を取らない）。
+/// 広告を消す買い切りを持っている人には、読み込みもしない。
 class AdBannerSlot extends StatefulWidget {
   const AdBannerSlot({super.key});
+
+  /// 広告の読み込みを頼んだ回数。テストで「買った人には頼まない」を確かめる。
+  @visibleForTesting
+  static int debugLoadRequests = 0;
 
   @override
   State<AdBannerSlot> createState() => _AdBannerSlotState();
@@ -23,6 +29,7 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
   bool _requested = false;
 
   Future<void> _load(int width) async {
+    AdBannerSlot.debugLoadRequests++;
     final banner = await AdService().loadBanner(width: width);
     if (!mounted) {
       banner?.dispose();
@@ -39,6 +46,12 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
 
   @override
   Widget build(BuildContext context) {
+    if (PurchaseScope.adsRemoved(context)) {
+      // 画面を開いたまま買った場合も、出ていた広告をその場で外す。
+      _banner?.dispose();
+      _banner = null;
+      return const SizedBox.shrink();
+    }
     // 画面幅ではなく、このスロットに実際に与えられた幅でアダプティブサイズを決める。
     // 親のListViewに左右22ptの余白があるため、画面幅で要求すると右端が44pt
     // 切れた状態で描画されていた（AdMobの視認性ポリシー上もまずい）。

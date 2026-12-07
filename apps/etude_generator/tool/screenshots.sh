@@ -40,6 +40,9 @@ BUNDLE_ID="com.gikyokutosyokan.etude"
 xcrun simctl boot "$UDID" 2>/dev/null || true
 # 起動しきる前に流し込むと落ちるので待つ
 xcrun simctl bootstatus "$UDID" -b
+# ステータスバーを Apple の見本と同じ 9:41・電池満タンにそろえる
+xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+  --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
 
 mkdir -p "$OUT_DIR"
 
