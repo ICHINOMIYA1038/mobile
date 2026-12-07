@@ -4,8 +4,10 @@ import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../data/progress_repository.dart';
 import '../../logic/quiz_controller.dart';
 import '../theme.dart';
+import '../widgets/ad_banner_slot.dart';
 import '../widgets/cat_mascot.dart' show CatAccessory;
 import '../widgets/result_cat_show.dart';
 import 'quiz_screen.dart';
@@ -25,10 +27,21 @@ class ResultScreen extends StatefulWidget {
 }
 
 class _ResultScreenState extends State<ResultScreen> {
+  /// 下にバナーを出すか。今日の分の結果だけで、はじめての今日の分では出さない。
+  bool _showAd = false;
+
+  Future<void> _decideAd() async {
+    final answered = await ProgressRepository().loadTotalAnswered();
+    // 今日の分を 1 回終えただけ（＝初回）なら、解いた数は今日の分の数以下。
+    final firstTime = answered <= widget.controller.dailyTotal;
+    if (!firstTime && mounted) setState(() => _showAd = true);
+  }
+
   @override
   void initState() {
     super.initState();
     if (widget.controller.isDaily) {
+      unawaited(_decideAd());
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         Celebration.burst(context, colors: const [nekoOrange, labMint]);
@@ -53,6 +66,7 @@ class _ResultScreenState extends State<ResultScreen> {
         title: Text(daily ? '今日の分' : '結果'),
         automaticallyImplyLeading: !daily,
       ),
+      bottomNavigationBar: _showAd ? const AdBannerSlot() : null,
       body: SafeArea(
         child: Center(
           child: Padding(

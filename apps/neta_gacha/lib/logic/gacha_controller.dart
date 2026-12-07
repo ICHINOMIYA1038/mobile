@@ -52,7 +52,25 @@ class GachaController extends ChangeNotifier {
   final DateTime Function() _clock;
 
   static const _interstitialInterval = 5;
+
+  /// 全画面広告どうしの間はこれ以上あける（5 回引いても 60 秒たっていなければ次に回す）。
+  static const interstitialMinGap = Duration(seconds: 60);
   static int _drawsSinceInterstitial = 0;
+
+  /// 前回全画面広告の番が来た（または出した）時刻。まだなら、この起動で最初に引いた時刻。
+  static DateTime? _lastInterstitialAt;
+
+  /// テストの間で回数と時刻を持ち越さないようにする。
+  @visibleForTesting
+  static void resetInterstitialPacing() {
+    _drawsSinceInterstitial = 0;
+    _lastInterstitialAt = null;
+  }
+
+  bool get _minGapPassed {
+    final last = _lastInterstitialAt;
+    return last == null || _clock().difference(last) >= interstitialMinGap;
+  }
 
   String _situationId;
   String get situationId => _situationId;
@@ -154,14 +172,21 @@ class GachaController extends ChangeNotifier {
 
   /// 配信モードを閉じたとき、全画面広告を 1 回出してよいか（配信中は 1 回も出さない）。
   bool takeLiveCloseInterstitial() {
-    final due = _liveDraws >= _interstitialInterval;
+    final due = _liveDraws >= _interstitialInterval && _minGapPassed;
     _liveDraws = 0;
-    if (due) _drawsSinceInterstitial = 0;
+    if (due) {
+      _drawsSinceInterstitial = 0;
+      _lastInterstitialAt = _clock();
+    }
     return due;
   }
 
   /// 事前読み込み済みの全画面広告を表示する(画面がまだ表示中のときだけ呼ぶこと)。
-  Future<bool> showInterstitial() => _adService.showInterstitial();
+  Future<bool> showInterstitial() async {
+    final shown = await _adService.showInterstitial();
+    if (shown) _lastInterstitialAt = _clock();
+    return shown;
+  }
 
   /// お題を1件抽選する。プールが空(NG設定で全滅した等)ならfalseを返す。
   ///
@@ -188,13 +213,16 @@ class GachaController extends ChangeNotifier {
     await _historyRepository.recordShown(_situationId, picked.id);
     notifyListeners();
 
+    _lastInterstitialAt ??= _clock();
     if (live) {
       _liveDraws++;
     } else {
       _drawsSinceInterstitial++;
-      if (_drawsSinceInterstitial >= _interstitialInterval) {
+      // 5 回目でも前回から 60 秒たっていなければ出さず、たった後の次の抽選で出す。
+      if (_drawsSinceInterstitial >= _interstitialInterval && _minGapPassed) {
         _drawsSinceInterstitial = 0;
         _interstitialDue = true;
+        _lastInterstitialAt = _clock();
       }
     }
     return true;

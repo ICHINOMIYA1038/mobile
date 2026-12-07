@@ -9,6 +9,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../data/notification_service.dart';
 import '../../data/progress_repository.dart';
 import '../theme.dart';
+import '../widgets/privacy_options_action.dart';
 import '../widgets/cat_mascot.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -117,7 +118,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final colors = AppColors.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('設定')),
+      // EEA/UK などでは広告の同意を見直す入り口を出す（それ以外では何も出ない）。
+      appBar: AppBar(
+        title: const Text('設定'),
+        actions: const [PrivacyOptionsAction()],
+      ),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ListView(

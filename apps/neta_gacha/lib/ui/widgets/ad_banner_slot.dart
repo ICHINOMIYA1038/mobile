@@ -1,3 +1,4 @@
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -30,7 +31,12 @@ class _AdBannerSlotState extends State<AdBannerSlot> {
 
   Future<void> _load() async {
     final width = MediaQuery.of(context).size.width.truncate();
-    final banner = await AdService().loadBanner(width: width);
+    // 失敗したら少し待って 2 回まで読み直す（在庫切れ・通信の一瞬の途切れを拾う）。
+    final banner = await loadWithRetry(
+      () => AdService().loadBanner(width: width),
+      delays: AdService.retryOnFailure ? kBannerRetryDelays : const [],
+      shouldStop: () => !mounted,
+    );
     if (!mounted) {
       banner?.dispose();
       return;

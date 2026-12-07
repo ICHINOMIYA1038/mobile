@@ -5,6 +5,7 @@ import '../../data/app_scope.dart';
 import '../../logic/inspection_scorer.dart';
 import '../../models/inspection.dart';
 import '../widgets/floor_plan_view.dart';
+import '../widgets/privacy_options_action.dart';
 import 'ar_map_screen.dart';
 import 'before_after_screen.dart';
 import 'calibration_screen.dart';
@@ -27,6 +28,8 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Sound Shield'),
         actions: [
+          // EEA/UK などでは広告の同意を見直す入り口を出す（それ以外では何も出ない）。
+          const PrivacyOptionsAction(),
           IconButton(
             tooltip: '騒音計の校正',
             icon: const Icon(Icons.tune),
