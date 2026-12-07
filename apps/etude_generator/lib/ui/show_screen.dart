@@ -213,18 +213,29 @@ class _ShowScreenState extends State<ShowScreen>
                                   horizontal: 20,
                                 ),
                                 child: LayoutBuilder(
-                                  builder: (context, c) => Center(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: SizedBox(
-                                        width: c.maxWidth,
-                                        child: _Board(
-                                          title: widget.prompt.title,
-                                          tapes: tapes,
+                                  builder: (context, c) {
+                                    Widget board = _Board(
+                                      title: widget.prompt.title,
+                                      tapes: tapes,
+                                    );
+                                    // 低い画面では文字の拡大を止めてから縮める
+                                    // （札ごと縮めると幅も細くなり、1 行が数文字になる）。
+                                    if (c.maxHeight < 520) {
+                                      board = MediaQuery.withClampedTextScaling(
+                                        maxScaleFactor: 1,
+                                        child: board,
+                                      );
+                                    }
+                                    return Center(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: SizedBox(
+                                          width: c.maxWidth,
+                                          child: board,
                                         ),
                                       ),
-                                    ),
-                                  ),
+                                    );
+                                  },
                                 ),
                               ),
                             ),

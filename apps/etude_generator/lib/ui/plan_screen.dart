@@ -43,6 +43,15 @@ class _PlanScreenState extends State<PlanScreen> {
   /// 済の印を弾ませるのは、いま済ませた行だけ（開き直したときは静かに出す）。
   final Set<PlanItem> _justDone = {};
 
+  /// 行を順に出す動きは、開いた直後に一度だけ。送って作り直された行まで
+  /// 遅れて出ると、長い進行表を下へ送ったときに一瞬空白に見える。
+  DateTime? _shownAt;
+  bool get _introOver {
+    final shownAt = _shownAt;
+    return shownAt != null &&
+        clock.now().difference(shownAt) > const Duration(milliseconds: 900);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -58,6 +67,7 @@ class _PlanScreenState extends State<PlanScreen> {
       _plan = plan;
       _days = days;
     });
+    _shownAt = clock.now();
   }
 
   // 広告を出す画面に着く前に、同意の確認（UMP）と SDK の準備を済ませておく。
@@ -429,22 +439,20 @@ class _PlanScreenState extends State<PlanScreen> {
       itemBuilder: (context, i) {
         final item = plan.items[i];
         final isCurrent = i == current;
+        final row = _PlanRow(
+          item: item,
+          colorIndex: i,
+          current: isCurrent,
+          running: isCurrent && _running,
+          secondsLeft: _secondsLeft,
+          animateSeal: _justDone.contains(item),
+          onTap: item.done ? null : () => _editItem(item),
+        );
         return ReorderableDelayedDragStartListener(
           key: ObjectKey(item),
           index: i,
           enabled: !item.done,
-          child: FadeSlideIn(
-            index: i,
-            child: _PlanRow(
-              item: item,
-              colorIndex: i,
-              current: isCurrent,
-              running: isCurrent && _running,
-              secondsLeft: _secondsLeft,
-              animateSeal: _justDone.contains(item),
-              onTap: item.done ? null : () => _editItem(item),
-            ),
-          ),
+          child: _introOver ? row : FadeSlideIn(index: i, child: row),
         );
       },
     );

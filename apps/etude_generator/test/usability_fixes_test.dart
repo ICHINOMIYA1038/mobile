@@ -1,4 +1,5 @@
 // 操作性の確かめ（2026-12-07）で見つけた不具合の再発を防ぐ。
+import 'package:app_polish/app_polish.dart';
 import 'package:etude_generator/data/purchase_repository.dart';
 import 'package:etude_generator/data/session_plan.dart';
 import 'package:etude_generator/main.dart';
@@ -261,5 +262,23 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byTooltip('お気に入りから削除'), findsOneWidget);
+  });
+
+  testWidgets('長い進行表を下へ送っても、行が遅れて出てこない（出す動きは開いた直後だけ）', (tester) async {
+    await phone(tester);
+    for (var i = 0; i < 17; i++) {
+      await tester.ensureVisible(find.text('エチュードを足す'));
+      await tester.tap(find.text('エチュードを足す'));
+      await tester.pump(const Duration(milliseconds: 80));
+    }
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -6000));
+    await tester.pump();
+    final row = find.text('振り返り');
+    expect(row, findsOneWidget);
+    expect(
+      find.ancestor(of: row, matching: find.byType(FadeSlideIn)),
+      findsNothing,
+    );
   });
 }
