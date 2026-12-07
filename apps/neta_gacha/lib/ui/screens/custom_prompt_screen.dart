@@ -1,3 +1,4 @@
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/custom_prompt_repository.dart';
@@ -112,9 +113,9 @@ class _CustomPromptScreenState extends State<CustomPromptScreen> {
     if (text == null || text.isEmpty) return;
     if (_all.any((p) => p.situationId == situationId && p.text == text)) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('同じお題がすでに登録されています')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('同じお題がすでに登録されています')));
       return;
     }
 
@@ -176,7 +177,10 @@ class _CustomPromptScreenState extends State<CustomPromptScreen> {
                             ),
                           )
                         : ListView.builder(
-                            padding: const EdgeInsets.all(16),
+                            padding: readablePadding(
+                              context,
+                              const EdgeInsets.all(16),
+                            ),
                             itemCount: _filtered.length,
                             itemBuilder: (context, index) {
                               final prompt = _filtered[index];

@@ -137,7 +137,7 @@ class _QuizScreenState extends State<QuizScreen> {
             );
 
             return SafeArea(
-              child: Column(
+              child: ReadableWidth(child: Column(
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(
@@ -232,7 +232,7 @@ class _QuizScreenState extends State<QuizScreen> {
                     ),
                   ),
                 ],
-              ),
+              )),
             );
           },
         ),

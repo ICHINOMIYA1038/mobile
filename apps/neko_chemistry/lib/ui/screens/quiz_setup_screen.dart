@@ -1,3 +1,4 @@
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/units.dart';
@@ -39,7 +40,7 @@ class _QuizSetupScreenState extends State<QuizSetupScreen> {
       appBar: AppBar(title: Text(widget.byUnit ? '分野を選んで挑戦' : 'ランダムに挑戦')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: readablePadding(context, const EdgeInsets.all(20)),
           children: [
             if (widget.byUnit) ...[
               Row(

@@ -286,7 +286,10 @@ class _PlanScreenState extends State<PlanScreen> {
                 children: [
                   Expanded(
                     child: ListView(
-                      padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
+                      padding: readablePadding(
+                        context,
+                        const EdgeInsets.fromLTRB(22, 0, 22, 20),
+                      ),
                       children: [
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -337,7 +340,10 @@ class _PlanScreenState extends State<PlanScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 0, 22, 10),
+                    padding: readablePadding(
+                      context,
+                      const EdgeInsets.fromLTRB(22, 0, 22, 10),
+                    ),
                     child: _buildMainButton(plan),
                   ),
                   const AdBannerSlot(),

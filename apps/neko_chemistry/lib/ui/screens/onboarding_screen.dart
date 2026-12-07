@@ -85,7 +85,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Column(
+        child: ReadableWidth(child: Column(
           children: [
             Row(
               children: [
@@ -131,7 +131,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }

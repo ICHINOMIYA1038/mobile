@@ -99,7 +99,7 @@ class _RangeScreenState extends State<RangeScreen> {
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+              padding: readablePadding(context, const EdgeInsets.fromLTRB(20, 4, 20, 28)),
               children: [
                 Material(
                   color: colors.cardBackground,

@@ -1,3 +1,4 @@
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../logic/study_controller.dart';
@@ -57,7 +58,7 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: SafeArea(
+      body: ReadableWidth(child: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
             child: ConstrainedBox(
@@ -123,7 +124,7 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 
@@ -398,7 +399,7 @@ class _LoadFailed extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('シンプルに学ぶ宅建')),
-      body: SafeArea(
+      body: ReadableWidth(child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -444,7 +445,7 @@ class _LoadFailed extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

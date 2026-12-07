@@ -1,3 +1,4 @@
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/recent_names.dart';
@@ -93,7 +94,10 @@ class _PartyInputScreenState extends State<PartyInputScreen> {
             children: [
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                  padding: readablePadding(
+                    context,
+                    const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                  ),
                   children: [
                     for (var i = 0; i < partyMaxMembers; i++) ...[
                       TextField(
@@ -161,7 +165,10 @@ class _PartyInputScreenState extends State<PartyInputScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                padding: readablePadding(
+                  context,
+                  const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                ),
                 child: AnimatedOpacity(
                   opacity: ready ? 1 : 0.4,
                   duration: const Duration(milliseconds: 150),

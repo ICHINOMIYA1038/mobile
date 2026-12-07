@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/terms_data.dart';
@@ -57,7 +58,7 @@ class QuizScreen extends StatelessWidget {
         ),
         title: Text('$solved問'),
       ),
-      body: SafeArea(
+      body: ReadableWidth(child: SafeArea(
         child: Column(
           children: [
             Expanded(
@@ -124,7 +125,7 @@ class QuizScreen extends StatelessWidget {
             ),
           ],
         ),
-      ),
+      )),
       ),
     );
   }

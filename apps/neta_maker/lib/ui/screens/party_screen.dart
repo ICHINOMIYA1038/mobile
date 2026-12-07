@@ -49,7 +49,10 @@ class _PartyScreenState extends State<PartyScreen> {
         child: SafeArea(
           top: false,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            padding: readablePadding(
+              context,
+              const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            ),
             children: [
               RepaintBoundary(
                 key: _boundary,

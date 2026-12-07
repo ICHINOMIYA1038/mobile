@@ -46,6 +46,10 @@ void main() {
   }
 
   testWidgets('15分の進行表を最後まで回すと、済の印と今月の回数がつく', (tester) async {
+    // スマホの画面で回す（iPad 幅では中身が 640 に収まり、縦に長くなる）。
+    tester.view.physicalSize = const Size(1179, 2556);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(const EtudeApp());
     await tester.pumpAndSettle();
 

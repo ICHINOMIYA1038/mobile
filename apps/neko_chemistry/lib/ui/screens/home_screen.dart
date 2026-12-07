@@ -97,7 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
+                padding: readablePadding(context, const EdgeInsets.fromLTRB(22, 0, 22, 24)),
                 children: [
                   Text(
                     jpDate(s.today),

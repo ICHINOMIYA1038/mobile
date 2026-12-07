@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -168,10 +169,15 @@ class _GachaStageState extends State<GachaStage>
           machineSize.width,
           machineSize.height,
         );
-        final slot = Rect.fromLTWH(
-          kCardSlot.left * size.width,
-          kCardSlot.top * size.height,
+        // iPad では札が横いっぱいに伸びて 1 行が長くなるので、幅を読みやすい所で止めて中央に置く。
+        final slotWidth = math.min(
           kCardSlot.width * size.width,
+          readableMaxWidth - 40,
+        );
+        final slot = Rect.fromLTWH(
+          (size.width - slotWidth) / 2,
+          kCardSlot.top * size.height,
+          slotWidth,
           kCardSlot.height * size.height,
         );
 
@@ -180,7 +186,9 @@ class _GachaStageState extends State<GachaStage>
           builder: (context, _) {
             final t = widget.drawSequence == 0 ? 0.0 : _c.value;
             final hasCard =
-                widget.card != null && widget.drawSequence > 0 && !_videoPlaying;
+                widget.card != null &&
+                widget.drawSequence > 0 &&
+                !_videoPlaying;
             final cardT = hasCard ? _seg(t, _T.cardStart, 1) : 0.0;
 
             // カプセルの落ちる先（機械の左下の手前）。

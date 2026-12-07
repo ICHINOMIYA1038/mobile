@@ -150,7 +150,10 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                  padding: readablePadding(
+                    context,
+                    const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                  ),
                   children: [
                     Text(
                       appDisplayName,
@@ -223,7 +226,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                padding: readablePadding(
+                  context,
+                  const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                ),
                 child: Pressable(
                   onTap: _go,
                   child: Container(

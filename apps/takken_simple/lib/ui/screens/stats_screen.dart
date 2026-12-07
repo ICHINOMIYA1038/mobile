@@ -1,3 +1,4 @@
+import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -32,7 +33,7 @@ class StatsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('成績')),
-      body: SafeArea(
+      body: ReadableWidth(child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
@@ -82,7 +83,7 @@ class StatsScreen extends StatelessWidget {
             const _AboutSection(),
           ],
         ),
-      ),
+      )),
     );
   }
 }

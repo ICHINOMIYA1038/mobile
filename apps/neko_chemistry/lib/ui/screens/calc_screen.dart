@@ -58,7 +58,7 @@ class _CalcScreenState extends State<CalcScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('計算トレーナー')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        padding: readablePadding(context, const EdgeInsets.fromLTRB(20, 4, 20, 24)),
         children: [
           for (final (i, c) in kCalcCategories.indexed)
             FadeSlideIn(
@@ -387,7 +387,7 @@ class _CalcTrainerScreenState extends State<CalcTrainerScreen> {
         ],
       ),
       body: SafeArea(
-        child: Column(
+        child: ReadableWidth(child: Column(
           children: [
             Expanded(
               child: ListView(
@@ -489,7 +489,7 @@ class _CalcTrainerScreenState extends State<CalcTrainerScreen> {
                 ),
               ),
           ],
-        ),
+        )),
       ),
     );
   }

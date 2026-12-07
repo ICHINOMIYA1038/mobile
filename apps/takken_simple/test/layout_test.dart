@@ -94,4 +94,30 @@ void main() {
       expect(find.text('合格グラフ'), findsOneWidget);
     });
   });
+
+  group('iPad', () {
+    for (final size in const [Size(1024, 1366), Size(1366, 1024)]) {
+      testWidgets('${size.width.toInt()} 幅でホーム・出題・合格グラフが中央 640 に収まる', (
+        tester,
+      ) async {
+        await launchAt(tester, size);
+        final lo = (size.width - 640) / 2;
+        void expectInside(Finder f) {
+          final r = tester.getRect(f.first);
+          expect(r.left, greaterThanOrEqualTo(lo), reason: '$f');
+          expect(r.right, lessThanOrEqualTo(lo + 640), reason: '$f');
+        }
+
+        expectInside(find.text('5問はじめる'));
+        await tester.tap(find.byIcon(Icons.bar_chart_rounded));
+        await tester.pumpAndSettle();
+        expectInside(find.text('合格ライン 36点'));
+        await tester.pumpWidget(const SizedBox());
+        await launchAt(tester, size);
+        await tester.tap(find.text('5問はじめる'));
+        await tester.pumpAndSettle();
+        expectInside(find.text('○'));
+      });
+    }
+  });
 }

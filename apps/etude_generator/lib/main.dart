@@ -90,9 +90,32 @@ class _EtudeAppState extends State<EtudeApp> {
       themeMode: ThemeMode.system,
       theme: _themeFor(AppColors.light, Brightness.light),
       darkTheme: _themeFor(AppColors.dark, Brightness.dark),
-      builder: (context, child) =>
-          PurchaseScope(repository: _purchases, child: child!),
+      builder: (context, child) => _TabletTextScale(
+        child: PurchaseScope(repository: _purchases, child: child!),
+      ),
       home: const PlanScreen(),
+    );
+  }
+}
+
+/// iPad では稽古場で少し離れて見るので、文字をひと回り大きくする（スマホは変えない）。
+/// 中身の幅は各画面で 640 までに抑えているので、大きくしても 1 行が長くなりすぎない。
+class _TabletTextScale extends StatelessWidget {
+  const _TabletTextScale({required this.child});
+
+  final Widget child;
+
+  static const _factor = 1.2;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    // iPad の短い辺は最小でも 744（mini）。iPhone は 440 まで。
+    if (media.size.shortestSide < 700) return child;
+    final base = media.textScaler.scale(14) / 14;
+    return MediaQuery(
+      data: media.copyWith(textScaler: TextScaler.linear(base * _factor)),
+      child: child,
     );
   }
 }
@@ -199,7 +222,10 @@ class _GeneratorScreenState extends State<GeneratorScreen> {
         child: SafeArea(
           top: false,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+            padding: readablePadding(
+              context,
+              const EdgeInsets.fromLTRB(20, 20, 20, 40),
+            ),
             children: [
               Text(
                 '今日のエチュード',
@@ -905,7 +931,10 @@ class _RoleDrawScreenState extends State<RoleDrawScreen> {
       key: ValueKey('$_playerIndex-$_revealed'),
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 30),
+          padding: readablePadding(
+            context,
+            const EdgeInsets.fromLTRB(24, 28, 24, 30),
+          ),
           sliver: SliverFillRemaining(
             hasScrollBody: false,
             child: Column(
@@ -984,7 +1013,10 @@ class _RoleDrawScreenState extends State<RoleDrawScreen> {
     final colors = context.colors;
     return Padding(
       key: const ValueKey('ready'),
-      padding: const EdgeInsets.fromLTRB(24, 36, 24, 30),
+      padding: readablePadding(
+        context,
+        const EdgeInsets.fromLTRB(24, 36, 24, 30),
+      ),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1234,7 +1266,10 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
           child: SafeArea(
             top: false,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(22, 24, 22, 36),
+              padding: readablePadding(
+                context,
+                const EdgeInsets.fromLTRB(22, 24, 22, 36),
+              ),
               children: [
                 Text(
                   'NOW PLAYING  ●',
@@ -1427,7 +1462,10 @@ class ReflectionScreen extends StatelessWidget {
           child: SafeArea(
             top: false,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(22, 30, 22, 36),
+              padding: readablePadding(
+                context,
+                const EdgeInsets.fromLTRB(22, 30, 22, 36),
+              ),
               children: [
                 const Text(
                   'おつかれさまでした。',
@@ -1858,7 +1896,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           child: _prompts.isEmpty
               ? const _EmptyFavorites()
               : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+                  padding: readablePadding(
+                    context,
+                    const EdgeInsets.fromLTRB(20, 20, 20, 40),
+                  ),
                   itemCount: filtered.length + 1,
                   separatorBuilder: (_, index) =>
                       SizedBox(height: index == 0 ? 22 : 14),

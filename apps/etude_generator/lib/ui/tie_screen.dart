@@ -118,7 +118,10 @@ class _TieScreenState extends State<TieScreen> {
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+                padding: readablePadding(
+                  context,
+                  const EdgeInsets.fromLTRB(22, 12, 22, 24),
+                ),
                 children: [
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 280),
@@ -178,7 +181,10 @@ class _TieScreenState extends State<TieScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
+              padding: readablePadding(
+                context,
+                const EdgeInsets.fromLTRB(22, 0, 22, 16),
+              ),
               child: Row(
                 children: [
                   Expanded(

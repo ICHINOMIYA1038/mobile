@@ -67,7 +67,7 @@ class _CatRoomScreenState extends State<CatRoomScreen> {
       body: g == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              padding: readablePadding(context, const EdgeInsets.fromLTRB(20, 0, 20, 24)),
               children: [
                 Center(
                   child: GrowingCat(
