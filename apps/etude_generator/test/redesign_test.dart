@@ -125,19 +125,6 @@ void main() {
     expect(find.text('＋ 縛りをもう 1 枚'), findsOneWidget);
   });
 
-  testWidgets('未購入なら上級の縛りは引かれず、入口が出る', (tester) async {
-    await tester.pumpWidget(_host(const TieScreen(prompt: _prompt)));
-    await tester.pumpAndSettle();
-    expect(find.text('上級の縛り ${advancedTies.length} 枚'), findsOneWidget);
-    for (var i = 0; i < maxTies; i++) {
-      await tester.tap(find.text('＋ 縛りをもう 1 枚'));
-      await tester.pumpAndSettle();
-    }
-    for (final tie in advancedTies) {
-      expect(find.text(tie), findsNothing);
-    }
-  });
-
   testWidgets('公演モードは幕を開けると時間が動き、時間で幕が閉じる', (tester) async {
     await tester.pumpWidget(
       _host(ShowScreen(prompt: _prompt.withTies(const ['台詞は 1 回 3 語まで']))),
@@ -157,48 +144,97 @@ void main() {
     expect(find.text('種明かし'), findsOneWidget);
   });
 
-  testWidgets('広告を消すシート：ストアにつながらなくても壊れない', (tester) async {
-    await tester.pumpWidget(const EtudeApp());
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byTooltip('広告を消す'));
-    await tester.pumpAndSettle();
-    expect(find.text('広告なし＋上級の縛り'), findsOneWidget);
-    expect(find.text('購入する'), findsOneWidget);
-
-    await tester.tap(find.text('購入する'));
-    await tester.pumpAndSettle();
-    expect(find.text('いまはストアに接続できません'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('購入を復元'));
-    await tester.pumpAndSettle();
-    expect(find.text('いまはストアに接続できません'), findsOneWidget);
-  });
-
-  testWidgets('広告を消す買い切りを持っていれば、広告を読み込まない', (tester) async {
+  testWidgets('買い切りを売っていない間は、上級の縛りの鍵・広告を消す入口を出さず、広告は出す', (tester) async {
+    // 定数を true にしても、売っていないときの動きを確かめられるようにする
+    debugPurchasesEnabled = false;
+    addTearDown(() => debugPurchasesEnabled = null);
     final purchases = PurchaseRepository();
-    await purchases.debugSetAdsRemoved(true);
+    await purchases.init();
+    expect(purchases.advancedUnlocked, isTrue);
+    expect(purchases.adsRemoved, isFalse);
+
+    await tester.pumpWidget(
+      _host(const TieScreen(prompt: _prompt), purchases: purchases),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('上級の縛り'), findsNothing);
+    expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
+
     AdBannerSlot.debugLoadRequests = 0;
     await tester.pumpWidget(_host(const AdBannerSlot(), purchases: purchases));
     await tester.pump();
-    expect(AdBannerSlot.debugLoadRequests, 0);
-    expect(find.text('広告'), findsNothing);
-
-    await purchases.debugSetAdsRemoved(false);
-    await tester.pumpWidget(_host(const AdBannerSlot(), purchases: purchases));
-    await tester.pump();
     expect(AdBannerSlot.debugLoadRequests, 1);
-  });
 
-  testWidgets('購入済みなら広告を消す入口が出ない', (tester) async {
-    final purchases = PurchaseRepository();
-    await purchases.debugSetAdsRemoved(true);
     await tester.pumpWidget(EtudeApp(purchases: purchases));
     await tester.pumpAndSettle();
     expect(find.byTooltip('広告を消す'), findsNothing);
     expect(find.text('広告を消す'), findsNothing);
+  });
+
+  group('買い切りを売るとき（kPurchasesEnabled = true）', () {
+    setUp(() => debugPurchasesEnabled = true);
+    tearDown(() => debugPurchasesEnabled = null);
+
+    testWidgets('未購入なら上級の縛りは引かれず、入口が出る', (tester) async {
+      await tester.pumpWidget(_host(const TieScreen(prompt: _prompt)));
+      await tester.pumpAndSettle();
+      expect(find.text('上級の縛り ${advancedTies.length} 枚'), findsOneWidget);
+      for (var i = 0; i < maxTies; i++) {
+        await tester.tap(find.text('＋ 縛りをもう 1 枚'));
+        await tester.pumpAndSettle();
+      }
+      for (final tie in advancedTies) {
+        expect(find.text(tie), findsNothing);
+      }
+    });
+
+    testWidgets('広告を消すシート：ストアにつながらなくても壊れない', (tester) async {
+      await tester.pumpWidget(const EtudeApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('広告を消す'));
+      await tester.pumpAndSettle();
+      expect(find.text('広告なし＋上級の縛り'), findsOneWidget);
+      expect(find.text('購入する'), findsOneWidget);
+
+      await tester.tap(find.text('購入する'));
+      await tester.pumpAndSettle();
+      expect(find.text('いまはストアに接続できません'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('購入を復元'));
+      await tester.pumpAndSettle();
+      expect(find.text('いまはストアに接続できません'), findsOneWidget);
+    });
+
+    testWidgets('広告を消す買い切りを持っていれば、広告を読み込まない', (tester) async {
+      final purchases = PurchaseRepository();
+      await purchases.debugSetAdsRemoved(true);
+      AdBannerSlot.debugLoadRequests = 0;
+      await tester.pumpWidget(
+        _host(const AdBannerSlot(), purchases: purchases),
+      );
+      await tester.pump();
+      expect(AdBannerSlot.debugLoadRequests, 0);
+      expect(find.text('広告'), findsNothing);
+
+      await purchases.debugSetAdsRemoved(false);
+      await tester.pumpWidget(
+        _host(const AdBannerSlot(), purchases: purchases),
+      );
+      await tester.pump();
+      expect(AdBannerSlot.debugLoadRequests, 1);
+    });
+
+    testWidgets('購入済みなら広告を消す入口が出ない', (tester) async {
+      final purchases = PurchaseRepository();
+      await purchases.debugSetAdsRemoved(true);
+      await tester.pumpWidget(EtudeApp(purchases: purchases));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('広告を消す'), findsNothing);
+      expect(find.text('広告を消す'), findsNothing);
+    });
   });
 
   testWidgets('お題を引く画面から進行表に入れられる', (tester) async {

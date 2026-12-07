@@ -77,7 +77,7 @@ class _TieScreenState extends State<TieScreen> {
 
   void _addTie() {
     if (_ties.length >= maxTies) return;
-    final advanced = PurchaseScope.adsRemoved(context);
+    final advanced = PurchaseScope.advancedUnlocked(context);
     setState(() {
       _ties.add(
         drawTie(
@@ -103,7 +103,7 @@ class _TieScreenState extends State<TieScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final advanced = PurchaseScope.adsRemoved(context);
+    final advanced = PurchaseScope.advancedUnlocked(context);
     return Scaffold(
       appBar: AppBar(
         backgroundColor: colors.background,

@@ -264,7 +264,7 @@ class _PlanScreenState extends State<PlanScreen> {
               icon: const Icon(Icons.privacy_tip_outlined),
               onPressed: () => AdService.showPrivacyOptionsForm(),
             ),
-          if (!adsRemoved)
+          if (purchasesEnabled && !adsRemoved)
             IconButton(
               tooltip: '広告を消す',
               icon: const Icon(Icons.workspace_premium_outlined),
@@ -347,7 +347,7 @@ class _PlanScreenState extends State<PlanScreen> {
                     child: _buildMainButton(plan),
                   ),
                   const AdBannerSlot(),
-                  if (!adsRemoved)
+                  if (purchasesEnabled && !adsRemoved)
                     TextButton(
                       onPressed: () => showRemoveAdsSheet(context),
                       style: TextButton.styleFrom(

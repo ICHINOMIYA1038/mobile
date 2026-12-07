@@ -11,6 +11,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// アプリのほかの動きは変わらない。
 const removeAdsProductId = 'etude_generator.remove_ads';
 
+/// 買い切りを売るかどうか（2026-12-07 オーナー判断「課金モードはまだ早い」で false）。
+/// false の間は購入・復元・「広告を消す」・鍵の印を出さず、上級の縛りを全員に開ける。
+/// 広告はこれまでどおり出し、ストアにも問い合わせない。
+const kPurchasesEnabled = false;
+
+/// テストで true の動きを確かめるための差し替え口。アプリの中では書き換えない。
+@visibleForTesting
+bool? debugPurchasesEnabled;
+
+bool get purchasesEnabled => debugPurchasesEnabled ?? kPurchasesEnabled;
+
 enum PurchaseOutcome {
   purchased,
   restored,
@@ -41,14 +52,18 @@ class PurchaseRepository extends ChangeNotifier {
   ProductDetails? _product;
   Completer<void>? _restoreCompleter;
 
-  /// true の間は広告を読み込まず、上級の縛りを使える。
-  bool get adsRemoved => _adsRemoved;
+  /// true の間は広告を読み込まない。売っていない間は常に false（広告は出す）。
+  bool get adsRemoved => purchasesEnabled && _adsRemoved;
+
+  /// 上級の縛りを使えるか。売っていない間は全員が使える。
+  bool get advancedUnlocked => !purchasesEnabled || _adsRemoved;
   bool get pending => _pending;
 
   /// ストアの価格表示（例「¥300」）。取れないうちは null。
   String? get priceLabel => _product?.price;
 
   Future<void> init() async {
+    if (!purchasesEnabled) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       _adsRemoved = prefs.getBool(_adsRemovedKey) ?? false;
@@ -196,4 +211,7 @@ class PurchaseScope extends InheritedNotifier<PurchaseRepository> {
 
   static bool adsRemoved(BuildContext context) =>
       maybeOf(context)?.adsRemoved ?? false;
+
+  static bool advancedUnlocked(BuildContext context) =>
+      maybeOf(context)?.advancedUnlocked ?? !purchasesEnabled;
 }

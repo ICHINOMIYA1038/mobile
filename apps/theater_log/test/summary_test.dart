@@ -119,35 +119,6 @@ void main() {
       expect(find.text('月ごとの観劇費'), findsOneWidget);
     });
 
-    testWidgets('推しごと：無料は 1 人目まで。2 人目からは楽屋パスの案内。パスがあれば全員', (tester) async {
-      final now = DateTime.now();
-      final log = TheaterLog();
-      await log.upsert(_e('a', DateTime(now.year, 1, 1), oshi: const ['水瀬 遥', '相良 一馬']));
-      await log.upsert(_e('b', DateTime(now.year, 1, 2), oshi: const ['水瀬 遥']));
-      final pass = GakuyaPass();
-      await show(tester, log, pass: pass);
-      await tester.tap(find.byKey(const Key('summary-view-oshi')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('oshi-水瀬 遥')), findsOneWidget);
-      expect(find.byKey(const Key('oshi-locked')), findsOneWidget);
-      // 商品が無い・ストアにつながらなくても、押して壊れない
-      await tester.tap(find.byKey(const Key('oshi-unlock')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('pass-buy')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('pass-buy')));
-      await tester.pumpAndSettle();
-      expect(find.text('いまはストアに接続できません'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('pass-restore')));
-      await tester.pumpAndSettle();
-      await tester.tapAt(const Offset(10, 10));
-      await tester.pumpAndSettle();
-
-      await pass.debugSetOwned(true);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('oshi-locked')), findsNothing);
-      expect(find.byKey(const Key('oshi-相良 一馬')), findsOneWidget);
-    });
-
     testWidgets('推しがまだ無ければ、付け方を絵と 1 行で', (tester) async {
       final log = TheaterLog();
       await log.upsert(_e('a', DateTime(DateTime.now().year, 1, 1)));
@@ -157,22 +128,80 @@ void main() {
       expect(find.byKey(const Key('oshi-empty')), findsOneWidget);
     });
 
-    testWidgets('内訳・当選の履歴・書き出しは楽屋パス。無ければ案内のシート、あれば開く', (tester) async {
+    testWidgets('楽屋パスを売っていない間は、推しごとも内訳も鍵なしで全員に開き、案内は出ない', (tester) async {
+      // 定数を true にしても、売っていないときの動きを確かめられるようにする
+      debugPurchasesEnabled = false;
+      addTearDown(() => debugPurchasesEnabled = null);
+      final now = DateTime.now();
       final log = TheaterLog();
-      await log.upsert(_e('a', DateTime(DateTime.now().year, 1, 1), price: 5000, travel: 2000));
+      await log.upsert(_e('a', DateTime(now.year, 1, 1), oshi: const ['水瀬 遥', '相良 一馬'], price: 5000, travel: 2000));
       final pass = GakuyaPass();
+      await pass.init();
       await show(tester, log, pass: pass);
+      expect(find.byIcon(Icons.lock_outline), findsNothing);
+      expect(find.textContaining('楽屋パス'), findsNothing);
       await tester.tap(find.byKey(const Key('open-breakdown')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('pass-buy')), findsOneWidget);
-      await tester.tapAt(const Offset(10, 10));
-      await tester.pumpAndSettle();
-      await pass.debugSetOwned(true);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('open-breakdown')));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('pass-buy')), findsNothing);
       expect(find.byKey(const Key('breakdown-table')), findsOneWidget);
-      expect(find.text('¥7,000'), findsWidgets);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('summary-view-oshi')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('oshi-locked')), findsNothing);
+      expect(find.byKey(const Key('oshi-相良 一馬')), findsOneWidget);
+    });
+
+    group('楽屋パスを売るとき（kPurchasesEnabled = true）', () {
+      setUp(() => debugPurchasesEnabled = true);
+      tearDown(() => debugPurchasesEnabled = null);
+
+      testWidgets('推しごと：無料は 1 人目まで。2 人目からは楽屋パスの案内。パスがあれば全員', (tester) async {
+        final now = DateTime.now();
+        final log = TheaterLog();
+        await log.upsert(_e('a', DateTime(now.year, 1, 1), oshi: const ['水瀬 遥', '相良 一馬']));
+        await log.upsert(_e('b', DateTime(now.year, 1, 2), oshi: const ['水瀬 遥']));
+        final pass = GakuyaPass();
+        await show(tester, log, pass: pass);
+        await tester.tap(find.byKey(const Key('summary-view-oshi')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('oshi-水瀬 遥')), findsOneWidget);
+        expect(find.byKey(const Key('oshi-locked')), findsOneWidget);
+        // 商品が無い・ストアにつながらなくても、押して壊れない
+        await tester.tap(find.byKey(const Key('oshi-unlock')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('pass-buy')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('pass-buy')));
+        await tester.pumpAndSettle();
+        expect(find.text('いまはストアに接続できません'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('pass-restore')));
+        await tester.pumpAndSettle();
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+
+        await pass.debugSetOwned(true);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('oshi-locked')), findsNothing);
+        expect(find.byKey(const Key('oshi-相良 一馬')), findsOneWidget);
+      });
+
+      testWidgets('内訳・当選の履歴・書き出しは楽屋パス。無ければ案内のシート、あれば開く', (tester) async {
+        final log = TheaterLog();
+        await log.upsert(_e('a', DateTime(DateTime.now().year, 1, 1), price: 5000, travel: 2000));
+        final pass = GakuyaPass();
+        await show(tester, log, pass: pass);
+        await tester.tap(find.byKey(const Key('open-breakdown')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('pass-buy')), findsOneWidget);
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+        await pass.debugSetOwned(true);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('open-breakdown')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('breakdown-table')), findsOneWidget);
+        expect(find.text('¥7,000'), findsWidgets);
+      });
     });
   });
 

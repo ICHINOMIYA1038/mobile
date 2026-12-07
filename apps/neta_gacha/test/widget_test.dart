@@ -107,15 +107,32 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('設定に広告を消す買い切りと復元がある（商品が無くても落ちない）', (tester) async {
+  testWidgets('広告を消す買い切りを売っていない間は、設定に購入・復元が出ない', (tester) async {
+    // 定数を true にしても、売っていないときの動きを確かめられるようにする
+    debugPurchasesEnabled = false;
+    addTearDown(() => debugPurchasesEnabled = null);
     await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
     await tester.pumpAndSettle();
-    expect(find.text('広告を消す'), findsOneWidget);
-    expect(find.text('購入を復元'), findsOneWidget);
+    expect(find.text('広告なし'), findsNothing);
+    expect(find.text('広告を消す'), findsNothing);
+    expect(find.text('購入を復元'), findsNothing);
+    expect(PurchaseRepository.instance.adsRemoved, isFalse);
+  });
 
-    await tester.tap(find.text('広告を消す'));
-    await tester.pumpAndSettle();
-    expect(find.text('この端末では購入できません'), findsOneWidget);
+  group('広告を消す買い切りを売るとき（kPurchasesEnabled = true）', () {
+    setUp(() => debugPurchasesEnabled = true);
+    tearDown(() => debugPurchasesEnabled = null);
+
+    testWidgets('設定に広告を消す買い切りと復元がある（商品が無くても落ちない）', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
+      await tester.pumpAndSettle();
+      expect(find.text('広告を消す'), findsOneWidget);
+      expect(find.text('購入を復元'), findsOneWidget);
+
+      await tester.tap(find.text('広告を消す'));
+      await tester.pumpAndSettle();
+      expect(find.text('この端末では購入できません'), findsOneWidget);
+    });
   });
 
   testWidgets('動きを減らす設定では演出を飛ばしてすぐ札を出す', (tester) async {

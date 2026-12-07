@@ -212,34 +212,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
             : ListView(
                 padding: readablePadding(context, const EdgeInsets.all(16)),
                 children: [
-                  _SettingsSection(
-                    borderColor: borderColor,
-                    fillColor: colors.cardBackground,
-                    title: '広告なし',
-                    child: _purchases.adsRemoved
-                        ? const Text('広告なしでご利用いただけます。ありがとうございます。')
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              ElevatedButton(
-                                onPressed: _purchases.purchasePending
-                                    ? null
-                                    : _buy,
-                                child: Text(
-                                  '広告を消す ${_purchases.priceLabel ?? ''}'.trim(),
+                  if (purchasesEnabled) ...[
+                    _SettingsSection(
+                      borderColor: borderColor,
+                      fillColor: colors.cardBackground,
+                      title: '広告なし',
+                      child: _purchases.adsRemoved
+                          ? const Text('広告なしでご利用いただけます。ありがとうございます。')
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                ElevatedButton(
+                                  onPressed: _purchases.purchasePending
+                                      ? null
+                                      : _buy,
+                                  child: Text(
+                                    '広告を消す ${_purchases.priceLabel ?? ''}'
+                                        .trim(),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 4),
-                              TextButton(
-                                onPressed: _purchases.purchasePending
-                                    ? null
-                                    : _restore,
-                                child: const Text('購入を復元'),
-                              ),
-                            ],
-                          ),
-                  ),
-                  const SizedBox(height: 16),
+                                const SizedBox(height: 4),
+                                TextButton(
+                                  onPressed: _purchases.purchasePending
+                                      ? null
+                                      : _restore,
+                                  child: const Text('購入を復元'),
+                                ),
+                              ],
+                            ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   _SettingsSection(
                     borderColor: borderColor,
                     fillColor: colors.cardBackground,

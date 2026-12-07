@@ -13,7 +13,6 @@ import 'home_screen.dart';
 import 'inspection_flow_screen.dart';
 import 'inspection_list_screen.dart';
 import 'simulator_screen.dart';
-import '../readable_width.dart';
 
 /// 内見診断の結果。点数が数え上がり、間取り図の上に窓・壁・隣室側の印が灯る。
 class InspectionResultScreen extends StatefulWidget {

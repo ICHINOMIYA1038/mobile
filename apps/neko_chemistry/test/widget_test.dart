@@ -251,6 +251,9 @@ void main() {
   });
 
   testWidgets('今日の画面の右上から設定画面に遷移できる', (WidgetTester tester) async {
+    // 定数を true にしても、売っていないときの動きを確かめられるようにする
+    debugPurchasesEnabled = false;
+    addTearDown(() => debugPurchasesEnabled = null);
     await tester.pumpWidget(_app());
     await tester.pump();
     await tester.pump();
@@ -260,7 +263,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await _pumpUntil(tester, find.text('復習リマインダー'));
-    expect(find.text('購入を復元'), findsOneWidget);
+    // Pro を売っていない間は、購入・復元の行を出さない
+    expect(find.text('購入を復元'), findsNothing);
+    expect(find.text('Pro'), findsNothing);
 
     expect(find.text('復習リマインダー'), findsOneWidget);
     expect(find.text('学習データをリセット'), findsOneWidget);

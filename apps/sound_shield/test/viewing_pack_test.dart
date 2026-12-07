@@ -74,7 +74,10 @@ Widget _app(AppServices services, Widget home) => AppScope(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  group('ViewingPack の前から使っている人', () {
+  group('ViewingPack の前から使っている人（kPurchasesEnabled = true）', () {
+    setUp(() => debugPurchasesEnabled = true);
+    tearDown(() => debugPurchasesEnabled = null);
+
     test('記録がある人は無料のまま残り、2 回目の判定では変わらない', () async {
       final pack = ViewingPack.offline();
       await pack.init();
@@ -146,7 +149,10 @@ void main() {
     expect(services.inspections.inspections.single.layout, RoomLayout.oneLdk);
   });
 
-  testWidgets('パックが無いと比較は新しい 2 件だけ、3 件目からは案内', (tester) async {
+  testWidgets('内見パックを売っていない間は、全件を並べ、案内も鍵も出さず PDF もそのまま', (tester) async {
+    // 定数を true にしても、売っていないときの動きを確かめられるようにする
+    debugPurchasesEnabled = false;
+    addTearDown(() => debugPurchasesEnabled = null);
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -155,34 +161,60 @@ void main() {
       _inspection('2', window: 45),
       _inspection('3', window: 60),
     ]);
-    await tester.pumpWidget(_app(services, const InspectionListScreen()));
-    await tester.pumpAndSettle();
-    expect(find.text('ほか 1 件も並べる'), findsOneWidget);
-    expect(find.textContaining('いちばん'), findsOneWidget);
-
-    // PDF はパックの案内が出る(書き出さない)。
-    await tester.tap(find.text('内見レポートを書き出す(PDF)'));
-    await tester.pumpAndSettle();
-    expect(find.text('内見パック'), findsWidgets);
-    expect(find.text('購入を復元'), findsOneWidget);
-    expect(find.text('ただいま購入できません'), findsOneWidget);
-  });
-
-  testWidgets('パックがあれば全件を札で並べる', (tester) async {
-    tester.view.physicalSize = const Size(800, 2400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final services = await _services([
-      _inspection('1', window: 40),
-      _inspection('2', window: 45),
-      _inspection('3', window: 60),
-    ], unlocked: true);
+    await services.viewingPack.grandfatherIfNeeded(hadData: false);
+    expect(services.viewingPack.unlocked, isTrue);
     await tester.pumpWidget(_app(services, const InspectionListScreen()));
     await tester.pumpAndSettle();
     expect(find.text('ほか 1 件も並べる'), findsNothing);
+    expect(find.text('内見パック'), findsNothing);
+    expect(find.byIcon(Icons.lock_outline), findsNothing);
     for (final name in ['部屋1', '部屋2', '部屋3']) {
       expect(find.text(name), findsOneWidget);
     }
+  });
+
+  group('内見パックを売るとき（kPurchasesEnabled = true）', () {
+    setUp(() => debugPurchasesEnabled = true);
+    tearDown(() => debugPurchasesEnabled = null);
+
+    testWidgets('パックが無いと比較は新しい 2 件だけ、3 件目からは案内', (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final services = await _services([
+        _inspection('1', window: 40),
+        _inspection('2', window: 45),
+        _inspection('3', window: 60),
+      ]);
+      await tester.pumpWidget(_app(services, const InspectionListScreen()));
+      await tester.pumpAndSettle();
+      expect(find.text('ほか 1 件も並べる'), findsOneWidget);
+      expect(find.textContaining('いちばん'), findsOneWidget);
+
+      // PDF はパックの案内が出る(書き出さない)。
+      await tester.tap(find.text('内見レポートを書き出す(PDF)'));
+      await tester.pumpAndSettle();
+      expect(find.text('内見パック'), findsWidgets);
+      expect(find.text('購入を復元'), findsOneWidget);
+      expect(find.text('ただいま購入できません'), findsOneWidget);
+    });
+
+    testWidgets('パックがあれば全件を札で並べる', (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final services = await _services([
+        _inspection('1', window: 40),
+        _inspection('2', window: 45),
+        _inspection('3', window: 60),
+      ], unlocked: true);
+      await tester.pumpWidget(_app(services, const InspectionListScreen()));
+      await tester.pumpAndSettle();
+      expect(find.text('ほか 1 件も並べる'), findsNothing);
+      for (final name in ['部屋1', '部屋2', '部屋3']) {
+        expect(find.text(name), findsOneWidget);
+      }
+    });
   });
 
   test('内見レポートの PDF が作れる', () async {

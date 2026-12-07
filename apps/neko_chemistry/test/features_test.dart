@@ -114,50 +114,73 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
   });
 
-  testWidgets('無料のまま 4 問目に来ると Pro の案内。ストアが無くても壊れず一覧へ戻る', (tester) async {
+  testWidgets('Pro を売っていない間は、案内も「3 問無料」も出ず 4 問目もそのまま解ける', (tester) async {
+    // 定数を true にしても、売っていないときの動きを確かめられるようにする
+    debugPurchasesEnabled = false;
+    addTearDown(() => debugPurchasesEnabled = null);
     SharedPreferences.setMockInitialValues({
       'calc_solved_v1': '{"ids":["g1","g2","g3"]}',
     });
     final repo = PurchaseRepository(iap: NoStoreIap());
     await repo.init();
-    await tester.pumpWidget(_trainer(kCalcCategories[2], repo));
-    await tester.tap(find.text('open'));
-    await tester.pump();
-    await _pumpUntil(tester, find.text('Pro'));
-
-    expect(find.text('Pro'), findsOneWidget);
-    expect(find.text('¥480・買い切り'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 600)); // 案内が上がりきるまで
-
-    await tester.tap(find.byKey(const ValueKey('buy_pro')));
-    await tester.pump();
-    await _pumpUntil(tester, find.textContaining('いまは購入できません'));
-    expect(find.textContaining('いまは購入できません'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-
-    await tester.tap(find.text('購入を復元'));
-    await tester.pump();
-    await _pumpUntil(tester, find.textContaining('いまは購入できません'));
-
-    // 閉じると一覧（ここでは元の画面）へ戻る。
-    Navigator.of(tester.element(find.text('Pro'))).pop();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('open'), findsOneWidget);
-  });
-
-  testWidgets('Pro なら 4 問目もそのまま解ける', (tester) async {
-    SharedPreferences.setMockInitialValues({
-      'calc_solved_v1': '{"ids":["g1","g2","g3"]}',
-    });
-    final repo = PurchaseRepository(iap: NoStoreIap());
-    await repo.debugSetPro(true);
+    expect(repo.isPro, isTrue);
     await tester.pumpWidget(_trainer(kCalcCategories[2], repo));
     await tester.tap(find.text('open'));
     await tester.pump();
     await _pumpUntil(tester, find.byKey(const ValueKey('calc_q_g4')));
-    expect(find.byKey(const ValueKey('calc_q_g4')), findsOneWidget);
     expect(find.text('Pro'), findsNothing);
+    expect(find.textContaining('購入'), findsNothing);
+  });
+
+  group('Pro を売るとき（kPurchasesEnabled = true）', () {
+    setUp(() => debugPurchasesEnabled = true);
+    tearDown(() => debugPurchasesEnabled = null);
+
+    testWidgets('無料のまま 4 問目に来ると Pro の案内。ストアが無くても壊れず一覧へ戻る', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'calc_solved_v1': '{"ids":["g1","g2","g3"]}',
+      });
+      final repo = PurchaseRepository(iap: NoStoreIap());
+      await repo.init();
+      await tester.pumpWidget(_trainer(kCalcCategories[2], repo));
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      await _pumpUntil(tester, find.text('Pro'));
+
+      expect(find.text('Pro'), findsOneWidget);
+      expect(find.text('¥480・買い切り'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 600)); // 案内が上がりきるまで
+
+      await tester.tap(find.byKey(const ValueKey('buy_pro')));
+      await tester.pump();
+      await _pumpUntil(tester, find.textContaining('いまは購入できません'));
+      expect(find.textContaining('いまは購入できません'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('購入を復元'));
+      await tester.pump();
+      await _pumpUntil(tester, find.textContaining('いまは購入できません'));
+
+      // 閉じると一覧（ここでは元の画面）へ戻る。
+      Navigator.of(tester.element(find.text('Pro'))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('open'), findsOneWidget);
+    });
+
+    testWidgets('Pro なら 4 問目もそのまま解ける', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'calc_solved_v1': '{"ids":["g1","g2","g3"]}',
+      });
+      final repo = PurchaseRepository(iap: NoStoreIap());
+      await repo.debugSetPro(true);
+      await tester.pumpWidget(_trainer(kCalcCategories[2], repo));
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      await _pumpUntil(tester, find.byKey(const ValueKey('calc_q_g4')));
+      expect(find.byKey(const ValueKey('calc_q_g4')), findsOneWidget);
+      expect(find.text('Pro'), findsNothing);
+    });
   });
 
   testWidgets('今日の 12 問：作られ、解くと残りが減り、終えると「できた」になる', (tester) async {

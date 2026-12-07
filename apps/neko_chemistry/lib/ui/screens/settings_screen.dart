@@ -139,8 +139,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                _SectionCard(child: _ProRows()),
+                if (purchasesEnabled) ...[
+                  const SizedBox(height: 16),
+                  _SectionCard(child: _ProRows()),
+                ],
                 const SizedBox(height: 16),
                 _SectionCard(
                   child: Column(

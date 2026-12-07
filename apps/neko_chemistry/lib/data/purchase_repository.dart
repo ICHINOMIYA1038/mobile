@@ -10,6 +10,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// App Store Connect 側にも同じ ID で商品を登録する（未登録でもアプリは壊れない）。
 const proProductId = 'neko_chemistry.pro';
 
+/// Pro（買い切り）を売るかどうか（2026-12-07 オーナー判断「課金モードはまだ早い」で false）。
+/// false の間は購入・復元・Pro の案内・「3 問無料」を出さず、計算トレーナー全問と
+/// 全単元からの出し直しを全員に開ける。ストアにも問い合わせない。
+const kPurchasesEnabled = false;
+
+/// テストで true の動きを確かめるための差し替え口。アプリの中では書き換えない。
+@visibleForTesting
+bool? debugPurchasesEnabled;
+
+bool get purchasesEnabled => debugPurchasesEnabled ?? kPurchasesEnabled;
+
 /// 購入処理の結果。UI はこれを見てメッセージを出し分ける。
 enum PurchaseOutcome {
   purchased,
@@ -51,8 +62,8 @@ class PurchaseRepository extends ChangeNotifier {
   /// この時間待って何も来なければ「復元対象なし」とみなす。
   static const _restoreTimeout = Duration(seconds: 8);
 
-  /// Pro を持っているか。
-  bool get isPro => _isPro;
+  /// Pro を持っているか。売っていない間は全員が持っている扱い。
+  bool get isPro => !purchasesEnabled || _isPro;
 
   bool get storeAvailable => _storeAvailable;
   bool get purchasePending => _purchasePending;
@@ -61,6 +72,7 @@ class PurchaseRepository extends ChangeNotifier {
   String? get priceLabel => _product?.price;
 
   Future<void> init() async {
+    if (!purchasesEnabled) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       _isPro = prefs.getBool(_proKey) ?? false;

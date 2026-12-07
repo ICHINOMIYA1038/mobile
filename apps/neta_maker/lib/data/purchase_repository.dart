@@ -11,6 +11,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// アプリのほかの動きは変わらない。
 const removeAdsProductId = 'neta_maker.remove_ads';
 
+/// 広告を消す買い切りを売るかどうか（2026-12-07 オーナー判断「課金モードはまだ早い」で false）。
+/// false の間は「広告を消す」の入口を出さず、ストアにも問い合わせない。広告はこれまでどおり。
+const kPurchasesEnabled = false;
+
+/// テストで true の動きを確かめるための差し替え口。アプリの中では書き換えない。
+@visibleForTesting
+bool? debugPurchasesEnabled;
+
+bool get purchasesEnabled => debugPurchasesEnabled ?? kPurchasesEnabled;
+
 enum PurchaseOutcome {
   purchased,
   restored,
@@ -42,13 +52,14 @@ class PurchaseRepository extends ChangeNotifier {
   Completer<void>? _restoreCompleter;
 
   /// true の間は広告を読み込まない。
-  bool get adsRemoved => _adsRemoved;
+  bool get adsRemoved => purchasesEnabled && _adsRemoved;
   bool get pending => _pending;
 
   /// ストアの価格表示（例「¥160」）。取れないうちは null。
   String? get priceLabel => _product?.price;
 
   Future<void> init() async {
+    if (!purchasesEnabled) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       _adsRemoved = prefs.getBool(_adsRemovedKey) ?? false;

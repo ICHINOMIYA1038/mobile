@@ -11,7 +11,6 @@ import '../widgets/property_card.dart';
 import '../widgets/viewing_pack_sheet.dart';
 import 'home_screen.dart';
 import 'inspection_result_screen.dart';
-import '../readable_width.dart';
 
 /// 物件の比較。回った部屋を物件のチラシのような札で並べ、内見の順から静かな順へ並べ替える。
 ///

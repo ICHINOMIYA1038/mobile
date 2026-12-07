@@ -10,6 +10,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// App Store Connect / Play Console 側にも同じ ID で商品を登録すること。
 const removeAdsProductId = 'jp.pairof.netagacha.remove_ads';
 
+/// 広告を消す買い切りを売るかどうか（2026-12-07 オーナー判断「課金モードはまだ早い」で false）。
+/// false の間は設定の「広告なし」（購入・復元）を出さず、ストアにも問い合わせない。広告はこれまでどおり。
+const kPurchasesEnabled = false;
+
+/// テストで true の動きを確かめるための差し替え口。アプリの中では書き換えない。
+@visibleForTesting
+bool? debugPurchasesEnabled;
+
+bool get purchasesEnabled => debugPurchasesEnabled ?? kPurchasesEnabled;
+
 /// 購入処理の結果。UI はこれを見てメッセージを出し分ける。
 enum PurchaseOutcome {
   purchased,
@@ -60,7 +70,7 @@ class PurchaseRepository extends ChangeNotifier {
   static const _restoreTimeout = Duration(seconds: 8);
 
   /// 広告を消してよいか。これが true の間、アプリは広告を一切読み込まない。
-  bool get adsRemoved => _adsRemoved;
+  bool get adsRemoved => purchasesEnabled && _adsRemoved;
 
   bool get storeAvailable => _storeAvailable;
   bool get purchasePending => _purchasePending;
@@ -69,6 +79,7 @@ class PurchaseRepository extends ChangeNotifier {
   String? get priceLabel => _product?.price;
 
   Future<void> init() async {
+    if (!purchasesEnabled) return;
     final prefs = await SharedPreferences.getInstance();
     _adsRemoved = prefs.getBool(_adsRemovedKey) ?? false;
     notifyListeners();
