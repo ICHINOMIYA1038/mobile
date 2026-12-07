@@ -108,8 +108,8 @@ void main() {
       if (i == 1) {
         // 段の解説を見せてから「なぜ？」
         final why = find.byKey(const ValueKey('ask_why'));
-        expect(why, findsOneWidget);
-        await tester.drag(find.byType(Scrollable).first, const Offset(0, -260));
+        await wait(tester, 0.6);
+        await tester.scrollUntilVisible(why, 120, scrollable: find.descendant(of: find.byType(StudyScreen), matching: find.byType(Scrollable)).first, duration: const Duration(milliseconds: 120));
         await wait(tester, 1.6);
         await tapAt(tester, why, before: 0.8, after: 1.0);
         mark('skip', 'why_wait');
@@ -122,6 +122,8 @@ void main() {
         await tapAt(tester, find.text('問題に戻る'), before: 0.3, after: 0.8);
       }
       final next = find.textContaining(RegExp('次の問題|今回の結果を見る'));
+      // 解説が長いとボタンは画面の外（まだ組み立てられていない）にあるので、見えるまで下へ送る
+      await tester.scrollUntilVisible(next, 300, scrollable: find.descendant(of: find.byType(StudyScreen), matching: find.byType(Scrollable)).first);
       await tapAt(tester, next.first, before: fast ? 0.1 : 0.5, after: fast ? 0.3 : 0.5);
     }
     // 結果: 花丸・正解数の数え上げ・続けた日数
