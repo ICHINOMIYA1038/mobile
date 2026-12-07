@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
@@ -20,6 +22,8 @@ class PlanEditSheet extends StatefulWidget {
     context: context,
     isScrollControlled: true,
     useRootNavigator: true,
+    // 下に払っただけで入力が消えないようにする。閉じるのは × から（入れかけなら確かめる）
+    enableDrag: false,
     backgroundColor: Palette.paper,
     routeSettings: RouteSettings(name: plan == null ? 'plan_add' : 'plan_edit'),
     builder: (_) => PlanEditSheet(plan: plan),
@@ -42,6 +46,36 @@ class _PlanEditSheetState extends State<PlanEditSheet> {
   late DateTime? _resultAt = _old?.resultAt;
   late DateTime? _payBy = _old?.payBy;
   bool _typing = false;
+
+  /// 開いたときの中身。閉じるときに比べて、入れかけなら確かめる
+  late final String _opened = _signature();
+
+  String _signature() => [_title.text.trim(), _venue.text.trim(), _watchOn, _open, _done, _applyBy, _resultAt, _payBy].join('\u0001');
+
+  @override
+  void initState() {
+    super.initState();
+    _opened;
+  }
+
+  Future<void> _leave() async {
+    if (_signature() == _opened) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final quit = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(_old == null ? '予定に入れずに閉じますか？' : '直さずに閉じますか？'),
+        content: const Text('入れた内容は保存されません。'),
+        actions: [
+          TextButton(key: const Key('plan-discard'), onPressed: () => Navigator.pop(c, true), child: const Text('閉じる')),
+          TextButton(key: const Key('plan-keep'), onPressed: () => Navigator.pop(c, false), child: const Text('続ける')),
+        ],
+      ),
+    );
+    if (quit == true && mounted) Navigator.of(context).pop();
+  }
 
   static TimeOfDay? _parseTime(String? s) {
     final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(s ?? '');
@@ -134,11 +168,29 @@ class _PlanEditSheetState extends State<PlanEditSheet> {
   Widget build(BuildContext context) {
     final hits = _typing ? suggestProductions(ProductionStore.instance.rows, _title.text, _today, limit: 4) : const <ProductionHit>[];
     final open = _open;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: _form(context, hits, open),
+    );
+  }
+
+  // シートの中では上の余白が消されているので、画面そのものから時刻や電池の表示の高さを取る
+  static double _maxHeight(BuildContext context) {
+    final m = MediaQuery.of(context);
+    final top = MediaQueryData.fromView(View.of(context)).viewPadding.top;
+    return math.max(0, math.min(m.size.height * 0.9, m.size.height - m.viewInsets.bottom - top - 12));
+  }
+
+  Widget _form(BuildContext context, List<ProductionHit> hits, TimeOfDay? open) {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
+          // キーボードが出ても、上の見出しと × が時刻や電池の表示に重ならない高さまで
+          constraints: BoxConstraints(maxHeight: _maxHeight(context)),
           child: ListView(
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
@@ -151,7 +203,7 @@ class _PlanEditSheetState extends State<PlanEditSheet> {
                       style: const TextStyle(fontFamily: displayFont, fontSize: 24, fontWeight: FontWeight.w800, color: Palette.sumi),
                     ),
                   ),
-                  IconButton(tooltip: '閉じる', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+                  IconButton(key: const Key('plan-close'), tooltip: '閉じる', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.close)),
                 ],
               ),
               const SizedBox(height: 8),
@@ -211,7 +263,8 @@ class _PlanEditSheetState extends State<PlanEditSheet> {
                   for (final (i, label) in const [(0, '申込まえ'), (1, '申込済み'), (2, '当選'), (3, '入金済み'), (4, '発券済み')])
                     ChoiceChip(
                       key: Key('plan-done-$i'),
-                      label: Text(label),
+                      // 選んだ札は墨の地に白い字（地の色だけ変わり、字が黒のままで読めなかった）
+                      label: Text(label, style: TextStyle(color: _done == i ? Colors.white : Palette.ink)),
                       selected: _done == i,
                       showCheckmark: false,
                       onSelected: (_) => setState(() => _done = i),

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -304,11 +305,16 @@ class _FirstStub extends StatelessWidget {
   const _FirstStub();
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(24, 40, 24, 24),
+  Widget build(BuildContext context) {
+    // 小さな画面や大きな文字でも「最初の半券を切る」が下のタブに隠れないよう、絵と上の余白を縮める
+    final height = MediaQuery.sizeOf(context).height;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final art = (height * 0.3 / scale).clamp(110.0, 220.0);
+    return Padding(
+    padding: EdgeInsets.fromLTRB(24, height < 700 ? 12 : 40, 24, 24),
     child: Column(
       children: [
-        const LineArt.curtain(key: Key('art-curtain'), width: 220),
+        LineArt.curtain(key: const Key('art-curtain'), width: art),
         const SizedBox(height: 24),
         const Text(
           '観た舞台が、半券になって\nたまっていきます',
@@ -331,6 +337,7 @@ class _FirstStub extends StatelessWidget {
       ],
     ),
   );
+  }
 }
 
 /// 半券帳の写真表示。1 本につき 1 画面、横にめくって振り返る
@@ -682,8 +689,10 @@ class _TitleCover extends StatelessWidget {
     final ground = _grounds[entry.title.runes.fold<int>(0, (a, r) => a + r) % _grounds.length];
     final chars = entry.title.characters.where((ch) => ch.trim().isNotEmpty).toList();
     final top = MediaQuery.paddingOf(context).top + 84;
-    // 上の帯の下から、下の文字の手前まで（下の 45% は題名と感想を載せる）
-    final area = height * 0.55 - top;
+    // 上の帯の下から、下の文字の手前まで（下の 45% は題名と感想を載せる）。
+    // 小さな画面で文字を大きくすると下の文字が高くなるので、その分だけ縦の題名を短くする
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final area = math.min(height * 0.55, height - 76 - 205 * scale - 16) - top;
     final perColumn = (chars.length / (chars.length > 10 ? 2 : 1)).ceil().clamp(4, 10);
     final size = (area / perColumn / 1.12).clamp(26.0, 60.0);
     return DecoratedBox(

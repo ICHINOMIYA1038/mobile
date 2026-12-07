@@ -366,7 +366,7 @@ class _Actions extends StatelessWidget {
       return TextButton(
         key: const Key('plan-remove'),
         style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32), foregroundColor: Palette.inkSoft),
-        onPressed: () => AppScope.of(context).plans.remove(plan.id),
+        onPressed: () => AppScope.of(context).plans.dismissLost(plan.id),
         child: const Text('予定から外す'),
       );
     }

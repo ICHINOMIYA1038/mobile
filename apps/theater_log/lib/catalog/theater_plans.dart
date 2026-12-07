@@ -285,6 +285,16 @@ class TheaterPlans extends ChangeNotifier {
     await upsert(p.copyWith(done: PlanStage.values.length, recordId: recordId));
   }
 
+  /// 落選の予定を一覧から外す。当選率と申込の履歴に数えるため、消さずに印を付けて残す
+  Future<void> dismissLost(String id) async {
+    final p = byId(id);
+    if (p == null || !p.lost) return;
+    await upsert(p.copyWith(recordId: lostRecordId));
+  }
+
+  /// 落選で一覧から外した予定の recordId（記録には移していない）
+  static const lostRecordId = 'lost';
+
   Future<void> remove(String id) async {
     _plans.removeWhere((p) => p.id == id);
     notifyListeners();

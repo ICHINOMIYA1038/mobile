@@ -175,6 +175,17 @@ class QuickLogSheetState extends State<QuickLogSheet> {
     final XFile? picked;
     try {
       picked = await ImagePicker().pickImage(source: source, maxWidth: 2400, imageQuality: 90);
+    } on PlatformException catch (e) {
+      // 許可を断った人には、どこで許可し直すかを伝える
+      final denied = e.code.endsWith('access_denied');
+      if (mounted) {
+        setState(
+          () => _scanError = denied
+              ? '${source == ImageSource.camera ? 'カメラ' : '写真'}へのアクセスが許可されていません。設定アプリの「ゲキポン」から許可してください'
+              : 'カメラや写真を開けませんでした',
+        );
+      }
+      return;
     } catch (_) {
       if (mounted) setState(() => _scanError = 'カメラや写真を開けませんでした');
       return;
