@@ -281,6 +281,11 @@ python3 tool/upload_to_play.py jp.pairof.netamaker build/app/outputs/bundle/rele
 3. プライバシーポリシーの更新（nullstead-web）が本番に出ていることを確かめる
 
 
+## 2026-12-08 追記: 1.1.0 をビルド 6 で審査に提出
+
+- 12-08 にビルド 6 で提出。origin/main（c5970ac。召喚の「タップで飛ばす」など操作性の案 #138 を含む）から作り直し、版 `d927038b-…` のビルドを 5 から 6 に差し替えた。メタデータ・画像は 12-07 のまま、版に課金商品は付けていない
+- 署名: `takken.keychain` が Bitwarden の `KEYCHAIN_PASSWORD` で開かないため、`DIST_P12_BASE64` から一時のキーチェーンを作って検索リストの先頭に置き、`flutter build ipa`（手動署名の ExportOptions）で書き出した。終わったら一時のキーチェーンは消した
+
 ## 2026-12-07 追記: 1.1.0（ビルド 5）を審査の手前まで用意
 
 新機能: 二つ名カード（N・R・SR・SSR）、召喚の演出（効果音つき・サイレントモードで鳴らない）、画像で共有、パーティ診断（2〜4 人）。課金（`neta_maker.remove_ads`）は出さないので、版に IAP を付けていない。
