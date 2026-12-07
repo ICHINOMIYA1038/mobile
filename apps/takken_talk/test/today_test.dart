@@ -267,10 +267,13 @@ void main() {
     final api = ApiClient(baseUrl: 'http://test', client: nextServer([]));
     await api.ensureUser();
     // きのうとおとといも終えている
-    await Today.markDone('u1', '2026-12-06');
-    await Today.markDone('u1', '2026-12-05');
+    // 日付は実行日から作る（固定の日付だと翌日以降に「今日の分」と食い違う）
+    final now = DateTime.now();
+    final today = Today.ymd(now);
+    await Today.markDone('u1', Today.ymd(now.subtract(const Duration(days: 1))));
+    await Today.markDone('u1', Today.ymd(now.subtract(const Duration(days: 2))));
     final qs = [for (var i = 0; i < 5; i++) q('t$i')];
-    final d = StudyDraft(userId: 'u1', session: {'day': '2026-12-07', 'kind': 'today', 'questions': qs}, storageKey: Today.storageKey('u1'));
+    final d = StudyDraft(userId: 'u1', session: {'day': today, 'kind': 'today', 'questions': qs}, storageKey: Today.storageKey('u1'));
     for (final x in qs.take(4)) {
       d.answers[x['id'] as String] = {'answer': true, 'correct': true, 'explanation': '説明'};
     }
