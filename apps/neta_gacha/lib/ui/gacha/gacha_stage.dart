@@ -1,34 +1,44 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../../models/rarity.dart';
+import 'gacha_fx.dart';
 import 'machine_painter.dart';
 
-/// 札を置く場所（舞台の大きさに対する割合）。
-///
-/// あとで Blender の全画面動画に差し替えるときは、動画の最後のコマの札の位置
-/// （handoff.json の `card`。例 `{"x":0.1,"y":0.3,"w":0.8,"h":0.35}`）をここへ入れる。
-/// 札の中身（[GachaStage.card]）はどちらの演出でも同じものを重ねる。
+/// 札を置く場所（舞台の大きさに対する割合）。Flutter の演出と、動画のあとに戻ってきたときの札。
+/// 動画の札の位置は [GachaFxSpec] が持つ（全画面の動画に対する割合）。
 const kCardSlot = Rect.fromLTWH(0.05, 0.12, 0.90, 0.66);
 
 /// ガチャの結果を出す所。ここ 1 か所で「ノブ → 揺れ → カプセルが落ちる → 割れる → 札」
 /// を演じる。
 ///
-/// 演出を動画に替えるときは、この部品の中の [_MachineLayer] と [_DropLayer] を動画の
-/// 再生に置き換え、動画が終わったら [kCardSlot] の位置に [card] を出す（どこを押しても
-/// 飛ばせるようにする）。外から見た約束（[drawSequence] が増えたら最初から演じ、
-/// 終わったら [onRevealed]）は変えない。
+/// [fx] に読み込み済みの動画があれば、レア度の動画を全画面で流し（[GachaFxRoute]）、
+/// 閉じたらここで札を出す。動きを減らす設定・動画がまだ読めていないときは Flutter の演出。
+/// 外から見た約束（[drawSequence] が増えたら最初から演じ、終わったら [onRevealed]）は同じ。
 class GachaStage extends StatefulWidget {
   const GachaStage({
     super.key,
     required this.drawSequence,
     required this.card,
     required this.capsuleColor,
+    this.rarity = Rarity.n,
+    this.fx,
+    this.face,
     this.onKnob,
     this.onRevealed,
   });
+
+  final Rarity rarity;
+
+  /// 全画面の演出動画。null なら Flutter の演出だけ（配信モードなど）。
+  final GachaFxLibrary? fx;
+
+  /// 動画の札に重ねる文字。
+  final Widget? face;
 
   /// 抽選の通し番号。増えるたびに演出を最初から再生する。0 はまだ引いていない。
   final int drawSequence;
@@ -105,8 +115,36 @@ class _GachaStageState extends State<GachaStage>
       return;
     }
     HapticFeedback.selectionClick();
+    final clip = widget.fx?.clipFor(widget.rarity);
+    final face = widget.face;
+    if (clip != null && face != null) {
+      _playVideo(widget.fx!, clip, face);
+      return;
+    }
     _c.forward(from: 0);
   }
+
+  /// 動画を全画面で流し、閉じたら札だけをここで弾ませて出す。
+  void _playVideo(GachaFxLibrary fx, GachaFxClip clip, Widget face) {
+    _c.value = 0; // 前の札を隠す（build の途中なので通知は出ない）
+    _videoPlaying = true;
+    _dropHapticDone = true; // 落ちる振動は動画の中で済んでいる
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final withSound = await fx.soundEnabled();
+      if (!mounted) return;
+      await Navigator.of(
+        context,
+      ).push(GachaFxRoute(clip: clip, withSound: withSound, face: face));
+      unawaited(clip.rewind());
+      if (!mounted) return;
+      setState(() => _videoPlaying = false);
+      _c.forward(from: _T.cardStart);
+    });
+  }
+
+  /// 全画面の動画を流している間は、ここの札を出さない。
+  bool _videoPlaying = false;
 
   @override
   void dispose() {
@@ -141,7 +179,8 @@ class _GachaStageState extends State<GachaStage>
           animation: _c,
           builder: (context, _) {
             final t = widget.drawSequence == 0 ? 0.0 : _c.value;
-            final hasCard = widget.card != null && widget.drawSequence > 0;
+            final hasCard =
+                widget.card != null && widget.drawSequence > 0 && !_videoPlaying;
             final cardT = hasCard ? _seg(t, _T.cardStart, 1) : 0.0;
 
             // カプセルの落ちる先（機械の左下の手前）。

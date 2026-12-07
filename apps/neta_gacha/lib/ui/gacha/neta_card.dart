@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
+import '../../models/rarity.dart';
 import '../theme.dart';
 import '../widgets/timer_sheet.dart';
+import 'gacha_fx.dart';
 import 'machine_painter.dart';
 
 /// 朱肉の色（「話した」の印）。
@@ -19,6 +21,7 @@ class NetaCard extends StatelessWidget {
     required this.sceneLabel,
     required this.text,
     required this.talked,
+    this.rarity,
     this.showTimer = true,
     this.fontSize = 26,
   });
@@ -26,6 +29,9 @@ class NetaCard extends StatelessWidget {
   final String sceneLabel;
   final String text;
   final bool talked;
+
+  /// R 以上なら場面の名前の横に小さく出す（N は出さない）。
+  final Rarity? rarity;
   final bool showTimer;
   final double fontSize;
 
@@ -51,14 +57,22 @@ class NetaCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  sceneLabel,
-                  style: const TextStyle(
-                    fontFamily: uiFontFamily,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: _sceneColor,
-                  ),
+                Row(
+                  children: [
+                    Text(
+                      sceneLabel,
+                      style: const TextStyle(
+                        fontFamily: uiFontFamily,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: _sceneColor,
+                      ),
+                    ),
+                    if (rarity != null && rarity != Rarity.n) ...[
+                      const SizedBox(width: 8),
+                      RarityBadge(rarity!, size: 11),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -84,6 +98,50 @@ class NetaCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// 動画の札に重ねる文字だけ（枠・時計・印は動画の札と画面の札に任せる）。
+class NetaCardFace extends StatelessWidget {
+  const NetaCardFace({
+    super.key,
+    required this.sceneLabel,
+    required this.text,
+    this.fontSize = 30,
+  });
+
+  final String sceneLabel;
+  final String text;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          sceneLabel,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontFamily: uiFontFamily,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: _sceneColor,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: handwritingFontFamily,
+            fontSize: fontSize,
+            height: 1.4,
+            color: machineInk,
+          ),
+        ),
+      ],
     );
   }
 }

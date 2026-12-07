@@ -8,6 +8,8 @@ import 'package:share_plus/share_plus.dart';
 import '../../data/ad_service.dart';
 import '../../data/situations.dart';
 import '../../logic/gacha_controller.dart';
+import '../../models/rarity.dart';
+import '../gacha/gacha_fx.dart';
 import '../gacha/gacha_stage.dart';
 import '../gacha/neta_card.dart';
 import '../theme.dart';
@@ -20,10 +22,13 @@ import 'settings_screen.dart';
 
 /// 起動して最初の画面。機械が画面の半分を占め、場面のチップから選んでノブを回す。
 class GachaScreen extends StatefulWidget {
-  const GachaScreen({super.key, this.controller});
+  const GachaScreen({super.key, this.controller, this.fx});
 
   /// テスト用。省略時は画面が自分で作る。
   final GachaController? controller;
+
+  /// テスト用。省略時は画面が自分で作り、動画を先に読み込む。
+  final GachaFxLibrary? fx;
 
   @override
   State<GachaScreen> createState() => _GachaScreenState();
@@ -45,7 +50,9 @@ Color capsuleColorFor(String situationId) {
 class _GachaScreenState extends State<GachaScreen> {
   late final GachaController _controller =
       widget.controller ?? GachaController();
+  late final GachaFxLibrary _fx = widget.fx ?? GachaFxLibrary();
   bool _spinning = false;
+  bool _fxPreloaded = false;
   final _stageKey = GlobalKey();
 
   @override
@@ -53,6 +60,23 @@ class _GachaScreenState extends State<GachaScreen> {
     super.initState();
     _controller.addListener(_onChanged);
     if (widget.controller == null) _controller.load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 動きを減らす設定では動画を使わないので読み込まない。初回の再生で黒いコマが出ないよう、
+    // 4 本の動画と最後のコマの静止画を先に読んでおく。
+    if (_fxPreloaded || MediaQuery.disableAnimationsOf(context)) return;
+    _fxPreloaded = true;
+    if (widget.fx == null && !GachaFxLibrary.disableForTests) {
+      for (final r in Rarity.values) {
+        unawaited(
+          precacheImage(AssetImage(GachaFxSpec.of(r).endStill), context),
+        );
+      }
+    }
+    unawaited(_fx.preload());
   }
 
   void _onChanged() {
@@ -63,6 +87,7 @@ class _GachaScreenState extends State<GachaScreen> {
   void dispose() {
     _controller.removeListener(_onChanged);
     if (widget.controller == null) _controller.dispose();
+    if (widget.fx == null) unawaited(_fx.dispose());
     super.dispose();
   }
 
@@ -80,7 +105,10 @@ class _GachaScreenState extends State<GachaScreen> {
     unawaited(
       AppInsights.logEvent(
         'neta_draw',
-        parameters: {'scene': _controller.situationId},
+        parameters: {
+          'scene': _controller.situationId,
+          'rarity': _controller.currentRarity.label,
+        },
       ),
     );
   }
@@ -168,6 +196,7 @@ class _GachaScreenState extends State<GachaScreen> {
             sceneLabel: situationById(sceneId).short,
             text: prompt.text,
             talked: _controller.currentIsTalked,
+            rarity: _controller.currentRarity,
           );
 
     return Scaffold(
@@ -230,6 +259,14 @@ class _GachaScreenState extends State<GachaScreen> {
                           drawSequence: _controller.drawSequence,
                           card: card,
                           capsuleColor: capsuleColorFor(sceneId),
+                          rarity: _controller.currentRarity,
+                          fx: _fx,
+                          face: prompt == null
+                              ? null
+                              : NetaCardFace(
+                                  sceneLabel: situationById(sceneId).short,
+                                  text: prompt.text,
+                                ),
                           onKnob: _spin,
                           onRevealed: _onRevealed,
                         ),
