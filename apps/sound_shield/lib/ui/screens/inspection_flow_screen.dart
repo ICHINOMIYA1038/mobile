@@ -262,7 +262,7 @@ class _InspectionFlowScreenState extends State<InspectionFlowScreen> {
                       ),
                       segments: [
                         for (final l in RoomLayout.values)
-                          ButtonSegment(value: l, label: Text(l.label)),
+                          ButtonSegment(value: l, label: RoomLayoutLabel(l)),
                       ],
                       selected: {_inspection.layout},
                       onSelectionChanged: (v) => setState(

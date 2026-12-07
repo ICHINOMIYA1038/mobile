@@ -272,7 +272,7 @@ class _LayoutPicker extends StatelessWidget {
       style: const ButtonStyle(visualDensity: VisualDensity.compact),
       segments: [
         for (final l in RoomLayout.values)
-          ButtonSegment(value: l, label: Text(l.label)),
+          ButtonSegment(value: l, label: RoomLayoutLabel(l)),
       ],
       selected: {value},
       onSelectionChanged: (s) => onChanged(s.first),

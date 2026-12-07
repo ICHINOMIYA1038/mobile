@@ -45,6 +45,14 @@ class InspectionPdf {
     );
   }
 
+  /// [supported] で描ける文字だけを残す(絵文字などを除く)。何も残らなければ「物件」。
+  static String printableName(String name, bool Function(int rune) supported) {
+    final kept = String.fromCharCodes(
+      name.runes.where((r) => r == 0x20 || r == 0x3000 || supported(r)),
+    ).replaceAll(RegExp(r'\s+'), ' ').trim();
+    return kept.isEmpty ? '物件' : kept;
+  }
+
   static String _safe(String s) =>
       s.replaceAll(RegExp(r'[\\/:*?"<>|\s]+'), '_');
 
@@ -55,6 +63,12 @@ class InspectionPdf {
     final font = pw.Font.ttf(fontData);
     final theme = pw.ThemeData.withFont(base: font, bold: font);
     final doc = pw.Document(theme: theme);
+    // 名前の絵文字は書体に無く四角(□)で出るので、書体にある文字だけで書く。
+    final glyphs = TtfParser(fontData).charToGlyphIndexMap;
+    inspections = [
+      for (final i in inspections)
+        i.copyWith(name: printableName(i.name, glyphs.containsKey)),
+    ];
     const scorer = InspectionScorer();
     final scored = [for (final i in inspections) (i, scorer.score(i))]
       ..sort((a, b) => InspectionScore.compareByScore(a.$2, b.$2));

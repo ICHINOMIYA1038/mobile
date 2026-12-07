@@ -141,6 +141,17 @@ class _FloorPlanViewState extends State<FloorPlanView>
   }
 }
 
+/// 部屋の型の選択肢の文字。小さい画面で文字を大きくしても「ワンルーム」が 2 段に割れないよう、1 行に縮める。
+class RoomLayoutLabel extends StatelessWidget {
+  const RoomLayoutLabel(this.layout, {super.key});
+
+  final RoomLayout layout;
+
+  @override
+  Widget build(BuildContext context) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(layout.label, maxLines: 1));
+}
+
 /// 図に使う色(テーマから)。
 class PlanColors {
   const PlanColors({
