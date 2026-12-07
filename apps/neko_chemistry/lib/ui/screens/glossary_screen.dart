@@ -8,6 +8,7 @@ import '../../data/glossary_terms.dart';
 import '../../data/progress_repository.dart';
 import '../theme.dart';
 import '../widgets/ad_banner_slot.dart';
+import '../widgets/tablet_zoom.dart';
 
 class GlossaryScreen extends StatefulWidget {
   const GlossaryScreen({super.key});
@@ -48,8 +49,9 @@ class _GlossaryScreenState extends State<GlossaryScreen>
         controller: _tabController,
         children: [
           _buildTermsTab(context),
-          const _PeriodicTableTab(),
-          const _FlashcardTab(),
+          // iPad では出題カードと同じく、スマホの組み方のまま拡大して読みやすくする
+          const TabletZoom(child: _PeriodicTableTab()),
+          const TabletZoom(child: _FlashcardTab()),
         ],
       )),
     );

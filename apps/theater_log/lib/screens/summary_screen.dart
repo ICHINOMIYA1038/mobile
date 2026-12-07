@@ -9,9 +9,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app_scope.dart';
+import '../catalog/achievements.dart';
 import '../catalog/log_export.dart';
 import '../catalog/summary_stats.dart';
 import '../catalog/theater_plans.dart';
+import '../catalog/venue_stamps.dart';
 import '../gakuya_pass.dart';
 import '../shell_tab.dart';
 import '../theme.dart';
@@ -43,6 +45,23 @@ class _SummaryScreenState extends State<SummaryScreen> {
   /// false の間は数字を 0 で出す。タブを開くたびに 0 から数え上がる
   bool _revealed = false;
 
+  /// 下の方にある劇場スタンプ。1 画面目の入口から送る先
+  final _stampsKey = GlobalKey();
+  final _scroll = ScrollController();
+
+  Future<void> _toStamps() async {
+    AppInsights.logEvent('summary_to_stamps');
+    final still = MediaQuery.disableAnimationsOf(context);
+    final duration = still ? Duration.zero : const Duration(milliseconds: 450);
+    // 一覧は見える所しか作らないので、まだ作られていなければ下の端まで送ってから合わせる
+    if (_stampsKey.currentContext == null && _scroll.hasClients) {
+      await _scroll.animateTo(_scroll.position.maxScrollExtent, duration: duration, curve: Curves.easeOutCubic);
+    }
+    final target = _stampsKey.currentContext;
+    if (target == null || !target.mounted) return;
+    await Scrollable.ensureVisible(target, duration: duration, curve: Curves.easeOutCubic);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -53,6 +72,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
   @override
   void dispose() {
     shellTab.removeListener(_tabChanged);
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -92,6 +112,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
             final i = years.indexOf(_year);
             return ListView(
               key: const Key('summary-list'),
+              controller: _scroll,
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
               children: [
                 Row(
@@ -113,11 +134,17 @@ class _SummaryScreenState extends State<SummaryScreen> {
                 ),
                 const Divider(height: 1, thickness: 1.5, color: Palette.ink),
                 const SizedBox(height: 20),
-                if (_view == _View.year) _YearView(year: _year, revealed: _revealed) else _OshiView(year: _year, revealed: _revealed),
+                if (_view == _View.year)
+                  _YearView(year: _year, revealed: _revealed, stampEntry: _StampEntry(onTap: _toStamps))
+                else ...[
+                  _StampEntry(onTap: _toStamps),
+                  const SizedBox(height: 18),
+                  _OshiView(year: _year, revealed: _revealed),
+                ],
                 const SizedBox(height: 34),
                 const Divider(height: 1, thickness: 1.5, color: Palette.ink),
                 const SizedBox(height: 18),
-                const StampBookSection(),
+                StampBookSection(key: _stampsKey),
               ],
             );
           },
@@ -150,9 +177,12 @@ const _unit = TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Palett
 
 /// 年の数字：本数・劇場・都府県・観劇費と、月ごとの棒
 class _YearView extends StatelessWidget {
-  const _YearView({required this.year, required this.revealed});
+  const _YearView({required this.year, required this.revealed, required this.stampEntry});
   final int year;
   final bool revealed;
+
+  /// 年の数字のすぐ下に置く、劇場スタンプへの入口
+  final Widget stampEntry;
 
   @override
   Widget build(BuildContext context) {
@@ -193,6 +223,8 @@ class _YearView extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         stat(3, 'summary-spend', s.spend, '観劇費', format: yen),
+        const SizedBox(height: 12),
+        stampEntry,
         const SizedBox(height: 22),
         Text(bySpend ? '月ごとの観劇費' : '月ごとの本数', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Palette.ink)),
         const SizedBox(height: 10),
@@ -281,6 +313,62 @@ class MonthBars extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// 1 画面目に置く、下の方の劇場スタンプとスタンプ帳への入口。押すとその場所まで送る
+class _StampEntry extends StatelessWidget {
+  const _StampEntry({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    final venues = venueStamps(scope.catalog.venues, scope.log.entries).values.fold(0, (a, b) => a + b.count);
+    final items = achievementsOf(scope.log.entries);
+    final earned = items.where((a) => a.earned).length;
+    const label = TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.ink);
+    const number = TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Palette.vermilion);
+    return Material(
+      color: Palette.card,
+      shape: const RoundedRectangleBorder(side: BorderSide(color: Palette.ink, width: 1.2), borderRadius: BorderRadius.all(Radius.circular(6))),
+      child: InkWell(
+        key: const Key('summary-to-stamps'),
+        onTap: onTap,
+        customBorder: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(6))),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+            child: Row(
+              children: [
+                const Icon(Icons.approval, size: 20, color: Palette.vermilion),
+                const SizedBox(width: 8),
+                // 文字を大きくしたときは 2 つの間で折り返し、数の途中では割らない
+                Expanded(
+                  child: Wrap(
+                    spacing: 14,
+                    children: [
+                      Text.rich(TextSpan(children: [const TextSpan(text: '劇場スタンプ ', style: label), TextSpan(text: '$venues', style: number)])),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            const TextSpan(text: 'スタンプ帳 ', style: label),
+                            TextSpan(text: '$earned', style: number),
+                            TextSpan(text: '/${items.length}', style: label),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.keyboard_arrow_down, color: Palette.ink),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
