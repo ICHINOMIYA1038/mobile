@@ -31,6 +31,9 @@ class AdService {
   @visibleForTesting
   static bool disableForTests = false;
 
+  /// 読み込みに失敗したとき、待って読み直すか（テストではタイマーを残さないよう読み直さない）。
+  static bool get retryOnFailure => !disableForTests;
+
   /// 実IDが未設定ならテストIDを返す。差し替え忘れても事故らないようにするため。
   static String get bannerUnitId {
     if (Platform.isIOS) {

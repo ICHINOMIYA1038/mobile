@@ -7,6 +7,7 @@ import '../../logic/floor_plan.dart';
 import '../../logic/inspection_pdf.dart';
 import '../../logic/inspection_scorer.dart';
 import '../../models/inspection.dart';
+import '../widgets/ad_banner_slot.dart';
 import '../widgets/floor_plan_view.dart';
 import '../widgets/viewing_pack_sheet.dart';
 import 'home_screen.dart';
@@ -88,6 +89,8 @@ class _InspectionResultScreenState extends State<InspectionResultScreen> {
           ),
         ],
       ),
+      // 結果を読み終えた所の下に 1 枠。内見の途中の画面には出さない。
+      bottomNavigationBar: const AdBannerSlot(),
       body: SafeArea(
         child: ListView(
           padding: readablePadding(context, EdgeInsets.fromLTRB(20, 4, 20, 24)),

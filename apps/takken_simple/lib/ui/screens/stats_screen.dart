@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../data/ad_service.dart';
 import '../../data/purchase_repository.dart';
 import '../../logic/study_controller.dart';
 import '../../main.dart';
@@ -192,6 +193,16 @@ class _AboutSection extends StatelessWidget {
               TextButton(
                 onPressed: () => _open(context, supportUrl),
                 child: const Text('問い合わせ・誤りの報告'),
+              ),
+              // EEA/UK などでは広告の同意を見直す入り口を出す（それ以外では何も出ない）。
+              FutureBuilder<bool>(
+                future: AdService.isPrivacyOptionsRequired(),
+                builder: (context, snapshot) => snapshot.data == true
+                    ? const TextButton(
+                        onPressed: AdService.showPrivacyOptionsForm,
+                        child: Text('広告のプライバシー設定'),
+                      )
+                    : const SizedBox.shrink(),
               ),
             ],
           ),

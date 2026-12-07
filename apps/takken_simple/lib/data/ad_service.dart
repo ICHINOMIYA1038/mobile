@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 // Orientation を使うため widgets も取る。
 import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -29,7 +29,15 @@ class AdService {
   static const _prodBannerIos = 'ca-app-pub-8691137965825158/6343377604';
   static const _prodBannerAndroid = 'ca-app-pub-8691137965825158/2819065567';
 
-  static bool _initialized = false;
+  static Future<void>? _initialization;
+
+  /// widget テストでは true にして、AdMob/UMP の実チャンネルを呼ばない。
+  /// `test/flutter_test_config.dart` で全テスト共通に設定している。
+  @visibleForTesting
+  static bool disableForTests = false;
+
+  /// 読み込みに失敗したとき、待って読み直すか（テストではタイマーを残さないよう読み直さない）。
+  static bool get retryOnFailure => !disableForTests;
 
   /// 実IDが未設定ならテストIDを返す。差し替え忘れても事故らないようにするため。
   static String get bannerUnitId {
@@ -43,16 +51,70 @@ class AdService {
   static bool get isUsingTestAds =>
       Platform.isIOS ? _prodBannerIos.isEmpty : _prodBannerAndroid.isEmpty;
 
-  /// SDK の初期化。広告を出さない場合は呼ばない（＝SDKを起動しない）。
-  static Future<void> ensureInitialized() async {
-    if (_initialized) return;
+  /// EEA/UK 等での同意取得（UMP）と SDK 初期化。何度呼ばれても 1 回だけ実行される。
+  /// 広告を出さない場合は呼ばない（＝SDKを起動しない）。
+  static Future<void> ensureInitialized() {
+    if (disableForTests) return _initialization ??= Future.value();
+    return _initialization ??= _requestConsentThenInitialize();
+  }
+
+  static Future<void> _requestConsentThenInitialize() async {
     try {
+      await _requestConsent();
       await MobileAds.instance.initialize();
-      _initialized = true;
     } catch (_) {
-      // SDK の初期化失敗は広告が出ないだけ。次回の読み込みで再試行する。
+      // 初期化に失敗しても広告が出ないだけ。次に結果画面を開いたときにやり直す。
       // ここで投げると未捕捉の非同期例外として Crashlytics に「クラッシュ」で記録される。
+      _initialization = null;
     }
+  }
+
+  static Future<void> _requestConsent() async {
+    // タイムアウトは同意情報の取得だけに掛ける。フォームを読んでいる時間まで含めると
+    // 10秒で打ち切られて canRequestAds が false のまま固定され、その画面では広告が出ない。
+    final updated = Completer<bool>();
+    ConsentInformation.instance.requestConsentInfoUpdate(
+      ConsentRequestParameters(),
+      () {
+        if (!updated.isCompleted) updated.complete(true);
+      },
+      (_) {
+        // 取得に失敗しても、広告なしで学習は続けられる。
+        if (!updated.isCompleted) updated.complete(false);
+      },
+    );
+    final ok = await updated.future.timeout(
+      const Duration(seconds: 10),
+      onTimeout: () => false,
+    );
+    if (!ok) return;
+    if (await ConsentInformation.instance.isConsentFormAvailable()) {
+      final shown = Completer<void>();
+      ConsentForm.loadAndShowConsentFormIfRequired((_) => shown.complete());
+      await shown.future;
+    }
+  }
+
+  /// 同意が必要な地域で未取得のままなら、広告を出さない。
+  static Future<bool> canRequestAds() {
+    if (disableForTests) return Future.value(false);
+    return ConsentInformation.instance.canRequestAds();
+  }
+
+  /// 「広告のプライバシー設定」を出す必要があるか（EEA/UK など）。
+  static Future<bool> isPrivacyOptionsRequired() async {
+    if (disableForTests) return false;
+    await ensureInitialized();
+    final status = await ConsentInformation.instance
+        .getPrivacyOptionsRequirementStatus();
+    return status == PrivacyOptionsRequirementStatus.required;
+  }
+
+  static Future<void> showPrivacyOptionsForm() {
+    if (disableForTests) return Future.value();
+    final completer = Completer<void>();
+    ConsentForm.showPrivacyOptionsForm((_) => completer.complete());
+    return completer.future;
   }
 
   /// 結果画面用のバナーを読み込む。失敗しても null を返すだけで、画面は通常どおり出る。
@@ -62,6 +124,7 @@ class AdService {
     if (!Platform.isIOS && !Platform.isAndroid) return null;
 
     await ensureInitialized();
+    if (!(await canRequestAds())) return null;
 
     final size =
         await AdSize.getLargeAnchoredAdaptiveBannerAdSizeWithOrientation(
@@ -77,7 +140,7 @@ class AdService {
       // 常に非パーソナライズ広告にする。
       // これにより iOS のトラッキング許可ダイアログ（ATT）を出す必要がなくなり、
       // 端末の広告IDを追跡目的で使わずに済む。データを外に出さないという方針と揃える。
-      // 収益を優先してパーソナライズ広告に変えるなら、ATTとEUの同意取得(UMP)が別途必要。
+      // 収益を優先してパーソナライズ広告に変えるなら、ATT の許可ダイアログが別途必要。
       request: const AdRequest(nonPersonalizedAds: true),
       listener: BannerAdListener(
         onAdLoaded: (ad) => completer.complete(ad as BannerAd),

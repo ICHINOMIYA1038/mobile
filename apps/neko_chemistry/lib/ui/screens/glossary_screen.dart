@@ -7,6 +7,7 @@ import '../../data/elements.dart';
 import '../../data/glossary_terms.dart';
 import '../../data/progress_repository.dart';
 import '../theme.dart';
+import '../widgets/ad_banner_slot.dart';
 
 class GlossaryScreen extends StatefulWidget {
   const GlossaryScreen({super.key});
@@ -112,6 +113,8 @@ class _GlossaryScreenState extends State<GlossaryScreen>
                   },
                 ),
         ),
+        // 一覧の下に 1 枠だけ。周期表・暗記カードのタブには出さない。
+        const AdBannerSlot(),
       ],
     );
   }

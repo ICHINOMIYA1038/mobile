@@ -27,3 +27,9 @@ ShakeX(trigger: wrongCount, child: answerCard);        // trigger が変わる�
 ListView(padding: readablePadding(context, const EdgeInsets.all(20)), children: [...]);
 ReadableWidth(child: column);                           // padding で包めない中身用
 ```
+
+```dart
+// 広告バナーなど、失敗（null）したら少し待って読み直す（既定は 5 秒後と 20 秒後の 2 回だけ）
+final banner = await loadWithRetry(() => AdService().loadBanner(width: w), shouldStop: () => !mounted);
+// テストではタイマーを残さないよう delays: const [] にする
+```

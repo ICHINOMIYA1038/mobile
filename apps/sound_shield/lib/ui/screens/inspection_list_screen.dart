@@ -7,6 +7,7 @@ import '../../data/viewing_pack.dart';
 import '../../logic/inspection_pdf.dart';
 import '../../logic/inspection_scorer.dart';
 import '../../models/inspection.dart';
+import '../widgets/ad_banner_slot.dart';
 import '../widgets/property_card.dart';
 import '../widgets/viewing_pack_sheet.dart';
 import 'home_screen.dart';
@@ -24,6 +25,7 @@ class InspectionListScreen extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('比べる')),
+      bottomNavigationBar: const AdBannerSlot(),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: Listenable.merge([
