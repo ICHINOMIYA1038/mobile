@@ -53,6 +53,10 @@ echo "== 撮影用の常駐プロセスを起動 =="
       base=$(basename "$request" .request)
       name=${base#shot_}
       xcrun simctl io "$UDID" screenshot "$OUT_DIR/$name.png" >/dev/null 2>&1
+      # 横向きの画面（配信モード）は縦のまま撮れるので、横長の画像に回す。
+      if grep -q landscape "$request" 2>/dev/null; then
+        magick "$OUT_DIR/$name.png" -rotate -90 "$OUT_DIR/$name.png"
+      fi
       rm -f "$request"
       touch "$TMP_DIR/shot_$name.done"
     done

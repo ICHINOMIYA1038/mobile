@@ -110,7 +110,10 @@ class _GachaStageState extends State<GachaStage>
 
   void _play() {
     _dropHapticDone = false;
-    if (MediaQuery.disableAnimationsOf(context)) {
+    // 上に配信モードが開いている間に引いたときも、演出を流さず札だけ置く
+    // （流すと配信モードの上に全画面の動画が出てしまう）。
+    final behind = !(ModalRoute.isCurrentOf(context) ?? true);
+    if (MediaQuery.disableAnimationsOf(context) || behind) {
       _c.value = 0;
       _c.value = 1; // 終わりの通知は _onStatus から
       return;

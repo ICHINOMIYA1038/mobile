@@ -1,17 +1,26 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:neta_gacha/data/ad_service.dart';
-import 'package:neta_gacha/main.dart';
+import 'package:neta_gacha/data/purchase_repository.dart';
+import 'package:neta_gacha/data/talked_repository.dart';
+import 'package:neta_gacha/logic/gacha_controller.dart';
+import 'package:neta_gacha/models/prompt.dart';
+import 'package:neta_gacha/models/rarity.dart';
+import 'package:neta_gacha/ui/gacha/gacha_fx.dart';
 import 'package:neta_gacha/ui/gacha/gacha_stage.dart';
+import 'package:neta_gacha/ui/screens/gacha_screen.dart';
+import 'package:neta_gacha/ui/theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// ストア掲載用のスクリーンショットを撮る。
 ///
-///   ./tool/screenshots.sh
-///
-/// 実行すると screenshots/ に書き出される。
+///   ./tool/screenshots.sh                                     # iPhone
+///   ./tool/screenshots.sh "iPad Pro 13-inch (M4)" screenshots_ipad
 ///
 /// 撮影方法について: `binding.takeScreenshot()` は使わない。
 /// iOS + Impeller ではこの API が実際の描画内容を無視して単色の背景しか返さない
@@ -21,24 +30,27 @@ import 'package:neta_gacha/ui/gacha/gacha_stage.dart';
 /// ディレクトリ（ホストからも同じパスで見える）にマーカーファイルを置き、
 /// `tool/screenshots.sh` 側の常駐プロセスが `xcrun simctl io screenshot` で
 /// 実画面をそのタイミングで撮る方式にしている（takken_simple/neta_makerと同じ方式）。
+///
+/// 演出の動画を流すので、フレームは実時間で進める（fullyLive）。
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  // ストア用スクリーンショットに実機/テストの広告(「Test mode」表示など)を
-  // 写り込ませないため、AdBannerSlotが常に高さ0になるようにする。
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+  // 広告の SDK に触れない。さらに広告除去を買った状態にして、バナーの枠も出さない。
   AdService.disableForTests = true;
 
-  Future<void> shoot(
-    WidgetTester tester,
-    String name, {
-    bool settle = true,
-  }) async {
-    if (settle) await tester.pumpAndSettle();
+  Future<void> wait(WidgetTester tester, int ms) async {
+    await Future<void>.delayed(Duration(milliseconds: ms));
+    await tester.pump();
+  }
 
+  /// [landscape] は横向きの画面。シミュレーターの画像は縦のまま撮れるので、
+  /// `tool/screenshots.sh` が撮ったあとに横向きへ回す。
+  Future<void> shoot(String name, {bool landscape = false}) async {
     final dir = Directory.systemTemp;
     final request = File('${dir.path}/shot_$name.request');
     final done = File('${dir.path}/shot_$name.done');
     if (done.existsSync()) done.deleteSync();
-    request.writeAsStringSync('go');
+    request.writeAsStringSync(landscape ? 'landscape' : 'go');
 
     final deadline = DateTime.now().add(const Duration(seconds: 5));
     while (!done.existsSync() && DateTime.now().isBefore(deadline)) {
@@ -46,48 +58,93 @@ void main() {
     }
   }
 
-  // 日本語ロケールでは戻るボタンのツールチップが「戻る」になり、tester.pageBack() が
-  // ボタンを見つけられない。画面を直接閉じる。
-  Future<void> back(WidgetTester tester) async {
-    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
-  }
-
   testWidgets('ストア用スクリーンショット', (tester) async {
-    // 1枚目: ガチャ画面。機械と場面のチップ。
-    await tester.pumpWidget(const NetaGachaApp());
-    await tester.pumpAndSettle();
+    // 前の撮影の記録を消し、効果音は切る（撮影中にオーナーの Mac で鳴らさない）。
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await prefs.setBool('sfx_enabled_v1', false);
+    await PurchaseRepository.instance.debugSetAdsRemoved(true);
+
+    // 「無言になった」のネタを 6 個、今日もう話したことにしておく（メーターが減って見える）。
+    final talked = TalkedRepository();
+    for (var i = 2; i <= 7; i++) {
+      final id = 'silence-${i.toString().padLeft(3, '0')}';
+      await talked.mark(
+        Prompt(id: id, situationId: 'silence', text: id, tags: const []),
+      );
+    }
+
+    // 抽選の目を決めておく: 1 回目は候補の先頭のネタを SSR で、配信モードの 1 回は R で。
+    final controller = GachaController(
+      situationId: 'opening',
+      random: _ScriptedRandom([0, 99, 0, 60]),
+    );
+    await controller.load();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [Locale('ja')],
+        locale: const Locale('ja'),
+        theme: buildTheme(Brightness.light),
+        home: GachaScreen(controller: controller),
+      ),
+    );
+    // 4 本の動画を読み終えるまで待つ。
+    await wait(tester, 4000);
+
+    // 2枚目: 困った場面のチップから「無言になった」を選んだところ。機械が主役。
     await tester.tap(find.text('無言になった'));
-    await tester.pumpAndSettle();
-    await shoot(tester, '01_home');
+    await wait(tester, 800);
+    await shoot('02_scenes');
 
-    // ノブを回す。演出の途中も 1 枚撮る。
+    // 1枚目: ノブを回すと SSR の演出。最後のコマの札にネタが重なる。
     await tester.tap(find.byType(GachaStage));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 1300));
-    await shoot(tester, '02_spinning', settle: false);
-    await tester.pump(GachaStage.duration);
+    final ssr = GachaFxSpec.of(Rarity.ssr).duration.inMilliseconds;
+    await wait(tester, ssr + 900);
+    expect(find.byKey(const ValueKey('gacha_fx_end')), findsOneWidget);
+    await shoot('01_ssr');
+    await tester.tapAt(tester.getCenter(find.byType(GachaFxView)));
+    await wait(tester, 1800);
 
-    // 3枚目: 出た札。「話した」で印。
+    // 4枚目: 「話した」で朱の印。今日の数と残りのメーター。
     await tester.tap(find.text('話した'));
-    await tester.pump(const Duration(milliseconds: 900));
-    await shoot(tester, '03_result');
+    await wait(tester, 2200);
+    await shoot('04_talked');
 
-    // 4枚目: 配信モード（横長・緑）。
+    // 3枚目: 配信モード（横長・緑の地）で 1 回引いたところ。
     await tester.tap(find.text('配信モード'));
-    await tester.pump(const Duration(seconds: 1));
+    await wait(tester, 2500);
     await tester.tap(find.text('回す'));
-    await tester.pump(const Duration(seconds: 1));
-    await shoot(tester, '04_live');
-    await back(tester);
-    // 縦に戻りきるまで待つ。
-    await Future<void>.delayed(const Duration(seconds: 2));
-    await tester.pumpAndSettle();
-
-    // 5枚目: 設定（広告を消す）。
-    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('設定'));
-    await tester.pumpAndSettle();
-    await shoot(tester, '05_settings');
+    await wait(tester, 1800);
+    // iPad は画面分割に対応しているため、向きの指定では回らず縦のまま開く。
+    final size = tester.view.physicalSize;
+    await shoot('03_live', landscape: size.width > size.height);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await wait(tester, 2000);
   });
+}
+
+/// 決めた順に目を返す乱数。使い切ったら普通の乱数に戻る。
+class _ScriptedRandom implements Random {
+  _ScriptedRandom(this._queue);
+
+  final List<int> _queue;
+  final Random _fallback = Random(7);
+
+  @override
+  int nextInt(int max) => _queue.isEmpty
+      ? _fallback.nextInt(max)
+      : min(_queue.removeAt(0), max - 1);
+
+  @override
+  double nextDouble() => _fallback.nextDouble();
+
+  @override
+  bool nextBool() => _fallback.nextBool();
 }

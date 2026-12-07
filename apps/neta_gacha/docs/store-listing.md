@@ -63,6 +63,21 @@
 2. 7つの場面別。初見さんにも常連さんにも
 3. 恋愛・政治など6つのテーマを出さない設定
 
+#### 2026-12-07 に撮り直した画像（新しい画面。iPhone 6.9 インチ・iPad 13 インチ 各 4 枚、未アップロード）
+
+上の 1〜3 の見出しは古い画面のときの案。新しい画面に合わせて、検索の語（話題 ガチャ・お題 ガチャ・配信 ネタ）を見出しに入れた。
+
+| 枚 | 画面 | バッジ | 見出し | 小見出し |
+|---|---|---|---|---|
+| 1 | SSR の演出の最後のコマ（虹の札にネタ） | ネタ 1,042個 | 話題ガチャで 次のネタを1回で | SSR は虹色の演出 |
+| 2 | 機械と場面のチップ（無言になった） | 場面 10個 | 無言になったら お題ガチャ | コメントが来ない・締めにも |
+| 3 | 配信モード（横長・緑の地） | 緑の地は OBS で抜ける | 配信ネタを そのまま画面に | 配信モードは緑の地にネタだけ |
+| 4 | 「話した」の朱の印と残りのメーター | 話したら朱の印 | 同じネタが また出ない | 残りはメーターでひと目 |
+
+- iPad の 3 枚目は縦の配信モード。iPad は画面分割に対応しているため、配信モードの横向きの指定が効かず縦のまま開く（利用者が端末を回せば横になる）。
+- 数は `assets/prompts/*.json`（1,042 個）と `lib/data/situations.dart`（10 場面）から数えた。サブタイトル案の「980」も 1,042 に直すか、オーナーが決める。
+- 撮り方: `./tool/screenshots.sh "<iPhone 16 Pro Max の端末>"`・`./tool/screenshots.sh "<iPad Pro 13-inch (M4) の端末>" screenshots_ipad` のあと、リポジトリのルートで `node scripts/store_compose/compose.mjs apps/neta_gacha`。広告除去を買った状態・効果音なしで撮る。
+
 ### 5. アプリ内イベントとカスタムプロダクトページ
 
 - アプリ内イベント: 「年末年始の配信ネタ 1/7まで」（15 字 / 30 字） 期間 2026-12-20〜2027-01-07（19日）。年末年始の配信で使えるお題を案内する企画。季節のお題を足すならアプリの更新が要る。未インストールの人には、イベント名で検索されたときだけカードが出る（Apple の仕様。`reports/2026-12-07-app-quality/apple-store-features.md`）。
@@ -149,7 +164,7 @@
 - アイコン: `icon/source/icon.json` を `python scripts/icon/make_text_icon.py apps/neta_gacha/icon/source/icon.json`
   で `icon/icon.png` にし、`dart run flutter_launcher_icons`（2026-10-24 に文字が主役のデザインへ変更。Android は未反映）。
 - スクリーンショット: `./tool/screenshots.sh` で iPhone、`./tool/screenshots.sh "iPad Pro 13-inch (M4)" screenshots_ipad`
-  で iPad を撮り、リポジトリのルートで `node scripts/store_compose/compose.mjs apps/neta_gacha` を実行すると
+  で iPad を撮り（横長の配信モードは撮ったあと横向きの画像に直る）、リポジトリのルートで `node scripts/store_compose/compose.mjs apps/neta_gacha` を実行すると
   `ios/fastlane/screenshots/ja/` に見出し・バッジつきの画像ができる。文言は `tool/store_compose/slots.mjs`。
 - プロモーション用テキストとキーワードは審査を通さず後から変更できるので、公開後に
   反応を見て調整可。
