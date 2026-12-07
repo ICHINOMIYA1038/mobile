@@ -85,16 +85,21 @@ class PropertyCard extends StatelessWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(
-                              score.scoreText,
-                              style: TextStyle(
-                                fontSize: 38,
-                                fontWeight: FontWeight.w900,
-                                height: 1,
-                                color: ink,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
+                            // 「100」は文字を大きくすると幅 88 に入らず 2 段に割れるので、縮めて 1 行に収める。
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                score.scoreText,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 38,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1,
+                                  color: ink,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -185,14 +190,21 @@ class BestStamp extends StatelessWidget {
             context,
           ).colorScheme.surfaceContainerLow.withValues(alpha: 0.9),
         ),
-        child: Text(
-          'いちばん\n静か',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: shu,
-            fontWeight: FontWeight.w900,
-            fontSize: size * 0.2,
-            height: 1.15,
+        // 丸の大きさは固定なので、文字を大きくする設定でも 2 行のまま丸に収める。
+        child: Padding(
+          padding: EdgeInsets.all(size * 0.12),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'いちばん\n静か',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: shu,
+                fontWeight: FontWeight.w900,
+                fontSize: size * 0.2,
+                height: 1.15,
+              ),
+            ),
           ),
         ),
       ),

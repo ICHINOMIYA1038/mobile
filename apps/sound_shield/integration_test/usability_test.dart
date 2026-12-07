@@ -276,6 +276,13 @@ Future<void> _run(
   await s.shoot(tester, 'home_empty');
   await s.tapText(tester, '診断をはじめる');
   await s.shoot(tester, 'name_page');
+  // 小さい画面では名前の欄が下に隠れている。
+  await tester.scrollUntilVisible(
+    find.byType(TextField),
+    120,
+    scrollable: find.byType(Scrollable).last,
+  );
+  await _wait(tester, 0.4);
   if (v.name == 'base') {
     // 名前の欄を押した状態(シミュレーターでも画面のキーボードが出る)。
     await tester.tap(find.byType(TextField));
@@ -288,7 +295,10 @@ Future<void> _run(
   await tester.enterText(find.byType(TextField), '駅近 2階');
   FocusManager.instance.primaryFocus?.unfocus();
   await _wait(tester, 0.8);
-  await s.tapText(tester, 'ワンルーム');
+  // 型の選択は名前の欄より上。いちばん上まで戻してから押す。
+  await tester.drag(find.byType(Scrollable).last, const Offset(0, 1200));
+  await _wait(tester, 0.6);
+  await s.tapText(tester, 'ワンルーム', scroll: false);
   await s.shoot(tester, 'name_filled_oneroom');
   await s.tapText(tester, '診断をはじめる', scroll: false);
   await s.shoot(tester, 'step1');
@@ -352,6 +362,8 @@ Future<void> _run(
   await s.shoot(tester, 'compare_top', settle: 1.8);
   await _scrollDown(tester, 500);
   await s.shoot(tester, 'compare_bottom');
+  await tester.drag(find.byType(Scrollable).last, const Offset(0, 1500));
+  await _wait(tester, 0.6);
   await s.tapFinder(
     tester,
     find.text('パークコート中野 805').first,
