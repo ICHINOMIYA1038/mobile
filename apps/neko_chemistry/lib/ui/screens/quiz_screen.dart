@@ -27,8 +27,10 @@ class _QuizScreenState extends State<QuizScreen> {
       1.0,
       1.6,
     );
-    return Size(_baseCardSize.width, _baseCardSize.height * scale);
+    // 文字の高さだけでなく折り返しの行も増えるので、倍率より多めに伸ばす。
+    return Size(_baseCardSize.width, _baseCardSize.height + (scale - 1) * 640);
   }
+
   static const trackPad = 24.0;
   static const _buttonGap = 12.0;
   static const _nextButtonAreaHeight = 72.0;

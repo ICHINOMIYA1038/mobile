@@ -97,4 +97,26 @@ void main() {
     expect(find.byKey(const ValueKey('choice_3')).hitTestable(), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
   });
+
+  testWidgets('小さい画面・文字 1.35 倍でも、初回の「次へ」「はじめる」が送らずに押せる', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(375, 667) * 2;
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.35;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      NekoChemistryApp(purchases: PurchaseRepository(iap: NoStoreIap())),
+    );
+    await _pumpUntil(tester, find.text('2 週間後'));
+    await tester.tap(find.text('2 週間後'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('次へ').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('次へ').hitTestable());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('はじめる').hitTestable(), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
 }
