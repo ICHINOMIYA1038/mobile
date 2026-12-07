@@ -31,6 +31,12 @@ class PropertyCard extends StatelessWidget {
 
   static const height = 116.0;
 
+  /// 文字を大きくする設定でも中身が収まる高さ(文字の倍率だけ伸ばす)。
+  static double heightOf(BuildContext context) {
+    final factor = MediaQuery.textScalerOf(context).scale(16) / 16;
+    return height * (factor < 1 ? 1 : factor);
+  }
+
   final Inspection inspection;
   final InspectionScore score;
 
@@ -56,7 +62,7 @@ class PropertyCard extends StatelessWidget {
       child: GestureDetector(
         onLongPress: onLongPress,
         child: SizedBox(
-          height: height,
+          height: heightOf(context),
           child: Stack(
             clipBehavior: Clip.none,
             children: [

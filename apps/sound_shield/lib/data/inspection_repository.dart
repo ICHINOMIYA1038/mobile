@@ -178,6 +178,13 @@ class InspectionRepository extends ChangeNotifier {
     await _persistRecords();
   }
 
+  /// 消した記録を元の位置に戻す(「元に戻す」用)。
+  Future<void> restoreRecord(CountermeasureRecord record, int index) async {
+    if (_records.any((r) => r.id == record.id)) return;
+    _records.insert(index.clamp(0, _records.length), record);
+    await _persistRecords();
+  }
+
   Future<void> deleteRecord(String id) async {
     _records.removeWhere((r) => r.id == id);
     await _persistRecords();

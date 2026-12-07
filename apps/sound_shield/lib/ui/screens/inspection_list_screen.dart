@@ -165,7 +165,8 @@ class _SortingCardsState extends State<_SortingCards> {
     final best = _sorted.length >= 2 && _sorted.first.$2.isEvaluated
         ? _sorted.first.$1.id
         : null;
-    const step = PropertyCard.height + _gap;
+    final cardHeight = PropertyCard.heightOf(context);
+    final step = cardHeight + _gap;
     final reduce = MediaQuery.disableAnimationsOf(context);
     return SizedBox(
       height: step * _visited.length - _gap,
@@ -180,7 +181,7 @@ class _SortingCardsState extends State<_SortingCards> {
               left: 0,
               right: 0,
               top: step * order.indexWhere((e) => e.$1.id == inspection.id),
-              height: PropertyCard.height,
+              height: cardHeight,
               child: PropertyCard(
                 inspection: inspection,
                 score: score,

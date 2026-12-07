@@ -60,11 +60,29 @@ class BeforeAfterScreen extends StatelessWidget {
                   _RecordCard(
                     record: r,
                     onMeasureAfter: () => _measureAfter(context, r),
-                    onDelete: () => services.inspections.deleteRecord(r.id),
+                    onDelete: () => _delete(context, r),
                   ),
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+
+  /// ごみ箱は 1 回押すだけで消えるので、すぐ下に「元に戻す」を出す(対策後の計測も一緒に消えるため)。
+  Future<void> _delete(BuildContext context, CountermeasureRecord r) async {
+    final repo = AppScope.of(context).inspections;
+    final messenger = ScaffoldMessenger.of(context);
+    final index = repo.records.indexWhere((e) => e.id == r.id);
+    await repo.deleteRecord(r.id);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('「${r.measureName}」の記録を削除しました'),
+        action: SnackBarAction(
+          label: '元に戻す',
+          onPressed: () => repo.restoreRecord(r, index),
         ),
       ),
     );
