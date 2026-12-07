@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:app_insights/app_insights.dart';
 import 'package:app_polish/app_polish.dart';
 import 'package:flutter/cupertino.dart';
@@ -119,6 +121,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
     final items = pool.items.take(_size).toList();
+    // 初めての人の1問目は、今日の分のうち問題文と選択肢がいちばん短い問にする（長い問だと小さい画面で選択肢が画面の外に出る）
+    if (pool.review == 0 && items.length > 1) {
+      int len(Map<String, dynamic> it) => '${it['stem'] ?? ''}'.length + ((it['options'] as List?) ?? const []).fold<int>(0, (a, o) => a + '$o'.length);
+      var best = 0;
+      for (var i = 1; i < items.length; i++) {
+        if (len(items[i]) < len(items[best])) best = i;
+      }
+      items.insert(0, items.removeAt(best));
+    }
     final d = TodaySession(userId: userId, day: pool.day, items: items, review: pool.review.clamp(0, items.length));
     await d.save();
     if (mounted) setState(() => _draft = d);
@@ -214,10 +225,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
+        // 文字を大きくした小さい画面では 1 行に収まらないので、折り返して 2 段にする
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
           children: [
             TextButton(onPressed: _pickDate, style: TextButton.styleFrom(minimumSize: const Size(44, 44)), child: const Text('ほかの日を選ぶ')),
-            const Spacer(),
             TextButton(
               onPressed: () => setState(() => _exam = null),
               style: TextButton.styleFrom(minimumSize: const Size(44, 44), foregroundColor: d == null ? Palette.primary : Palette.inkSoft),
@@ -361,7 +373,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-class _Step extends StatelessWidget {
+class _Step extends StatefulWidget {
   const _Step({required this.title, required this.button, required this.onNext, required this.children, this.footer});
   final String? title;
   final String? button;
@@ -370,30 +382,131 @@ class _Step extends StatelessWidget {
   final Widget? footer;
 
   @override
+  State<_Step> createState() => _StepState();
+}
+
+class _StepState extends State<_Step> {
+  final _scroll = ScrollController();
+
+  /// 下に続きがあって、まだ送っていない（小さい画面・大きな文字で、選択肢が画面の外にあるとき）
+  bool _more = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_check);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  @override
+  void didUpdateWidget(_Step old) {
+    super.didUpdateWidget(old);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  void _check() {
+    if (!mounted || !_scroll.hasClients) return;
+    final p = _scroll.position;
+    final more = p.maxScrollExtent > 24 && p.pixels < 8;
+    if (more != _more) setState(() => _more = more);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Expanded(
-        child: ListView(
-          padding: const EdgeInsets.only(top: 28, bottom: 16),
+        child: Stack(
           children: [
-            if (title != null) ...[Text(title!, style: _OnboardingScreenState._big), const SizedBox(height: 24)],
-            ...children,
+            ListView(
+              controller: _scroll,
+              padding: const EdgeInsets.only(top: 28, bottom: 16),
+              children: [
+                if (widget.title != null) ...[Text(widget.title!, style: _OnboardingScreenState._big), const SizedBox(height: 24)],
+                ...widget.children,
+              ],
+            ),
+            // 下に続きがあることを、矢印の動きで知らせる（押すと送る）。下のボタンが無い画面（答える前の1問目）だけ。
+            // 答えたあとは「次へ」で進めるので出さない（選択肢に重なるため）
+            if (_more && widget.button == null)
+              Positioned(
+                right: 0,
+                bottom: 8,
+                child: _MoreHint(onTap: () => _scroll.animateTo(math.min(_scroll.position.maxScrollExtent, _scroll.position.viewportDimension * 0.7), duration: const Duration(milliseconds: 350), curve: Curves.easeOut)),
+              ),
           ],
         ),
       ),
-      if (button != null)
+      if (widget.button != null)
         Pressable(
-          onTap: onNext,
+          onTap: widget.onNext,
           child: Container(
             height: 56,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: Palette.primary, borderRadius: BorderRadius.circular(14)),
-            child: Text(button!, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
+            child: Text(widget.button!, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
           ),
         ),
-      ?footer,
+      ?widget.footer,
     ],
+  );
+}
+
+/// 「下に続きがあります」の丸い矢印。上下にゆっくり揺れる（動きを減らす設定では止める）
+class _MoreHint extends StatefulWidget {
+  const _MoreHint({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  State<_MoreHint> createState() => _MoreHintState();
+}
+
+class _MoreHintState extends State<_MoreHint> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: '下へ送る',
+    child: GestureDetector(
+      onTap: widget.onTap,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (_, child) => Transform.translate(offset: Offset(0, 4 * Curves.easeInOut.transform(_c.value)), child: child),
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: Palette.primary,
+            shape: BoxShape.circle,
+            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2))],
+          ),
+          child: const Icon(Icons.keyboard_arrow_down, color: Colors.white, size: 28),
+        ),
+      ),
+    ),
   );
 }
 

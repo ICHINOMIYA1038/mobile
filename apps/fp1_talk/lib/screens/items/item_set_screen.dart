@@ -267,6 +267,36 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
     );
   }
 
+  /// 前の描画のときに、書きかけがあったか（戻るときに聞くかどうか）
+  bool _unsent = false;
+
+  /// 欄に書いたとき。模擬試験は毎回、それ以外は書きかけの有る無しが変わったときだけ描き直す
+  void _typed() {
+    if (_isMock || _hasUnsent() != _unsent) setState(() {});
+  }
+
+  /// 答え合わせ前の欄に、何か書いてあるか
+  bool _hasUnsent() {
+    bool typed(Map<String, Map<String, TextEditingController>> store) =>
+        store.entries.any((e) => !_results.containsKey(e.key) && e.value.values.any((c) => c.text.trim().isNotEmpty));
+    return typed(_inputs) || typed(_process);
+  }
+
+  Future<bool> _confirmDiscard() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('書いた答えを消して戻りますか？'),
+        content: const Text('答え合わせの前の答えと計算過程は残りません。'),
+        actions: [
+          TextButton(key: const Key('discard-cancel'), onPressed: () => Navigator.pop(ctx, false), child: const Text('続ける')),
+          TextButton(key: const Key('discard-ok'), onPressed: () => Navigator.pop(ctx, true), child: const Text('消して戻る', style: TextStyle(color: Palette.danger))),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
   Future<bool> _confirmLeave() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -448,7 +478,18 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
                   ],
                 ),
     );
-    if (!_isMock) return scaffold;
+    if (!_isMock) {
+      // 応用編の欄に書きかけ（答え合わせ前）のまま戻ると、書いた答えと計算過程が黙って消える。戻る前に聞く
+      return PopScope(
+        canPop: !(_unsent = _hasUnsent()),
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) return;
+          final nav = Navigator.of(context);
+          if (await _confirmDiscard()) nav.pop();
+        },
+        child: scaffold,
+      );
+    }
     // 戻るでは「やめますか」と聞く（答えは残らない）
     return PopScope(
       canPop: false,
@@ -655,7 +696,7 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
                       key: Key('part-$label'),
                       controller: _ctl(_inputs, id, label),
                       enabled: !locked,
-                      onChanged: _isMock ? (_) => setState(() {}) : null,
+                      onChanged: (_) => _typed(),
                       keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true, signed: true) : TextInputType.text,
                       autocorrect: false,
                       enableSuggestions: false,
@@ -684,6 +725,7 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
               child: TextField(
                 key: Key('process-$label'),
                 controller: _ctl(_process, id, label),
+                onChanged: (_) => _typed(),
                 enabled: !locked,
                 minLines: 3,
                 maxLines: 8,
@@ -701,7 +743,7 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
                 ),
               ),
             ),
-          if (r != null) ..._partVerdict(r),
+          if (r != null) ..._partVerdict(r, wroteProcess: (_process[id]?[label]?.text.trim() ?? '').isNotEmpty),
         ],
       ),
     );
@@ -710,7 +752,7 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
   /// 「イ．…」「1 …」の頭の記号を答えにする（サイトと同じ）
   static String _optionKey(String o) => o.split(RegExp(r'[\s．.：:]')).first;
 
-  List<Widget> _partVerdict(Map<String, dynamic> r) {
+  List<Widget> _partVerdict(Map<String, dynamic> r, {required bool wroteProcess}) {
     final ok = r['ok'] == true;
     final matched = ((r['matchedSteps'] as List?) ?? const []).cast<String>();
     final steps = ((r['steps'] as List?) ?? const []).map((e) => (e as Map).cast<String, dynamic>()).toList();
@@ -729,7 +771,8 @@ class _ItemSetScreenState extends State<ItemSetScreen> {
         ]),
         style: const TextStyle(fontSize: 15, height: 1.6, color: Palette.ink),
       ),
-      if (r.containsKey('matchedSteps'))
+      // 計算過程を書いていない欄では「合いませんでした」と出さない（書いていないのに比べたように読めるため）
+      if (r.containsKey('matchedSteps') && wroteProcess)
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(

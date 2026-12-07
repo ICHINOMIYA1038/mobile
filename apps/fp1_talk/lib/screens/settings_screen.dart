@@ -8,9 +8,11 @@ import '../config.dart';
 import '../daily_reminder.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import '../today.dart';
 import '../widgets/readable.dart';
 import 'common/parts.dart';
 import 'common/reminder_sheet.dart';
+import 'kakomon/explain_sheet.dart';
 import 'pro_screen.dart';
 
 /// 設定（サイトの /fp1/settings）: 試験日・呼び名・進め方・アカウント・学習データ。
@@ -120,7 +122,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     if (on && !ok) {
       setState(() => _remind = false);
-      _toast('「設定」アプリで通知を許可すると届きます');
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(notifyDeniedSnackBar());
       return;
     }
     await syncReminder(AppScope.read(context));
@@ -134,24 +138,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) await syncReminder(AppScope.read(context));
   }
 
-  /// 試験日が未設定のときに開く日。サーバーの次の試験日、無ければ次の 1・5・9 月の第4日曜日（FP1級の学科の目安）
+  /// 試験日が未設定のときに開く日。サーバーの次の試験日、無ければ次の 1・5・9 月の目安（Today.guessExamDay）
   DateTime _defaultExamDay() {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final server = DateTime.tryParse(AppScope.read(context).home?['examDate'] as String? ?? '');
     if (server != null && !server.isBefore(today)) return server;
-    DateTime fourth(int y, int m) {
-      final first = DateTime(y, m, 1);
-      return first.add(Duration(days: (7 - first.weekday) % 7 + 21));
-    }
-
-    for (var y = now.year; y <= now.year + 1; y++) {
-      for (final m in const [1, 5, 9]) {
-        final d = fourth(y, m);
-        if (!d.isBefore(today)) return d;
-      }
-    }
-    return fourth(now.year + 2, 1);
+    return Today.guessExamDay(today);
   }
 
   Future<void> _setPace(String key) async {
@@ -192,6 +185,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _busy = true);
     try {
       await state.api.deleteMe();
+      // 消した前の学習者の「なぜ？」の会話を、新しい学習者の画面に残さない
+      ExplainThread.reset();
       await state.afterAccountChange();
       await _load();
       _toast('学習データを削除しました');
@@ -477,7 +472,7 @@ class _DateSheetState extends State<_DateSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('試験日（$_y年$_m月$_d日（${weekdays[picked.weekday - 1]}））', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            Text('試験日 $_y年$_m月$_d日（${weekdays[picked.weekday - 1]}）', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             SizedBox(
               height: 200,
               child: Row(
