@@ -133,7 +133,9 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: colors.background,
         foregroundColor: colors.textPrimary,
         actions: [
-          if (!adsRemoved && PurchaseScope.maybeOf(context) != null)
+          if (purchasesEnabled &&
+              !adsRemoved &&
+              PurchaseScope.maybeOf(context) != null)
             IconButton(
               tooltip: '広告を消す',
               icon: const Icon(Icons.block),

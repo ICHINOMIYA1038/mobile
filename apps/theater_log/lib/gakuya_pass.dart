@@ -12,6 +12,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// 記録・予定・通知・スタンプ・年のまとめは今までどおり使える。
 const gakuyaPassProductId = 'theater_log.gakuya_pass';
 
+/// 楽屋パスを売るかどうか（2026-12-07 オーナー判断「課金モードはまだ早い」で false）。
+/// false の間は購入・復元・案内・鍵の印を出さず、楽屋パスの中身を全員に開ける。ストアにも問い合わせない
+const kPurchasesEnabled = false;
+
+/// テストで true の動きを確かめるための差し替え口。アプリの中では書き換えない
+@visibleForTesting
+bool? debugPurchasesEnabled;
+
+bool get purchasesEnabled => debugPurchasesEnabled ?? kPurchasesEnabled;
+
 enum PassOutcome { purchased, restored, pending, nothingToRestore, unavailable, productUnavailable, error }
 
 /// 課金の状態。ストアが使えない環境（テスト・シミュレーター・商品の作成前）でも落ちない。
@@ -33,13 +43,15 @@ class GakuyaPass extends ChangeNotifier {
   ProductDetails? _product;
   Completer<void>? _restoreCompleter;
 
-  bool get owned => _owned;
+  /// 売っていない間は全員が持っている扱い
+  bool get owned => !purchasesEnabled || _owned;
   bool get pending => _pending;
 
   /// ストアの価格（例「¥980」）。取れないうちは null
   String? get priceLabel => _product?.price;
 
   Future<void> init() async {
+    if (!purchasesEnabled) return;
     try {
       _owned = (await SharedPreferences.getInstance()).getBool(_ownedKey) ?? false;
       notifyListeners();
@@ -161,11 +173,11 @@ class GakuyaPass extends ChangeNotifier {
   }
 }
 
-/// 画面から楽屋パスを読む入口。無いとき（単体の画面テストなど）は未購入として扱う
+/// 画面から楽屋パスを読む入口。無いとき（単体の画面テストなど）は未購入として扱う（売っていない間は開ける）
 class PassScope extends InheritedNotifier<GakuyaPass> {
   const PassScope({super.key, required GakuyaPass pass, required super.child}) : super(notifier: pass);
 
   static GakuyaPass? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<PassScope>()?.notifier;
 
-  static bool owned(BuildContext context) => maybeOf(context)?.owned ?? false;
+  static bool owned(BuildContext context) => maybeOf(context)?.owned ?? !purchasesEnabled;
 }

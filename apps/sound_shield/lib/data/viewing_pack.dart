@@ -4,12 +4,25 @@ import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'inspection_repository.dart';
+
 /// 内見パック(買い切り・非消耗型)。物件の比較(3 件以上)と内見レポートの PDF が使える。
 /// App Store Connect に同じ ID で商品を作ること。商品が無くても、アプリは無料の範囲で動く。
 const viewingPackProductId = 'sound_shield.viewing_pack';
 
 /// 内見パックが無くても並べて比べられる件数。
 const freeCompareLimit = 2;
+
+/// 内見パックを売るかどうか（2026-12-07 オーナー判断「課金モードはまだ早い」で false）。
+/// false の間は購入・復元・案内・鍵の印を出さず、比較（3 件目以降）と PDF を全員に開ける。
+/// ストアにも問い合わせない。
+const kPurchasesEnabled = false;
+
+/// テストで true の動きを確かめるための差し替え口。アプリの中では書き換えない。
+@visibleForTesting
+bool? debugPurchasesEnabled;
+
+bool get purchasesEnabled => debugPurchasesEnabled ?? kPurchasesEnabled;
 
 enum PackOutcome {
   purchased,
@@ -53,8 +66,8 @@ class ViewingPack extends ChangeNotifier {
   ProductDetails? _product;
   Completer<void>? _restoreCompleter;
 
-  /// 比較(3 件以上)と PDF が使えるか。
-  bool get unlocked => _owned || _legacy;
+  /// 比較(3 件以上)と PDF が使えるか。売っていない間は全員が使える。
+  bool get unlocked => !purchasesEnabled || _owned || _legacy;
   bool get owned => _owned;
 
   /// 以前から使っていて無料のまま残した人。
@@ -71,7 +84,7 @@ class ViewingPack extends ChangeNotifier {
     _owned = _owned || (prefs.getBool(ownedKey) ?? false);
     _legacy = _legacy || (prefs.getBool(legacyKey) ?? false);
     notifyListeners();
-    if (!storeEnabled) return;
+    if (!storeEnabled || !purchasesEnabled) return;
 
     try {
       final iap = _iapFactory();
@@ -101,6 +114,26 @@ class ViewingPack extends ChangeNotifier {
     _legacy = true;
     await prefs.setBool(legacyKey, true);
     notifyListeners();
+  }
+
+  /// 課金を出さない間([kPurchasesEnabled] が false)に診断か対策の記録を作った人にも、
+  /// 前から使っている人と同じ印を付ける。のちに売り始めても、比較と PDF は無料のまま。
+  Future<void> markFreePeriodUserIfNeeded({required bool hasData}) async {
+    if (purchasesEnabled || !hasData || _legacy) return;
+    _legacy = true;
+    await (await SharedPreferences.getInstance()).setBool(legacyKey, true);
+    notifyListeners();
+  }
+
+  /// 起動時に読み終えた記録で判定し、その後に記録が増えたときも印を付ける。
+  Future<void> followRecords(InspectionRepository inspections) async {
+    bool hasData() =>
+        inspections.inspections.isNotEmpty || inspections.records.isNotEmpty;
+    await grandfatherIfNeeded(hadData: hasData());
+    await markFreePeriodUserIfNeeded(hasData: hasData());
+    inspections.addListener(
+      () => markFreePeriodUserIfNeeded(hasData: hasData()),
+    );
   }
 
   Future<void> _loadProduct() async {

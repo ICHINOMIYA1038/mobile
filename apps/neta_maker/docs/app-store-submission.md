@@ -20,7 +20,7 @@ flutter test
 | アプリアイコン | 仮 | `icon/icon.png`・`icon/icon_foreground.png` はプレースホルダー（星のシンプル図形）。本番リリース前にブランド用アイコンへ差し替え、`dart run flutter_launcher_icons` で再生成すること |
 | pubspec の説明文・バージョン | 済 | `description` を実際の内容に更新済み。現在 `version: 1.0.2+3`（提出のたびに上げる） |
 | 広告SDK（Google AdMob） | 済 | `google_mobile_ads` を組み込み済み。AdMobで「ネタメーカー」(iOS/Android)を登録し、実アプリID・実広告ユニットIDに差し替え済み（2026-08-01）。新規広告ユニットは配信開始まで1時間程度かかる場合がある |
-| 課金 | 次の版から | 広告なしの買い切り `neta_maker.remove_ads`（非消費型・¥160 の想定）。ASC に商品が無い間は「いまは購入できません」と出るだけ。復元はホームの「広告を消す」→「購入を復元」 |
+| 課金 | 今回は出さない | 広告なしの買い切り `neta_maker.remove_ads`（非消費型・¥160 の想定）は、2026-12-07 オーナー判断「課金モードはまだ早い」で出さない。`lib/data/purchase_repository.dart` の `kPurchasesEnabled = false` で「広告を消す」の入口を隠し、ストアにも問い合わせない。売る版で true にして ASC で商品を作る |
 | プライバシーマニフェスト（iOS） | 未確認 | `ios/Runner/PrivacyInfo.xcprivacy` の内容が実際のデータ収集方針（トラッキングなし、収集データなし）と合っているか確認すること |
 | プライバシーポリシーの公開URL | 済 | https://nullstead.com/apps/neta-maker/privacy （2026-08-01公開）。実体は `~/nullstead/web` の別リポジトリ |
 | 問い合わせ先 | 済 | support@gikyokutosyokan.com（`docs/privacy-policy.md` に記載） |
@@ -30,7 +30,7 @@ flutter test
 | ストア用スクリーンショット | 済 | `./tool/screenshots.sh` で撮影済み（6.9インチ 1320×2868、5枚）。UIを変えたら撮り直すこと |
 | 起動画面（Launch Image / launch_background） | 済 | `icon/icon.png`（羊皮紙+封蝋アイコン）から書き出し済み。アイコンを変更したら再生成すること |
 | **App Store Connect / Google Play Console 上の情報入力** | iOS一部完了 | 下記「6. 提出状況」参照。ビルド未アップロードのため審査提出はまだ |
-| **有料アプリ契約・納税・銀行口座（Apple）** | 要 | 買い切りを入れたため必要（他アプリで締結済みの契約を使う） |
+| **有料アプリ契約・納税・銀行口座（Apple）** | 該当なし | 無料アプリ・今回は IAP を出さないため不要（売る版では、他アプリで締結済みの契約を使う） |
 
 ## 2. AdMobの本番設定（完了済み）
 
@@ -89,8 +89,7 @@ App Store Connect の「App のプライバシー」、Google Play の「デー�
 ATT（トラッキング許可）のダイアログは表示していません。
 
 【アプリ内課金】
-広告を消す買い切り（非消費型）が 1 つあります。診断の機能はすべて無料です。
-購入と復元は、最初の画面の右上のボタン（広告を消す）から開くシートで行えます。
+ありません。すべての機能を無料・無制限でご利用いただけます。
 
 【動作確認の手順】
 1. 起動 → 名前・ニックネームを入力し、「二つ名カード」のまま「カードを引く」をタップ

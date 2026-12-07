@@ -13,11 +13,12 @@ class ProScope extends InheritedNotifier<PurchaseRepository> {
     required super.child,
   }) : super(notifier: purchases);
 
-  /// 見つからない（単体の画面テストなど）ときは null。無料として扱う。
+  /// 見つからない（単体の画面テストなど）ときは null。無料として扱う（売っていない間は Pro 扱い）。
   static PurchaseRepository? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ProScope>()?.notifier;
 
-  static bool isPro(BuildContext context) => maybeOf(context)?.isPro ?? false;
+  static bool isPro(BuildContext context) =>
+      maybeOf(context)?.isPro ?? !purchasesEnabled;
 }
 
 /// 定価。ストアから価格が取れないときの表示に使う。

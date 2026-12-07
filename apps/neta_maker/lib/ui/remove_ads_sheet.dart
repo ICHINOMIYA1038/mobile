@@ -27,7 +27,7 @@ class RemoveAdsLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repository = PurchaseScope.maybeOf(context);
-    if (repository == null || repository.adsRemoved) {
+    if (!purchasesEnabled || repository == null || repository.adsRemoved) {
       return const SizedBox.shrink();
     }
     return TextButton(
