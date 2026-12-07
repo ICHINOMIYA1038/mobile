@@ -56,6 +56,53 @@ class _LogEditScreenState extends State<LogEditScreen> {
   bool _saved = false;
   TextEditingController? _title;
 
+  /// 開いたときの中身。閉じるときに比べて、直しかけなら確かめる
+  late final String _opened = _signature(_seed?.title ?? widget.play?.title ?? '');
+
+  String _signature([String? title]) => [
+    title ?? _title?.text.trim() ?? '',
+    _group.text.trim(),
+    _venue.text.trim(),
+    _note.text.trim(),
+    _date.toIso8601String(),
+    _rating,
+    _seat.text.trim(),
+    _price.text.trim(),
+    _travel.text.trim(),
+    _goods.text.trim(),
+    _oshi.join('|'),
+    _showTime,
+    _public,
+    _productionId,
+    _photos.join('|'),
+  ].join('\u0001');
+
+  @override
+  void initState() {
+    super.initState();
+    _opened;
+  }
+
+  /// 保存せずに閉じようとしたとき。何も変えていなければそのまま閉じる
+  Future<void> _leave() async {
+    if (_saved || _signature() == _opened) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final quit = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('保存せずに閉じますか？'),
+        content: const Text('直した内容は保存されません。'),
+        actions: [
+          TextButton(key: const Key('edit-discard'), onPressed: () => Navigator.pop(c, true), child: const Text('閉じる')),
+          TextButton(key: const Key('edit-keep'), onPressed: () => Navigator.pop(c, false), child: const Text('続ける')),
+        ],
+      ),
+    );
+    if (quit == true && mounted) Navigator.of(context).pop();
+  }
+
   // 劇団と劇場の候補は、その欄を触っている間だけ出す
   late final _groupFocus = FocusNode()..addListener(_focusChanged);
   late final _venueFocus = FocusNode()..addListener(_focusChanged);
@@ -259,8 +306,17 @@ class _LogEditScreenState extends State<LogEditScreen> {
     }
   }
 
+  // × で閉じるときは、直しかけなら確かめる（保存と削除は自分で閉じる）
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _leave();
+    },
+    child: _page(context),
+  );
+
+  Widget _page(BuildContext context) {
     final plays = AppScope.of(context).catalog.plays;
     final initialTitle = _seed?.title ?? widget.play?.title ?? '';
     final log = AppScope.of(context).log;
