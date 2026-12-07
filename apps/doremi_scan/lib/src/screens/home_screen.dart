@@ -35,7 +35,10 @@ class _HomeScreenState extends State<HomeScreen> {
     if (prefs.getBool('onboarded_v1') ?? false) return;
     if (!mounted) return;
     await Navigator.of(context).push(MaterialPageRoute(
-        fullscreenDialog: true, builder: (_) => const OnboardingScreen()));
+      settings: const RouteSettings(name: '/onboarding'),
+      fullscreenDialog: true,
+      builder: (_) => const OnboardingScreen(),
+    ));
     await prefs.setBool('onboarded_v1', true);
   }
 
@@ -57,6 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ];
     if (files.isEmpty || !context.mounted) return;
     await Navigator.of(context).push(MaterialPageRoute(
+      settings: const RouteSettings(name: '/score/result'),
       builder: (_) => ResultScreen(
           engine: widget.engine,
           imagePaths: files.map((f) => f.path).toList()),
@@ -66,6 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _openSaved(SavedScore s) async {
     await Navigator.of(context).push(MaterialPageRoute(
+      settings: const RouteSettings(name: '/score/result'),
       builder: (_) => ResultScreen(engine: widget.engine, savedId: s.id),
     ));
     _loadRecent();
@@ -126,6 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
               FilledButton.icon(
                 onPressed: () async {
                   await Navigator.of(context).push(MaterialPageRoute(
+                    settings: const RouteSettings(name: '/capture'),
                     builder: (_) => CaptureScreen(engine: widget.engine),
                   ));
                   _loadRecent();
