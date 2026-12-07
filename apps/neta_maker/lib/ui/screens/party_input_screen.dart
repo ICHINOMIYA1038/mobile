@@ -23,7 +23,14 @@ class _PartyInputScreenState extends State<PartyInputScreen> {
     partyMaxMembers,
     (i) => TextEditingController(text: i == 0 ? widget.firstName.trim() : ''),
   );
+  late final List<GlobalKey> _fieldKeys = List.generate(
+    partyMaxMembers,
+    (_) => GlobalKey(),
+  );
   List<String> _recent = const [];
+
+  /// 足りないまま「パーティを組む」を押した回数（押すたびに揺らす）。0 なら案内を出さない。
+  int _shortTries = 0;
 
   @override
   void initState() {
@@ -36,7 +43,9 @@ class _PartyInputScreenState extends State<PartyInputScreen> {
     });
   }
 
-  void _refresh() => setState(() {});
+  void _refresh() => setState(() {
+    if (_names.length >= partyMinMembers) _shortTries = 0;
+  });
 
   @override
   void dispose() {
@@ -50,9 +59,20 @@ class _PartyInputScreenState extends State<PartyInputScreen> {
 
   void _fillNext(String name) {
     if (_names.contains(name)) return;
-    for (final f in _fields) {
+    for (final (i, f) in _fields.indexed) {
       if (f.text.trim().isEmpty) {
         f.text = name;
+        // キーボードが出ていると、入れた欄が下のボタンの陰になることがある。見える所まで送る。
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final ctx = _fieldKeys[i].currentContext;
+          if (ctx != null && ctx.mounted) {
+            Scrollable.ensureVisible(
+              ctx,
+              alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+              duration: const Duration(milliseconds: 200),
+            );
+          }
+        });
         return;
       }
     }
@@ -60,7 +80,11 @@ class _PartyInputScreenState extends State<PartyInputScreen> {
 
   Future<void> _go() async {
     final names = _names;
-    if (names.length < partyMinMembers) return;
+    if (names.length < partyMinMembers) {
+      // 黙って何もしないと、押せたのか・なぜ進まないのかがわからない。
+      setState(() => _shortTries++);
+      return;
+    }
     FocusScope.of(context).unfocus();
     final navigator = Navigator.of(context);
     await RecentNames.add(names.reversed);
@@ -93,75 +117,89 @@ class _PartyInputScreenState extends State<PartyInputScreen> {
           child: Column(
             children: [
               Expanded(
-                child: ListView(
+                // 欄は 4 つだけなので全部作っておく（見えない欄へも ensureVisible で送れるように）。
+                child: SingleChildScrollView(
                   padding: readablePadding(
                     context,
                     const EdgeInsets.fromLTRB(24, 8, 24, 24),
                   ),
-                  children: [
-                    for (var i = 0; i < partyMaxMembers; i++) ...[
-                      TextField(
-                        key: Key('partyName$i'),
-                        controller: _fields[i],
-                        maxLength: 12,
-                        textInputAction: i == partyMaxMembers - 1
-                            ? TextInputAction.done
-                            : TextInputAction.next,
-                        cursorColor: colors.accent,
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w900,
-                          color: colors.textPrimary,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // 最近の名前は上に置く。下だと、名前を入れている間（キーボードが出ている間）
+                      // 下のボタンの陰に隠れて押せない。
+                      if (chips.isNotEmpty) ...[
+                        Text(
+                          '最近の名前',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: colors.textMuted,
+                          ),
                         ),
-                        decoration: InputDecoration(
-                          labelText: i < partyMinMembers
-                              ? '${i + 1} 人目'
-                              : '${i + 1} 人目（なくても可）',
-                          counterText: '',
-                          labelStyle: TextStyle(color: colors.textSecondary),
-                          enabledBorder: UnderlineInputBorder(
-                            borderSide: BorderSide(
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final n in chips)
+                              ActionChip(
+                                label: Text(n),
+                                onPressed: () => _fillNext(n),
+                                shape: const StadiumBorder(),
+                                side: BorderSide(color: colors.borderSoft),
+                                backgroundColor: colors.background,
+                                labelStyle: TextStyle(
+                                  color: colors.textPrimary,
+                                  fontSize: 15,
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                      for (var i = 0; i < partyMaxMembers; i++) ...[
+                        KeyedSubtree(
+                          key: _fieldKeys[i],
+                          child: TextField(
+                            key: Key('partyName$i'),
+                            controller: _fields[i],
+                            maxLength: 12,
+                            textInputAction: i == partyMaxMembers - 1
+                                ? TextInputAction.done
+                                : TextInputAction.next,
+                            cursorColor: colors.accent,
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
                               color: colors.textPrimary,
-                              width: 2,
                             ),
-                          ),
-                          focusedBorder: UnderlineInputBorder(
-                            borderSide: BorderSide(
-                              color: colors.accent,
-                              width: 3,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    if (chips.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        '最近の名前',
-                        style: TextStyle(fontSize: 13, color: colors.textMuted),
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final n in chips)
-                            ActionChip(
-                              label: Text(n),
-                              onPressed: () => _fillNext(n),
-                              shape: const StadiumBorder(),
-                              side: BorderSide(color: colors.borderSoft),
-                              backgroundColor: colors.background,
+                            decoration: InputDecoration(
+                              labelText: i < partyMinMembers
+                                  ? '${i + 1} 人目'
+                                  : '${i + 1} 人目（なくても可）',
+                              counterText: '',
                               labelStyle: TextStyle(
-                                color: colors.textPrimary,
-                                fontSize: 15,
+                                color: colors.textSecondary,
+                              ),
+                              enabledBorder: UnderlineInputBorder(
+                                borderSide: BorderSide(
+                                  color: colors.textPrimary,
+                                  width: 2,
+                                ),
+                              ),
+                              focusedBorder: UnderlineInputBorder(
+                                borderSide: BorderSide(
+                                  color: colors.accent,
+                                  width: 3,
+                                ),
                               ),
                             ),
-                        ],
-                      ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
               Padding(
@@ -169,15 +207,36 @@ class _PartyInputScreenState extends State<PartyInputScreen> {
                   context,
                   const EdgeInsets.fromLTRB(24, 0, 24, 16),
                 ),
-                child: AnimatedOpacity(
-                  opacity: ready ? 1 : 0.4,
-                  duration: const Duration(milliseconds: 150),
-                  child: ActionButton(
-                    key: const Key('partyGo'),
-                    label: 'パーティを組む',
-                    primary: true,
-                    onTap: _go,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_shortTries > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          '名前を 2 人以上入れてください',
+                          key: const Key('partyShortHint'),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: colors.accent,
+                          ),
+                        ),
+                      ),
+                    ShakeX(
+                      trigger: _shortTries,
+                      child: AnimatedOpacity(
+                        opacity: ready ? 1 : 0.4,
+                        duration: const Duration(milliseconds: 150),
+                        child: ActionButton(
+                          key: const Key('partyGo'),
+                          label: 'パーティを組む',
+                          primary: true,
+                          onTap: _go,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

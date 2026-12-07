@@ -48,47 +48,59 @@ class _PartyScreenState extends State<PartyScreen> {
       body: PaperBackground(
         child: SafeArea(
           top: false,
-          child: ListView(
-            padding: readablePadding(
-              context,
-              const EdgeInsets.fromLTRB(24, 0, 24, 24),
-            ),
+          child: Column(
             children: [
-              RepaintBoundary(
-                key: _boundary,
-                child: MediaQuery.withNoTextScaling(
-                  child: _PartySheet(party: _party),
+              Expanded(
+                child: ListView(
+                  padding: readablePadding(
+                    context,
+                    const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                  ),
+                  children: [
+                    RepaintBoundary(
+                      key: _boundary,
+                      child: MediaQuery.withNoTextScaling(
+                        child: _PartySheet(party: _party),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    flex: 7,
-                    child: Builder(
-                      builder: (buttonContext) => ActionButton(
-                        label: '画像で保存・共有',
-                        primary: true,
-                        onTap: () => shareBoundaryImage(
-                          buttonContext: buttonContext,
-                          boundaryKey: _boundary,
-                          fileName: 'futatsuna_party',
-                          kind: 'party',
+              // ボタンは下に留める。3〜4 人だと小さい画面でカードが縦に長くなり、
+              // 送らないとボタンが見えなかった。
+              Padding(
+                padding: readablePadding(
+                  context,
+                  const EdgeInsets.fromLTRB(24, 8, 24, 8),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 7,
+                      child: Builder(
+                        builder: (buttonContext) => ActionButton(
+                          label: '画像で保存・共有',
+                          primary: true,
+                          onTap: () => shareBoundaryImage(
+                            buttonContext: buttonContext,
+                            boundaryKey: _boundary,
+                            fileName: 'futatsuna_party',
+                            kind: 'party',
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    flex: 5,
-                    child: ActionButton(
-                      label: '入れ替える',
-                      onTap: () => Navigator.of(context).pop(),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 5,
+                      child: ActionButton(
+                        label: '入れ替える',
+                        onTap: () => Navigator.of(context).pop(),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 16),
               const AdBannerSlot(),
               const Center(child: RemoveAdsLink()),
             ],

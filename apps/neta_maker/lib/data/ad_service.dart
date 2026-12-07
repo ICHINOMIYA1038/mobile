@@ -28,10 +28,17 @@ class AdService {
   @visibleForTesting
   static bool disableForTests = false;
 
+  /// 撮影・操作の確かめで、本番の枠を使わずにテスト広告を出す。
+  @visibleForTesting
+  static bool forceTestAds = false;
+
   /// 読み込みに失敗したとき、待って読み直すか（テストではタイマーを残さないよう読み直さない）。
   static bool get retryOnFailure => !disableForTests;
 
   static String get bannerUnitId {
+    if (forceTestAds) {
+      return Platform.isIOS ? _testBannerIos : _testBannerAndroid;
+    }
     if (Platform.isIOS) {
       return _prodBannerIos.isEmpty ? _testBannerIos : _prodBannerIos;
     }
