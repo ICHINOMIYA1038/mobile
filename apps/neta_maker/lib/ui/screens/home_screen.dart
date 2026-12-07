@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/purchase_repository.dart';
 import '../../data/recent_names.dart';
+import '../../logic/name_card.dart';
 import '../../models/maker_result.dart';
 import '../../theme/app_colors.dart';
 import '../remove_ads_sheet.dart';
+import '../widgets/card_reveal.dart';
 import '../widgets/paper_background.dart';
 import '../widgets/privacy_options_action.dart';
+import '../widgets/summon_video.dart';
 import '../widgets/trading_card.dart';
 import 'card_screen.dart';
 import 'party_input_screen.dart';
@@ -84,6 +89,13 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     FocusScope.of(context).unfocus();
     final navigator = Navigator.of(context);
+    if (_kind == DrawKind.card) {
+      // 召喚の動画の最初のコマを先に読んでおき、画面が入ってきた瞬間から見せる。
+      final rarity = rarityFor(name);
+      unawaited(
+        precacheImage(AssetImage(SummonVideoLayout.poster(rarity)), context),
+      );
+    }
     if (_kind != DrawKind.party) await RecentNames.add([name]);
     final route = switch (_kind) {
       DrawKind.card => MaterialPageRoute<void>(
@@ -127,6 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: const Icon(Icons.block),
               onPressed: () => showRemoveAdsSheet(context),
             ),
+          const SoundToggleButton(),
           const PrivacyOptionsAction(),
         ],
       ),
