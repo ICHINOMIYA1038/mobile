@@ -161,16 +161,18 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
     final home = state.home ?? const {};
     final progress = (home['progress'] as Map?)?.cast<String, dynamic>() ?? const {};
     final today = _day;
+    // 背の低い画面（SE など）は間を詰め、今日の N 問のボタンが下の広告とタブに隠れないようにする
+    final short = MediaQuery.sizeOf(context).height < 700;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FadeSlideIn(index: 0, child: _ExamDays(days: (home['daysToExam'] as num?)?.toInt(), date: home['examDate'] as String?)),
-        const SizedBox(height: 12),
+        SizedBox(height: short ? 6 : 12),
         FadeSlideIn(
           index: 1,
           child: _Week(today: today, done: _done, popToday: _justDone),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: short ? 8 : 16),
         FadeSlideIn(index: 2, child: _todayCard(context, state)),
         const SizedBox(height: 16),
         FadeSlideIn(
@@ -282,7 +284,7 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(18),
+    padding: EdgeInsets.all(MediaQuery.sizeOf(context).height < 700 ? 14 : 18),
     decoration: BoxDecoration(
       color: Palette.paper,
       borderRadius: BorderRadius.circular(16),
@@ -358,9 +360,14 @@ class _ExamDays extends StatelessWidget {
                 const SizedBox(height: 2),
                 GestureDetector(
                   onTap: () => Shell.select(context, 4),
-                  child: Text(
-                    '${parsed.year}年${parsed.month}月${parsed.day}日（${_weekdays[parsed.weekday - 1]}）',
-                    style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
+                  // 大きな文字でも 1 行に（2 行に折れると、下の「解き始める」を押し下げる）
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '${parsed.year}年${parsed.month}月${parsed.day}日（${_weekdays[parsed.weekday - 1]}）',
+                      style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
+                    ),
                   ),
                 ),
               ],
