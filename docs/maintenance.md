@@ -105,7 +105,7 @@ Xcode にサインインし直す代わりに、以下の手順で秘密鍵ご�
 # 1. 秘密鍵と CSR を作る
 mkdir -p ~/.secrets/apple-signing && cd ~/.secrets/apple-signing
 openssl req -new -newkey rsa:2048 -nodes -keyout dist.key -out dist.csr \
-  -subj "/emailAddress=<メール>/CN=RYOHEI ICHINOMIYA/C=JP"
+  -subj "/emailAddress=<メール>/CN=<氏名（ローマ字）>/C=JP"
 
 # 2. developer.apple.com > Certificates > + > Apple Distribution に dist.csr を上げる
 #    ブラウザのダウンロードが動かないときは ASC API から取れる:
