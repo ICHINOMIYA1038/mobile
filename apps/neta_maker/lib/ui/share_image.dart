@@ -18,6 +18,21 @@ Future<Uint8List?> captureBoundaryPng(
   final boundary =
       boundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
   if (boundary == null || !boundary.hasSize) return null;
+  return renderBoundaryPng(
+    boundary,
+    pixelRatio: pixelRatio,
+    background: background,
+    padding: padding,
+  );
+}
+
+/// [captureBoundaryPng] の中身。ストア画像の撮影でも、共有と同じ画像を作るのに使う。
+Future<Uint8List?> renderBoundaryPng(
+  RenderRepaintBoundary boundary, {
+  double pixelRatio = 3,
+  Color background = const Color(0xFFF1EEF5),
+  double padding = 20,
+}) async {
   final inner = await boundary.toImage(pixelRatio: pixelRatio);
   final pad = padding * pixelRatio;
   final w = inner.width + pad * 2;

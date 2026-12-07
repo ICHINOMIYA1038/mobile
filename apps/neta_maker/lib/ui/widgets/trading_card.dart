@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../logic/phrase_break.dart';
 import '../../logic/name_card.dart';
 
 /// アプリの表示名。カードの隅と共有画像に入れる。
@@ -207,7 +208,8 @@ class CardPanel extends StatelessWidget {
                 label: '前世',
                 accent: style.accent,
                 child: Text(
-                  card.zensei.answer,
+                  keepPhrases(card.zensei.answer),
+                  semanticsLabel: card.zensei.answer,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: gothic.copyWith(fontSize: 13, height: 1.5),

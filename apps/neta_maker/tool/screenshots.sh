@@ -32,6 +32,9 @@ BUNDLE_ID="jp.pairof.netamaker"
 xcrun simctl boot "$UDID" 2>/dev/null || true
 # 起動しきる前に流し込むと落ちるので待つ
 xcrun simctl bootstatus "$UDID" -b
+# 時刻・電波・電池の表示を揃える
+xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiBars 3 \
+  --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
 
 mkdir -p "$OUT_DIR"
 
@@ -55,6 +58,12 @@ echo "== 撮影用の常駐プロセスを起動 =="
       xcrun simctl io "$UDID" screenshot "$OUT_DIR/$name.png" >/dev/null 2>&1
       rm -f "$request"
       touch "$TMP_DIR/shot_$name.done"
+    done
+    # テストが書き出した画像（共有で渡す画像など）をそのまま写す
+    for f in "$TMP_DIR"/export_*.png; do
+      [ -e "$f" ] || continue
+      b=$(basename "$f")
+      mv "$f" "$OUT_DIR/${b#export_}"
     done
     sleep 0.05
   done

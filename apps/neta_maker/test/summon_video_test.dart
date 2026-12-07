@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:neta_maker/logic/phrase_break.dart';
 import 'package:neta_maker/data/summon_prefs.dart';
 import 'package:neta_maker/logic/name_card.dart';
 import 'package:neta_maker/main.dart';
@@ -239,7 +240,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(_panelOpacity(tester), 1);
     final card = NameCard.forName(name);
-    expect(find.text(card.zensei.answer), findsWidgets);
+    expect(find.text(keepPhrases(card.zensei.answer)), findsWidgets);
     expect(find.text('画像で保存・共有'), findsOneWidget);
     expect(await SeenCards.contains(name), isTrue);
   });
