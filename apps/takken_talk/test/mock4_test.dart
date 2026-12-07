@@ -180,7 +180,10 @@ void main() {
         await wait(tester, 1500);
         expect(find.byType(MockResultScreen), findsOneWidget);
         expect(find.text('合格ライン 36点  +1点'), findsOneWidget);
-        expect(find.text('権利関係のまちがい 1問を見直す'), findsOneWidget);
+        // 塗っていない問は「まちがえた」に入れず「未回答」で数える（苦手の科目の見直しには入る）
+        expect(find.text('権利関係の未回答 1問を見直す'), findsOneWidget);
+        expect(find.text('まちがえた 0'), findsOneWidget);
+        expect(find.text('未回答 1'), findsOneWidget);
         expect(find.byKey(const ValueKey('mock_pro')), findsOneWidget);
         expect(find.text('かかった時間 1時間42分'), findsOneWidget);
 
@@ -233,6 +236,35 @@ void main() {
         expect(calls, contains('GET /api/v1/takken/mock4/x1'));
         expect(calls, isNot(contains('POST /api/v1/takken/mock4')));
         expect(find.text('問 1 / 3'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      });
+    });
+
+    testWidgets('時間切れの結果: まちがえた と 未回答 を分けて数え、苦手の見直しは両方を含む', (tester) async {
+      await tester.runAsync(() async {
+        final state = stateWith(pro: true);
+        // 4問塗って時間切れ: 1問正解・3問まちがい・46問未回答
+        final r = {
+          'id': 'x1',
+          'score': 1,
+          'total': 50,
+          'passLine': 36,
+          'bySubject': [
+            {'key': 'gyoho', 'label': '宅建業法', 'correct': 1, 'total': 50},
+          ],
+          'questions': [
+            for (var i = 1; i <= 50; i++) {..._q(i), 'subjectLabel': '宅建業法', 'choice': i <= 4 ? 1 : null, 'answer': 1, 'correct': i == 1},
+          ],
+        };
+        await pump(tester, state, MockResultScreen(result: r));
+        expect(find.text('すべて 50'), findsOneWidget);
+        expect(find.text('まちがえた 3'), findsOneWidget);
+        expect(find.text('未回答 46'), findsOneWidget);
+        expect(find.text('宅建業法のまちがい・未回答 49問を見直す'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('mock_filter_wrong')));
+        await tester.pump();
+        expect(find.text('問2'), findsOneWidget);
+        expect(find.text('問5'), findsNothing, reason: '「まちがえた」の一覧に未回答の問は出さない');
         await tester.pumpWidget(const SizedBox());
       });
     });

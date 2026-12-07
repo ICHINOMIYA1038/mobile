@@ -83,10 +83,11 @@ void main() {
       {'choice': 1, 'answer': 3, 'correct': false},
       {'choice': null, 'answer': 4, 'correct': false},
     ];
-    test('すべて・まちがえた（未回答も含む）・未回答', () {
+    test('まちがえた と 未回答 は分けて数え、合わせると正解でない問（点数の数え方）になる', () {
       expect(mockFilter(items, 'all').map((e) => e.$1), [0, 1, 2]);
-      expect(mockFilter(items, 'wrong').map((e) => e.$1), [1, 2]);
+      expect(mockFilter(items, 'wrong').map((e) => e.$1), [1]);
       expect(mockFilter(items, 'blank').map((e) => e.$1), [2]);
+      expect(mockFilter(items, 'missed').map((e) => e.$1), [1, 2]);
     });
   });
 }
