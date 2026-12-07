@@ -43,6 +43,9 @@ void main() {
   }
 
   testWidgets('動きの見本', (tester) async {
+    // 広告除去を買った状態にして、テスト広告の枠を写さない
+    // （課金の入口は今は閉じているので、テストの間だけ開ける）。
+    debugPurchasesEnabled = true;
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
     await prefs.setBool('neta_maker_ads_removed_v1', true);
