@@ -11,8 +11,9 @@ import '../theme.dart';
 
 /// 公開する前に一度だけ、投稿のルールに同意してもらう（App Store の要件）
 class CommunityRules {
-  // 文面を変えたら版を上げ、もう一度同意してもらう（v2: 出る場所・出るもの・プライバシーポリシーを足した）
-  static const _key = 'community_rules_v2';
+  // 文面を変えたら版を上げ、もう一度同意してもらう
+  // （v2: 出る場所・出るもの・プライバシーポリシーを足した。v3: 2026-12-12 の規約の改定に合わせ、18 歳未満は保護者の同意を足した）
+  static const _key = 'community_rules_v3';
 
   static Future<bool> confirm(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
@@ -44,6 +45,8 @@ class CommunityRules {
                 '他の人や団体への中傷、差別、個人情報、ネタバレを隠さない重大な内容の書き込みは禁止です。不適切な投稿は削除し、繰り返す場合は利用をお断りします。通報は運営が確かめて対応します。',
                 style: TextStyle(fontSize: 13, height: 1.6, color: Palette.inkSoft),
               ),
+              const SizedBox(height: 10),
+              const Text('18 歳未満の方は、保護者の同意を得てからご利用ください。', key: Key('rules-minor'), style: body),
               const SizedBox(height: 10),
               const Text('「同意する」を押すと、利用規約とプライバシーポリシーに同意したことになります。', style: TextStyle(fontSize: 13, height: 1.6, fontWeight: FontWeight.w600)),
               Wrap(

@@ -37,7 +37,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('demo reel', (tester) async {
-    SharedPreferences.setMockInitialValues({'community_rules_v2': true});
+    SharedPreferences.setMockInitialValues({'community_rules_v3': true});
     final real = await CatalogRepository().load();
     const fictional = [
       ('下北沢ほとり座', '東京都'), ('中野こもれび劇場', '東京都'), ('高円寺あかり小劇場', '東京都'), ('横浜みなと座', '神奈川県'),

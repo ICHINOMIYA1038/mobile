@@ -161,6 +161,8 @@ class _AccountScreenState extends State<AccountScreen> {
                   OutlinedButton(key: const Key('sign-in-google'), onPressed: _busy ? null : () => _signIn('google'), child: const Text('Googleでサインイン')),
                   const SizedBox(height: 16),
                   const Text('戯曲図書館、戯曲パレット、TOMOSHIBI と同じアカウントです。', style: TextStyle(fontSize: 12, color: Palette.inkSoft)),
+                  const SizedBox(height: 6),
+                  const Text('18 歳未満の方は、保護者の同意を得てからご利用ください。', key: Key('sign-in-minor'), style: TextStyle(fontSize: 12, color: Palette.inkSoft)),
                   const SizedBox(height: 28),
                   const LogFlowSettings(),
                   const Divider(height: 32),

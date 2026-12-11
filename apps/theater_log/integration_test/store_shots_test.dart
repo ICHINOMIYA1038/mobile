@@ -35,7 +35,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('store shots', (tester) async {
-    SharedPreferences.setMockInitialValues({'community_rules_v2': true});
+    SharedPreferences.setMockInitialValues({'community_rules_v3': true});
     final repository = CatalogRepository();
     final real = await repository.load();
     // 架空の劇場（都道府県だけは実在。地図に足あとを付けるため）
