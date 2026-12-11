@@ -310,6 +310,10 @@ class _TomoshibiWebViewState extends State<TomoshibiWebView>
       if (!_purchaseBusy) unawaited(_restorePurchases());
       return NavigationDecision.prevent;
     }
+    if (isLicensesRequest(uri)) {
+      showLicensePage(context: context, applicationName: 'TOMOSHIBI小屋');
+      return NavigationDecision.prevent;
+    }
     if (isAuthSignInRequest(uri)) {
       if (_authFlowBusy) return NavigationDecision.prevent;
       _authFlowBusy = true;

@@ -67,4 +67,10 @@ void main() {
     expect(opensInOtherApp(Uri.parse('https://apps.apple.com/account/subscriptions')), isTrue);
     expect(opensInOtherApp(Uri.parse('https://palette.gikyokutosyokan.com/')), isFalse);
   });
+
+  test('ライセンスの一覧はアプリが横取りして開く', () {
+    expect(isLicensesRequest(Uri.parse('tomoshibi://licenses')), isTrue);
+    expect(isLicensesRequest(Uri.parse('https://tomoshibi.gikyokutosyokan.com/licenses')), isFalse);
+    expect(isLicensesRequest(Uri.parse('tomoshibi://restore-purchases')), isFalse);
+  });
 }
