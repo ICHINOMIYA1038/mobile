@@ -485,10 +485,11 @@ void main() {
       });
     });
 
-    testWidgets('未ログインの画面に Apple と Google が出る', (tester) async {
+    testWidgets('未ログインの画面に Apple と Google と、未成年の方への一文が出る', (tester) async {
       await tester.pumpWidget(scope(const SizedBox(height: 700, child: AccountScreen()), offlineAuth()));
       expect(find.byKey(const Key('sign-in-apple')), findsOneWidget);
       expect(find.byKey(const Key('sign-in-google')), findsOneWidget);
+      expect(find.text('18 歳未満の方は、保護者の同意を得てからご利用ください。'), findsOneWidget);
     });
   });
 }

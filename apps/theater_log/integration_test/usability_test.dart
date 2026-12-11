@@ -97,7 +97,7 @@ Future<String> _fakeTicket() async {
 
 Future<void> _start(WidgetTester tester, {TheaterLog? log, TheaterPlans? plans, Map<String, Object> prefs = const {}}) async {
   // 通知の許可は聞いた扱いにする。前の版から来た人の分は呼び出し側で prefs に入れる
-  SharedPreferences.setMockInitialValues({'community_rules_v2': true, 'plan_notify_asked_v1': true, ...prefs});
+  SharedPreferences.setMockInitialValues({'community_rules_v3': true, 'plan_notify_asked_v1': true, ...prefs});
   final theLog = log ?? TheaterLog();
   await theLog.load();
   final thePlans = plans ?? TheaterPlans();
