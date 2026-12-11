@@ -82,6 +82,11 @@ bool isNativePurchaseRequest(Uri uri) =>
 bool isRestorePurchasesRequest(Uri uri) =>
     uri.scheme == authCallbackUrlScheme && uri.host == 'restore-purchases';
 
+/// オープンソースのライセンスの一覧（Flutter の showLicensePage）。Web の /licenses から呼ぶ
+/// （2026-12-12。Flutter・プラグインの BSD・MIT・Apache は、配るときに著作権の表示と許諾の文を求める）。
+bool isLicensesRequest(Uri uri) =>
+    uri.scheme == authCallbackUrlScheme && uri.host == 'licenses';
+
 // アカウントの管理・ログアウト・退会は、戯曲 ID のアカウント画面・退会画面で行う
 // （戯曲図書館のマイページや古い退会 API は使わない。2026-11-14 オーナー決定）。
 // どちらもログインが要り、Apple の連携の取り消しにはログインしたときの Cookie が要るので、
