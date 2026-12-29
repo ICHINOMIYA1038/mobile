@@ -92,6 +92,9 @@ class _LearnScreenState extends State<LearnScreen> {
   bool _openingShown = false;
   bool get _first => widget.onLeave != null;
 
+  /// この画面を開いてから続けて正解した数
+  int _run = 0;
+
   final _input = TextEditingController();
   final _scroll = ScrollController();
   bool _disposed = false;
@@ -350,6 +353,8 @@ class _LearnScreenState extends State<LearnScreen> {
         _markGraded(id, Graded.fromJson(e));
         _lastGrade = e['correct'] == true ? 'right' : 'wrong';
         reply.reactedCorrect = e['correct'] == true;
+        _run = e['correct'] == true ? _run + 1 : 0;
+        reply.onARoll = _run > 0 && _run % 3 == 0;
         _openingShown = false;
         _answered.add(id);
       case 'topic':
@@ -665,7 +670,8 @@ class _LearnScreenState extends State<LearnScreen> {
       TeacherLabel(
         size: _first && identical(it, _items.firstOrNull) ? 72 : 40,
         mood: switch (it.reactedCorrect) {
-          true => TeacherMood.happy,
+          _ when it.segments.isEmpty && _busy && _items.lastOrNull == it => TeacherMood.think,
+          true => it.onARoll ? TeacherMood.joy : TeacherMood.happy,
           false => TeacherMood.cheer,
           null => _items.firstOrNull == it ? TeacherMood.hello : TeacherMood.explain,
         },
@@ -983,7 +989,7 @@ class _Typing extends StatelessWidget {
   Widget build(BuildContext context) => const Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('先生が説明を準備しています…', style: TextStyle(fontSize: 14, color: Palette.inkSoft)),
+      Text('$teacherName が考えています…', style: TextStyle(fontSize: 14, color: Palette.inkSoft)),
       Text('（最初は10秒ほどかかることがあります）', style: TextStyle(fontSize: 13, color: Palette.inkFaint)),
     ],
   );

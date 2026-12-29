@@ -10,6 +10,7 @@ import '../../state/app_state.dart';
 import '../../study_draft.dart';
 import '../../theme.dart';
 import '../../today.dart';
+import '../../widgets/teacher.dart';
 import '../common/parts.dart';
 import '../study_screen.dart';
 
@@ -222,6 +223,8 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
           children: [
             Row(
               children: [
+                const TeacherAvatar(mood: TeacherMood.joy, size: 52),
+                const SizedBox(width: 8),
                 _justDone ? const PopIn(child: Hanamaru(size: 44)) : const Hanamaru(size: 44),
                 const SizedBox(width: 12),
                 Expanded(

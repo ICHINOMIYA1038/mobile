@@ -68,6 +68,9 @@ class AssistantItem extends Item {
   /// この返答が○×の答えへの反応なら、その正誤（先生の表情に使う）
   bool? reactedCorrect;
 
+  /// 続けて3問目（6問目…）の正解。とっておきの笑顔を見せる
+  bool onARoll = false;
+
   void appendText(String delta) {
     final last = segments.isEmpty ? null : segments.last;
     if (last is TextSeg) {

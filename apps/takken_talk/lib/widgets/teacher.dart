@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// 先生の表情。絵は assets/teacher/<name>.png
-enum TeacherMood { hello, explain, happy, cheer }
+/// 先生の名前。片耳だけまだ寝ているコウモリで、正解すると寝ていた耳が起きる
+const teacherName = 'マドミミ';
+
+/// 先生の表情。絵は assets/teacher/<name>.png。
+/// joy（目を閉じた笑顔）は、続けて正解したときと今日の分を終えたときだけ。毎回見せると特別でなくなる
+enum TeacherMood { hello, explain, happy, cheer, think, joy, sleep, notice }
 
 /// 先生の顔（丸い枠）。会話の返答の頭・ホームに出す
 class TeacherAvatar extends StatelessWidget {
@@ -43,7 +47,7 @@ class TeacherLabel extends StatelessWidget {
       ),
       const SizedBox(width: 10),
       const Text(
-        '先生',
+        teacherName,
         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.primaryStrong),
       ),
     ],
