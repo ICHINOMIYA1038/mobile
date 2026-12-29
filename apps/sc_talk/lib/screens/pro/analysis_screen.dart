@@ -10,7 +10,7 @@ import 'plan_tasks.dart';
 
 /// 苦手分析と学習プラン（GET /pro/analysis → { pro, report, plan, plansLeft }。形はサイトの src/lib/server/analysis.ts の Report と
 /// pro.ts の Plan、考え方は docs/pro-analysis.md）。Pro の目玉なので、文の壁にせず「数字を大きく・カードで区切る」。
-/// 並び: 予測点 → AI の学習プラン → 優先したい論点 → 章ごとの出来 → まちがい方の癖 → 学習量とペース → まだ解いていない頻出論点。
+/// 並び: 予測点 → AI の学習プラン → 優先したい論点 → 章ごとの出来 → まちがい方の癖 → 学習量とペース → まだ解いていない論点。
 /// Pro でない人（pro: false）: 予測点と科目だけ見せ、Pro で何が見られるかを伝えて Pro の案内へ。
 /// 広告は出さない（Pro の機能の画面なので）。
 class AnalysisScreen extends StatefulWidget {
@@ -142,7 +142,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
         if (priorities.isNotEmpty)
           _Section(
             title: '優先したい論点',
-            sub: 'よく出るのに正答率が低い論点（3回以上答えたもの）。上から順に。',
+            sub: '正答率が低い論点（3回以上答えたもの）。上から順に。',
             child: Column(children: [
               for (final p in priorities)
                 Padding(
@@ -470,11 +470,11 @@ class _Locked extends StatelessWidget {
         const SizedBox(height: 8),
         for (final t in const [
           'AI の学習プラン（読み取れること・先にやること・7日の予定）',
-          '優先したい論点（よく出るのに正答率が低い論点と、まちがえた問題）',
+          '優先したい論点（正答率が低い論点と、まちがえた問題）',
           '章ごとの出来（章ごとの正答率と解いた割合）',
           'まちがい方の癖（誤りの文を正しいと思いがち・数字に弱い・忘れ）',
           '学習量とペース（直近14日と、一通り解くのに要る1日の数）',
-          'まだ解いていない頻出論点',
+          'まだ解いていない論点',
         ])
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 2),
