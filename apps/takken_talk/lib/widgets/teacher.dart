@@ -5,9 +5,9 @@ import '../theme.dart';
 /// 先生の名前。片耳だけまだ寝ているコウモリで、正解すると寝ていた耳が起きる
 const teacherName = 'マドミミ';
 
-/// 先生の表情。絵は assets/teacher/<name>.png。
+/// 先生の表情。絵は assets/teacher/ にある同じ名前の PNG。sleep は今日の上限に達したとき
 /// joy（目を閉じた笑顔）は、続けて正解したときと今日の分を終えたときだけ。毎回見せると特別でなくなる
-enum TeacherMood { hello, explain, happy, cheer, think, joy, sleep, notice }
+enum TeacherMood { hello, explain, happy, cheer, think, joy, sleep }
 
 /// 先生の顔（丸い枠）。会話の返答の頭・ホームに出す
 class TeacherAvatar extends StatelessWidget {

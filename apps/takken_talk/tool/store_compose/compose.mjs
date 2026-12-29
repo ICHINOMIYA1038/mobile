@@ -68,6 +68,8 @@ function html(slot, dev, d) {
   const devH = screenH + s.bezel * 2;
   const devX = s.devX ?? Math.round((s.W - s.devW) / 2);
   // 見出しのブロック: 端末の上の領域の中で縦に中央
+  // art = 先生の絵（tool/store_compose/art/）。w・right・bottom はキャンバスの px
+  const art = d.art ? `<img class="art" src="file://${new URL(`./art/${d.art.src}`, import.meta.url).pathname}" style="width:${d.art.w}px;right:${d.art.right}px;bottom:${d.art.bottom}px">` : '';
   let zoom = '';
   if (d.zoom) {
     const [cx, cy, cw, ch] = d.zoom.crop;
@@ -122,6 +124,7 @@ h1 .big { font-size: 1.3em; line-height: 1; }
 .device img { display: block; width: ${screenW}px; height: ${screenH}px; border-radius: ${s.screenR}px; }
 .btn { position: absolute; background: #3A3A3E; border-radius: 3px; }
 .zoom { position: absolute; background: #fff; border-radius: 32px; box-shadow: 0 30px 70px rgba(0,0,0,${green ? 0.45 : 0.22}), 0 6px 18px rgba(0,0,0,.12); }
+.art { position: absolute; filter: drop-shadow(0 0 0 #FFFEFB) drop-shadow(0 18px 30px rgba(0,0,0,.28)); }
 .crop { border-radius: 16px; background-repeat: no-repeat; }
 .note { position: absolute; left: 0; right: 0; bottom: ${dev === 'ipad' ? 44 : 40}px; text-align: center; font-family: H6; font-size: ${s.note}px; color: #fff; }
 .notein { display: inline-block; }
@@ -140,6 +143,7 @@ ${pro}
   <img src="file://${raw}">
 </div>
 ${zoom}
+${art}
 ${slot.note ? `<div class="note"><span class="notein" style="background:rgba(31,66,51,.92);padding:${s.note * 0.4}px ${s.note * 0.9}px;border-radius:999px">${esc(slot.note)}</span></div>` : ''}
 </body></html>`;
 }

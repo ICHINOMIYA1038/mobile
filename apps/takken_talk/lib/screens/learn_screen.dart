@@ -629,11 +629,18 @@ class _LearnScreenState extends State<LearnScreen> {
           if (k == 0 && _limitMessage != null) {
             final pro = AppScope.of(context).me?['pro'] == true;
             return Readable(
-              child: _Notice(
-                _limitMessage!,
-                tone: Palette.warning,
-                soft: Palette.warningSoft,
-                action: pro ? null : ('Pro で増やす', () => openProFromCap(context, onPro: _resumeAfterLimit)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const TeacherLabel(mood: TeacherMood.sleep, size: 56),
+                  const SizedBox(height: 8),
+                  _Notice(
+                    _limitMessage!,
+                    tone: Palette.warning,
+                    soft: Palette.warningSoft,
+                    action: pro ? null : ('Pro で増やす', () => openProFromCap(context, onPro: _resumeAfterLimit)),
+                  ),
+                ],
               ),
             );
           }
@@ -668,7 +675,7 @@ class _LearnScreenState extends State<LearnScreen> {
     final open = _openChoices;
     final children = <Widget>[
       TeacherLabel(
-        size: _first && identical(it, _items.firstOrNull) ? 72 : 40,
+        size: _first && identical(it, _items.firstOrNull) ? 72 : 48,
         mood: switch (it.reactedCorrect) {
           _ when it.segments.isEmpty && _busy && _items.lastOrNull == it => TeacherMood.think,
           true => it.onARoll ? TeacherMood.joy : TeacherMood.happy,
