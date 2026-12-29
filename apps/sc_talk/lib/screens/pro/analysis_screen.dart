@@ -132,8 +132,6 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
     final untouched = _maps(r['frequentUntouched']);
     final habits = (r['habits'] as Map?)?.cast<String, dynamic>();
     final pace = (r['pace'] as Map?)?.cast<String, dynamic>();
-    // 本試験の回数（宅建は13回、支援士 は回数が違う。サイトの report.sittings）
-    final sittings = (r['sittings'] as num?)?.toInt() ?? 0;
     final sections = <Widget>[
       if (empty) _EmptyGuide(onStart: () => _kakomon(AppScope.read(context).chapters.firstOrNull?.id ?? 'ch01')),
       _ForecastCard(r: r),
@@ -149,7 +147,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
               for (final p in priorities)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: _PriorityCard(p: p, sittings: sittings, onLearn: () => _learn(p['chapterId'] as String, p['pointId'] as String?), onKakomon: () => _kakomon(p['chapterId'] as String, pointId: p['pointId'] as String?, title: p['title'] as String?)),
+                  child: _PriorityCard(p: p, onLearn: () => _learn(p['chapterId'] as String, p['pointId'] as String?), onKakomon: () => _kakomon(p['chapterId'] as String, pointId: p['pointId'] as String?, title: p['title'] as String?)),
                 ),
             ]),
           ),
@@ -158,14 +156,14 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
         if (pace != null) _Section(title: '学習量とペース', child: _Pace(p: pace, daysToExam: (r['daysToExam'] as num?)?.toInt())),
         if (untouched.isNotEmpty)
           _Section(
-            title: 'まだ解いていない頻出論点',
-            sub: '本試験$sittings回のうち、よく出た論点で、まだ1問も解いていないもの。',
+            title: 'まだ解いていない論点',
+            sub: 'まだ1問も解いていないもの。',
             child: Card(
               clipBehavior: Clip.antiAlias,
               child: Column(children: [
                 for (final (i, u) in untouched.indexed) ...[
                   if (i > 0) const Divider(height: 1),
-                  _UntouchedRow(u: u, sittings: sittings, onTap: () => _kakomon(u['chapterId'] as String, pointId: u['pointId'] as String?, title: u['title'] as String?)),
+                  _UntouchedRow(u: u, onTap: () => _kakomon(u['chapterId'] as String, pointId: u['pointId'] as String?, title: u['title'] as String?)),
                 ],
               ]),
             ),
@@ -228,7 +226,7 @@ class _Section extends StatelessWidget {
   );
 }
 
-/// 小さな印（「説明はまだ」「11回中 9回」「簡易版」）
+/// 小さな印（「説明はまだ」「簡易版」）
 class _Tag extends StatelessWidget {
   const _Tag(this.text, {this.color = Palette.inkSoft, this.bg = Palette.fill});
   final String text;
@@ -590,8 +588,7 @@ String _ox(Object? a) => a == null ? '未回答' : a is String ? a : (a == true 
 
 /// 優先したい論点の1つ: 名前・章と科目・何回出たか・正答率の棒・説明はまだ・まちがえた問題（開く）・次にやること
 class _PriorityCard extends StatelessWidget {
-  const _PriorityCard({required this.p, required this.sittings, required this.onLearn, required this.onKakomon});
-  final int sittings;
+  const _PriorityCard({required this.p, required this.onLearn, required this.onKakomon});
   final Map<String, dynamic> p;
   final VoidCallback onLearn;
   final VoidCallback onKakomon;
@@ -612,7 +609,6 @@ class _PriorityCard extends StatelessWidget {
             Text(p['title'] as String? ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.5, color: Palette.ink)),
             const SizedBox(height: 4),
             Wrap(spacing: 6, runSpacing: 4, children: [
-              _Tag('本試験$sittings回中 ${p['years'] ?? 0}回', color: Palette.primaryStrong, bg: Palette.primarySoft),
               if (p['taught'] != true) const _Tag('説明はまだ', color: Palette.warning, bg: Palette.warningSoft),
             ]),
             const SizedBox(height: 8),
@@ -935,8 +931,7 @@ class _Pace extends StatelessWidget {
 }
 
 class _UntouchedRow extends StatelessWidget {
-  const _UntouchedRow({required this.u, required this.sittings, required this.onTap});
-  final int sittings;
+  const _UntouchedRow({required this.u, required this.onTap});
   final Map<String, dynamic> u;
   final VoidCallback onTap;
 
@@ -953,7 +948,6 @@ class _UntouchedRow extends StatelessWidget {
             Text('問題 ${u['kakomon'] ?? 0}問', style: const TextStyle(fontSize: 12, color: Palette.inkSoft)),
           ]),
         ),
-        _Tag('$sittings回中 ${u['years'] ?? 0}回', color: Palette.primaryStrong, bg: Palette.primarySoft),
         const Icon(Icons.chevron_right, color: Palette.inkFaint),
       ]),
     ),
