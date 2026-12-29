@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/cap_notice.dart';
 import '../widgets/readable.dart';
+import '../widgets/teacher.dart';
 import 'common/parts.dart';
 import 'map_screen.dart';
 import 'pro/analysis_screen.dart';
@@ -48,6 +49,8 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  _Teacher(resume: (home['resume'] as Map?)?.cast<String, dynamic>()),
+                  const SizedBox(height: 24),
                   const TodaySection(),
                   if (!state.unlimited && state.capToday > 0 && state.usedToday >= state.capToday)
                     const Padding(
@@ -56,10 +59,6 @@ class HomeScreen extends StatelessWidget {
                     ),
                   const SizedBox(height: 32),
                   _ProTools(pro: state.me?['pro'] == true),
-                  if (home['resume'] is Map) ...[
-                    const SizedBox(height: 20),
-                    _Resume(resume: (home['resume'] as Map).cast<String, dynamic>()),
-                  ],
                   const SizedBox(height: 28),
                   const Text(
                     'カリキュラム',
@@ -195,43 +194,46 @@ class _ToolRow extends StatelessWidget {
   );
 }
 
-/// 前回の続きから（章の会話）。先生と章ごとに学ぶ入口
-class _Resume extends StatelessWidget {
-  const _Resume({required this.resume});
-  final Map<String, dynamic> resume;
+/// ホームのいちばん上。先生と話す入口（続きがあれば続きから）
+class _Teacher extends StatelessWidget {
+  const _Teacher({required this.resume});
+  final Map<String, dynamic>? resume;
 
   @override
   Widget build(BuildContext context) {
-    final topic = resume['topic'] as String?;
+    final r = resume;
+    final topic = r?['topic'] as String?;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('先生と学ぶ（前回の続きから）', style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 6),
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => _open(context, resume['chapterId'] as String),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-              child: Row(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const TeacherAvatar(size: 84),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.forum_outlined, color: Palette.primary),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('第${resume['order']}章 ${resume['title']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.5, color: Palette.ink)),
-                        if (topic != null) Text(topic, style: const TextStyle(fontSize: 12, height: 1.5, color: Palette.inkSoft)),
-                      ],
-                    ),
+                  Text(r == null ? 'まずは1問、話しながら' : '続きを話しましょう', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.4, color: Palette.ink)),
+                  const SizedBox(height: 2),
+                  Text(
+                    r == null ? '第1章から始めます' : '第${r['order']}章 ${topic ?? r['title']}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14, height: 1.5, color: Palette.inkSoft),
                   ),
-                  const Icon(Icons.chevron_right, color: Palette.inkFaint),
                 ],
               ),
             ),
-          ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          key: const ValueKey('home_teacher'),
+          onPressed: () => _open(context, r?['chapterId'] as String? ?? AppScope.read(context).subjects.firstOrNull?.chapterIds.firstOrNull ?? 'ch01'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          child: Text(r == null ? '先生と話す' : '先生と続きを話す'),
         ),
       ],
     );

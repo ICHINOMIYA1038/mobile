@@ -130,19 +130,48 @@ void main() {
     expect(Today.ymd(Today.finishDay('2026-12-07', total: 100, seen: 0, perDay: 10)!), '2026-12-17');
   });
 
-  testWidgets('初回: 試験日 → 1日の量 → 説明なしで1問 → 花丸と試験までの日数', (tester) async {
+  testWidgets('初回: 開いてすぐ先生が話しかけて1問 → 答えに先生が返す → 試験日 → 1日の量 → ホーム', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final answered = <String>[];
+    final sent = <Map<String, dynamic>>[];
     final home = {
       'daysToExam': 314,
       'examDate': '2027-10-17',
       'progress': {'seen': 0, 'totalQuestions': 2820},
-      'study': {'day': '2026-12-07', 'kind': 'starter', 'questions': [q('s1'), q('s2'), q('s3')]},
+      'study': {
+        'day': '2026-12-07',
+        'kind': 'starter',
+        'questions': [q('s1'), q('s2'), q('s3')],
+        'opening': {'chapterId': 'ch01', 'text': 'はじめまして。宅建の先生です。', 'question': q('s9')},
+      },
     };
-    final api = ApiClient(baseUrl: 'http://test', client: nextServer([], home: home, answered: answered));
+    final base = nextServer([], home: home);
+    var broken = true;
+    final client = MockClient((req) async {
+      if (req.url.path == '/api/v1/takken/learn/ch01') {
+        return ok({
+          'chapter': {'id': 'ch01', 'order': 1, 'title': '免許', 'short': '免許', 'goal': '', 'topics': <Object>[]},
+          'messages': <Object>[],
+        });
+      }
+      if (req.url.path == '/api/v1/takken/chat') {
+        sent.add(jsonDecode(req.body) as Map<String, dynamic>);
+        if (broken) {
+          broken = false;
+          return http.Response.bytes(utf8.encode(jsonEncode({'error': 'x', 'message': '混み合っています'})), 500, headers: {'content-type': 'application/json'});
+        }
+        final events = [
+          {'type': 'graded', 'questionId': 's9', 'answer': true, 'correct': true, 'explanation': '自分で貸すだけなら取引に当たりません。', 'reference': ''},
+          {'type': 'text', 'delta': 'そのとおりです。'},
+          {'type': 'done', 'messageId': 'm1', 'turn': {'usedToday': 1, 'capToday': 40}},
+        ];
+        return http.Response.bytes(utf8.encode(events.map((e) => 'data: ${jsonEncode(e)}\n\n').join()), 200, headers: {'content-type': 'text/event-stream; charset=utf-8'});
+      }
+      return http.Response.fromStream(await base.send(http.Request(req.method, req.url)..body = req.body));
+    });
+    final api = ApiClient(baseUrl: 'http://test', client: client);
     await api.ensureUser();
     var done = false;
     await tester.pumpWidget(
@@ -152,29 +181,35 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // 設定より先に先生。最初の問いかけは AI を待たずに出す
+    expect(find.textContaining('はじめまして', findRichText: true), findsOneWidget);
+    expect(find.text('試験日は\nいつですか'), findsNothing);
+    expect(sent, isEmpty);
+    expect(find.text('あとで'), findsOneWidget);
+    expect(tester.getBottomRight(find.text('○ 正しい')).dy, lessThan(844));
+    await tester.tap(find.text('○ 正しい'));
+    await tester.pumpAndSettle();
+    // 送れなかったあとの送り直しにも、最初の1往復の印が付く
+    await tester.tap(find.text('もう一度送る'));
+    await tester.pumpAndSettle();
+    expect(sent, hasLength(2));
+    expect(sent.last['opening'], isTrue);
+    expect(sent.last['answer'], {'questionId': 's9', 'answer': true});
+    // 先生の返事が、スクロールしなくても入力欄より上に見えている
+    final said = find.textContaining('そのとおりです', findRichText: true);
+    expect(tester.getBottomRight(said).dy, lessThan(tester.getTopLeft(find.byType(TextField)).dy));
+    // 答えたあとの札は、中の印の幅に縮まない
+    expect(tester.getSize(find.ancestor(of: find.text('○', skipOffstage: false), matching: find.byType(Container, skipOffstage: false)).first).width, greaterThan(100));
+    await tester.tap(find.text('ホームへ'));
+    await tester.pumpAndSettle();
     expect(find.text('試験日は\nいつですか'), findsOneWidget);
     await tester.tap(find.text('次へ'));
     await tester.pumpAndSettle();
     expect(find.text('1日に\nどれくらい？'), findsOneWidget);
     await tester.tap(find.text('5問'));
-    await tester.tap(find.text('次へ'));
+    await tester.tap(find.text('ホームへ'));
     await tester.pumpAndSettle();
-    expect(find.text('まずは1問。'), findsOneWidget);
-    expect(find.text('先に読む説明'), findsNothing);
-    await tester.tap(find.text('○ 正しい'));
-    await tester.pumpAndSettle();
-    expect(answered, ['s1']);
-    await tester.tap(find.text('次へ'));
-    await tester.pumpAndSettle();
-    expect(find.text('正解です'), findsOneWidget);
-    expect(find.text('314'), findsOneWidget);
-    expect(find.text('残りの4問を解く'), findsOneWidget);
-    expect(tester.getBottomRight(find.text('残りの4問を解く')).dy, lessThan(844));
     expect(await Today.size(), 5);
-    final saved = await StudyDraft.load('u1', {'day': '2026-12-07', 'kind': 'today', 'questions': []}, storageKey: Today.storageKey('u1'), maxQuestions: 20);
-    expect(saved.questions, hasLength(5));
-    expect(saved.answers.keys, ['s1']);
-    await tester.tap(find.text('あとで'));
     expect(done, isTrue);
     expect(tester.takeException(), isNull);
   });

@@ -27,6 +27,7 @@ class QuestionCard extends StatefulWidget {
     this.glossary = const [],
     this.onAskWhy,
     this.related,
+    this.foldSteps = false,
   });
 
   final PublicQuestion question;
@@ -48,6 +49,9 @@ class QuestionCard extends StatefulWidget {
   /// 解説の「関連」の段に置くもの（この論点を先生と学ぶ、など）。null なら段ごと出さない
   final Widget? related;
 
+  /// 解説の段をたたんで出す。初回の会話で、すぐ下に続く先生の返事を画面の外へ押し出さないため
+  final bool foldSteps;
+
   @override
   State<QuestionCard> createState() => _QuestionCardState();
 }
@@ -56,6 +60,7 @@ class _QuestionCardState extends State<QuestionCard> with SingleTickerProviderSt
   /// 赤ペンの丸を描く動き。開いたときにもう答えてあれば、描き終えた形から
   late final AnimationController _pen;
   int _shakes = 0;
+  bool _unfolded = false;
 
   @override
   void initState() {
@@ -159,7 +164,20 @@ class _QuestionCardState extends State<QuestionCard> with SingleTickerProviderSt
               ),
             ),
             const SizedBox(height: 14),
-            _Steps(graded: g, glossary: widget.glossary, related: widget.related),
+            if (widget.foldSteps && !_unfolded)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      g.correct ? '正解' : '不正解　答えは ${g.rightAnswer ? '○' : '×'}',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: g.correct ? Palette.success : Palette.hanamaru),
+                    ),
+                  ),
+                  TextButton(onPressed: () => setState(() => _unfolded = true), child: const Text('解説を開く')),
+                ],
+              )
+            else
+              _Steps(graded: g, glossary: widget.glossary, related: widget.related),
             if (!g.correct && widget.onAskWhy != null) ...[
               const SizedBox(height: 12),
               FilledButton.icon(
@@ -170,7 +188,8 @@ class _QuestionCardState extends State<QuestionCard> with SingleTickerProviderSt
               ),
             ],
           ],
-          Align(
+          if (!widget.foldSteps || _unfolded)
+            Align(
             alignment: Alignment.centerRight,
             child: TextButton(
               onPressed: () => showQuestionReport(context, questionId: question.id, myAnswer: g?.answer, shownOn: widget.shownOn),
@@ -238,6 +257,8 @@ class _OxAnswered extends StatelessWidget {
       child: Column(
         children: [
           Container(
+            // 中身の幅に縮まないように、札の幅いっぱいに広げる
+            width: double.infinity,
             height: 60,
             decoration: BoxDecoration(
               color: right ? Palette.successSoft : Palette.paper,
