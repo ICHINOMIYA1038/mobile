@@ -5,6 +5,21 @@
 
 export const slots = [
   {
+    id: '00_teacher',
+    bg: 'yellow',
+    badge: '*2027*年度試験対応',
+    head: ['[AIの先生]と話して', '覚える宅建'],
+    sub: '開いたら、先生が話しかけてくる',
+    iphone: { raw: 'teacher_hello.png' },
+  },
+  {
+    id: '00b_reply',
+    bg: 'board',
+    head: ['まちがえても、', '先生が[すぐ返す]'],
+    sub: '理由がわかるまで、話しながら',
+    iphone: { raw: 'teacher_reply.png' },
+  },
+  {
     id: '01_today',
     bg: 'yellow',
     head: ['今日やる[10問]が、', 'もう決まっている'],
