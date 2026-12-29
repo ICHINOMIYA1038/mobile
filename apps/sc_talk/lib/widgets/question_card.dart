@@ -129,7 +129,7 @@ class _QuestionCardState extends State<QuestionCard> with SingleTickerProviderSt
               padding: const EdgeInsets.only(top: 8),
               child: Text.rich(
                 TextSpan(children: [
-                  const WidgetSpan(alignment: PlaceholderAlignment.middle, child: _Tag('過去問')),
+                  const WidgetSpan(alignment: PlaceholderAlignment.middle, child: _Tag('問題')),
                   TextSpan(text: ' ${question.origin}'),
                   const TextSpan(text: ' の論点（文は作り直し）', style: TextStyle(color: Palette.inkFaint)),
                 ]),

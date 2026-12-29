@@ -153,7 +153,7 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                 ),
             ]),
           ),
-        if (chapters.isNotEmpty) _Section(title: '章ごとの出来', sub: '押すとその章の過去問へ。', child: _ChapterGrid(chapters: chapters, onTap: (c) => _kakomon(c))),
+        if (chapters.isNotEmpty) _Section(title: '章ごとの出来', sub: '押すとその章の問題へ。', child: _ChapterGrid(chapters: chapters, onTap: (c) => _kakomon(c))),
         if (habits != null && !empty) _Section(title: 'まちがい方の癖', child: _Habits(h: habits, items: r['kind'] == 'items')),
         if (pace != null) _Section(title: '学習量とペース', child: _Pace(p: pace, daysToExam: (r['daysToExam'] as num?)?.toInt())),
         if (untouched.isNotEmpty)
@@ -259,7 +259,7 @@ class _ActionButtons extends StatelessWidget {
         ? FilledButton(onPressed: onTap, style: FilledButton.styleFrom(minimumSize: small, textStyle: text, padding: const EdgeInsets.symmetric(horizontal: 8)), child: Text(label))
         : OutlinedButton(onPressed: onTap, style: OutlinedButton.styleFrom(minimumSize: small, textStyle: text, padding: const EdgeInsets.symmetric(horizontal: 8)), child: Text(label));
     final learn = btn('先生と学ぶ', !kakomon, onLearn);
-    final solve = btn('過去問を解く', kakomon, onKakomon);
+    final solve = btn('問題を解く', kakomon, onKakomon);
     return Row(children: [Expanded(child: kakomon ? solve : learn), const SizedBox(width: 8), Expanded(child: kakomon ? learn : solve)]);
   }
 }
@@ -276,11 +276,11 @@ class _EmptyGuide extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('過去問を解くと、ここに分析が出ます', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.primaryStrong)),
+        const Text('問題を解くと、ここに分析が出ます', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.primaryStrong)),
         const SizedBox(height: 4),
         const Text('本試験形式の問題に答えた記録から、予測点・苦手な論点・まちがい方の癖を出します。まずは第1章から10問ほど解いてみましょう。', style: TextStyle(fontSize: 14, height: 1.6, color: Palette.ink)),
         const SizedBox(height: 10),
-        FilledButton(onPressed: onStart, child: const Text('第1章の過去問を解く')),
+        FilledButton(onPressed: onStart, child: const Text('第1章の問題を解く')),
       ],
     ),
   );
@@ -623,7 +623,7 @@ class _PriorityCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(pct(acc), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: color)),
             ]),
-            Text('${p['attempts'] ?? 0}回答えた・この論点の過去問 ${p['kakomon'] ?? 0}問', style: const TextStyle(fontSize: 12, color: Palette.inkSoft)),
+            Text('${p['attempts'] ?? 0}回答えた・この論点の問題 ${p['kakomon'] ?? 0}問', style: const TextStyle(fontSize: 12, color: Palette.inkSoft)),
             if (missed.isNotEmpty)
               Theme(
                 data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -924,7 +924,7 @@ class _Pace extends StatelessWidget {
             Text('直近14日で ${p['activeDays14'] ?? 0}日・1日平均 ${p['avgPerDay14'] ?? 0}問・連続 ${p['streak'] ?? 0}日', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.ink)),
             const SizedBox(height: 4),
             Text(
-              remaining == 0 ? '過去問はすべて一度は解きました。' : 'まだ解いていない過去問 $remaining問${needed == null ? '' : ' → 1日 $needed問で$until一通り'}',
+              remaining == 0 ? '問題はすべて一度は解きました。' : 'まだ解いていない問題 $remaining問${needed == null ? '' : ' → 1日 $needed問で$until一通り'}',
               style: const TextStyle(fontSize: 14, height: 1.6, color: Palette.ink),
             ),
           ],
@@ -950,7 +950,7 @@ class _UntouchedRow extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(u['chapter'] as String? ?? '', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.primary)),
             Text('「${u['title'] ?? ''}」', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.5, color: Palette.ink)),
-            Text('過去問 ${u['kakomon'] ?? 0}問', style: const TextStyle(fontSize: 12, color: Palette.inkSoft)),
+            Text('問題 ${u['kakomon'] ?? 0}問', style: const TextStyle(fontSize: 12, color: Palette.inkSoft)),
           ]),
         ),
         _Tag('$sittings回中 ${u['years'] ?? 0}回', color: Palette.primaryStrong, bg: Palette.primarySoft),

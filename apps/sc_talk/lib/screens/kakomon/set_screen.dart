@@ -215,9 +215,9 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
     return Scaffold(
       appBar: AppBar(
         title: widget.pointTitle == null
-            ? Text('過去問 ${widget.label}')
+            ? Text('問題 ${widget.label}')
             : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('過去問 ${widget.label}', style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
+                Text('問題 ${widget.label}', style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
                 Text(widget.pointTitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               ]),
         actions: [

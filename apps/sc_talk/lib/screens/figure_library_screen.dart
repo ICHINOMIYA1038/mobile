@@ -141,7 +141,7 @@ class _FigureLibraryScreenState extends State<FigureLibraryScreen> {
               filled: true,
               fillColor: Palette.paper,
               prefixIcon: const Icon(Icons.search),
-              hintText: '中身を検索（例: 2週間、保証協会、農地）',
+              hintText: '中身を検索（例: CSP、SameSite、SSRF）',
               hintStyle: const TextStyle(fontSize: 14, color: Palette.inkFaint),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -219,7 +219,7 @@ class _FigureLibraryScreenState extends State<FigureLibraryScreen> {
           return Readable(
             child: Padding(
               padding: const EdgeInsets.only(bottom: 4),
-              child: Text('会話の中で先生が出す図を、章をまたいで探せます。「2週間」「保証協会」のように、数字や用語で引けます。\n${shown.length}枚', style: small),
+              child: Text('会話の中で先生が出す図を、章をまたいで探せます。「CSP」「SSRF」のように、用語で引けます。\n${shown.length}枚', style: small),
             ),
           );
         }

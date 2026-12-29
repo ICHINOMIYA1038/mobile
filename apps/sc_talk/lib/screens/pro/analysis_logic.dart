@@ -41,7 +41,7 @@ List<String> habitNotes(Map<String, dynamic>? h, {bool items = false}) {
   final numAcc = n?['accuracy'] as num?;
   final otherAcc = n?['othersAccuracy'] as num?;
   if (numAcc != null && otherAcc != null && _int(n?['answered']) >= habitMinSample && otherAcc - numAcc >= habitGap) {
-    notes.add(items ? '数値・計算の欄で点を落としています。科目Bの計算は、模範の計算過程の順に電卓で解き直しましょう' : '数字の問題で点を落としています。期間・金額などの数字は図解でまとめて覚えましょう');
+    notes.add(items ? '語句・記述の欄で点を落としています。解答例の要点と見比べて、本文の言葉で書き直しましょう' : '数字の問題で点を落としています。期間・金額などの数字は図解でまとめて覚えましょう');
   }
   final forgotten = _int(h['forgotten']);
   if (forgotten >= 5) notes.add('一度できた問題を$forgotten問忘れています。「復習」で間隔をあけて解き直しましょう');

@@ -206,7 +206,7 @@ class _LearnScreenState extends State<LearnScreen> {
     const drill = _Quick('このテーマをまとめて解く', message: 'このテーマの○×をまとめて解きたい（間違えた問題とまだ解いていない問題を中心に）');
     // 説明を聞いた論点に過去問があれば、その論点の過去問を解く入口。候補の数に数えず、いつも最後に足す
     final here = chapter.point(_currentPoint);
-    final kakomon = here != null && _taught.contains(here.id) && (_kakomonByPoint[here.id] ?? 0) > 0 ? [_Quick('過去問 ${_kakomonByPoint[here.id]}問', kakomon: here)] : const <_Quick>[];
+    final kakomon = here != null && _taught.contains(here.id) && (_kakomonByPoint[here.id] ?? 0) > 0 ? [_Quick('問題 ${_kakomonByPoint[here.id]}問', kakomon: here)] : const <_Quick>[];
     // 選択肢が出ているときは、それに答えてもらうのが先
     if (_openChoices != null) {
       if (_lastGrade == 'wrong') return const [_Quick('どこが違ったか教えて'), _Quick('もう一度説明して')];
@@ -489,7 +489,7 @@ class _LearnScreenState extends State<LearnScreen> {
             TextButton.icon(
               onPressed: _openKakomon,
               icon: const Icon(Icons.edit_note, size: 22),
-              label: const Text('過去問'),
+              label: const Text('問題'),
               style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 8)),
             ),
           if (_chapter != null)

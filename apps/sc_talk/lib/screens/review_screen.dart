@@ -145,7 +145,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
           ),
           const Padding(
             padding: EdgeInsets.fromLTRB(14, 0, 14, 6),
-            child: Text('過去問演習・模擬試験で、すべての欄が合わなかった問。解き直して合えば消えます。', style: TextStyle(fontSize: 12, height: 1.5, color: Palette.inkSoft)),
+            child: Text('問題演習・模擬試験で、すべての欄が合わなかった問。解き直して合えば消えます。', style: TextStyle(fontSize: 12, height: 1.5, color: Palette.inkSoft)),
           ),
           for (final (i, it) in _wrongItems.take(8).indexed) ...[
             const Divider(height: 1),
