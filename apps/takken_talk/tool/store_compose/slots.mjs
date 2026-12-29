@@ -1,9 +1,27 @@
 // App Store の画像の中身（文言・素材・拡大パネル）。compose.mjs が読む。
 // 見出しの書き方: [語] = マーカー、{語} = 1.3倍、改行は配列で。バッジの *数字* = 黄色で大きく。
 // raw は raw/iphone|ipad/ の実機の画面（integration_test で撮ったもの）。zoom は同じ画面の切り抜き（元画像の px）。
+// art は先生の絵（art/ の PNG）を手前に置く。
 //   zoom.w = パネルの幅（キャンバスの px）。倍率はそこから決まる。x/y = パネルの左上（キャンバスの px）、x は 'right' 'left' 'center' も可。
 
 export const slots = [
+  {
+    id: '00_teacher',
+    bg: 'yellow',
+    badge: '*2027*年度試験対応',
+    head: ['[AIの先生]と話して', '覚える宅建'],
+    sub: '開いたら、マドミミ先生が話しかけてくる',
+    iphone: { raw: 'teacher_hello.png', art: { src: 'welcome.png', w: 620, right: 30, bottom: -400 } },
+    ipad: { raw: 'teacher_hello.png', zoom: { x: 'auto', y: 'auto', crop: [340, 210, 1400, 980] }, art: { src: 'welcome.png', w: 640, right: 130, bottom: -150 } },
+  },
+  {
+    id: '00b_reply',
+    bg: 'board',
+    head: ['まちがえても、', '先生が[すぐ返す]'],
+    sub: '理由がわかるまで、話しながら',
+    iphone: { raw: 'teacher_reply.png', art: { src: 'cheer.png', w: 680, right: 50, bottom: -190 } },
+    ipad: { raw: 'teacher_reply.png', zoom: { x: 'auto', y: 'auto', crop: [340, 210, 1400, 1040] }, art: { src: 'cheer.png', w: 760, right: 160, bottom: -60 } },
+  },
   {
     id: '01_today',
     bg: 'yellow',

@@ -10,6 +10,7 @@ import '../../state/app_state.dart';
 import '../../study_draft.dart';
 import '../../theme.dart';
 import '../../today.dart';
+import '../../widgets/teacher.dart';
 import '../common/parts.dart';
 import '../study_screen.dart';
 
@@ -222,6 +223,8 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
           children: [
             Row(
               children: [
+                const TeacherAvatar(mood: TeacherMood.joy, size: 52),
+                const SizedBox(width: 8),
                 _justDone ? const PopIn(child: Hanamaru(size: 44)) : const Hanamaru(size: 44),
                 const SizedBox(width: 12),
                 Expanded(
@@ -271,7 +274,7 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
             ),
           ],
           const SizedBox(height: 14),
-          _StartButton(label: answered > 0 ? '続きを解く' : '解き始める', onTap: _opening ? null : _start),
+          _StartButton(label: answered > 0 ? '続きを解く' : '解き始める', onTap: _opening ? null : _start, filled: false),
         ],
       ),
     );
@@ -295,7 +298,7 @@ class _Card extends StatelessWidget {
   );
 }
 
-/// 強いボタン（押すと縮む）。ホームのボタンはこれ1つ
+/// 押すと縮むボタン。ホームの強いボタンは「先生と話す」なので、今日の問題は枠だけにする
 class _StartButton extends StatelessWidget {
   const _StartButton({required this.label, required this.onTap, this.filled = true});
   final String label;

@@ -67,6 +67,9 @@ void main() {
     final state = AppState(ApiClient(baseUrl: 'http://test', client: MockClient((_) async => http.Response('', 500))));
     await tester.pumpWidget(_app(OnboardingScreen(onDone: () {}), state: state));
     await tester.pump(const Duration(milliseconds: 500));
+    // 会話を読み込めなくても「あとで」で先へ進める
+    await tester.tap(find.byType(TextButton).first);
+    await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
     expect(find.text('ほかの日を選ぶ'), findsOneWidget);
     expect(find.text('まだ決めていない'), findsOneWidget);
@@ -80,10 +83,6 @@ void main() {
     await tester.pumpWidget(_app(const Scaffold(body: SingleChildScrollView(child: TodaySection())), state: state));
     await tester.pump(const Duration(seconds: 2));
     expect(tester.getSize(find.byType(CountUp)).height, lessThanOrEqualTo(60));
-  });
-
-  testWidgets('初回の 1 問目には出典の年度の列を出さない', (tester) async {
-    expect(File('lib/screens/onboarding_screen.dart').readAsStringSync(), contains('showOrigin: false'));
   });
 
   testWidgets('通知を断ったときの知らせから「設定」アプリを開ける', (tester) async {

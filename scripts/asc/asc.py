@@ -8,7 +8,8 @@
 """
 import jwt, os, time, json, sys, urllib.request, urllib.parse
 KEY_ID="3URMU94JK9"; ISS="1039c5ec-53b4-4125-b857-d5059f3f3e74"
-key=open(os.path.expanduser('~/.appstoreconnect/private_keys/AuthKey_3URMU94JK9.p8')).read()
+# 鍵のファイルを置かない機械（Mac Studio）では bws-run --app ASC shared -- … で環境変数から受け取る
+key=os.environ.get('AUTHKEY_3URMU94JK9_P8') or open(os.path.expanduser('~/.appstoreconnect/private_keys/AuthKey_3URMU94JK9.p8')).read()
 def token():
     now=int(time.time())
     return jwt.encode({'iss':ISS,'iat':now,'exp':now+1100,'aud':'appstoreconnect-v1'},key,algorithm='ES256',headers={'kid':KEY_ID})

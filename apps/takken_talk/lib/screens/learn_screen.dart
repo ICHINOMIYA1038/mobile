@@ -13,6 +13,7 @@ import '../widgets/figure/figure_view.dart';
 import '../widgets/question_card.dart';
 import '../widgets/readable.dart';
 import '../widgets/rich_text.dart';
+import '../widgets/teacher.dart';
 import 'common/parts.dart';
 import 'learn/chapter_sheet.dart';
 import 'learn/learn_models.dart';
@@ -21,8 +22,15 @@ import 'learn/message_report.dart';
 /// 章ごとに AI の先生と話して学ぶ画面（サイトの /takken/learn/[chapter]）。
 /// 先生の返答は、本文・○×カード・図・選択肢が届いた順に並ぶ。カードはその場で答えられる。
 class LearnScreen extends StatefulWidget {
-  const LearnScreen({super.key, required this.chapterId, this.startPointId});
+  const LearnScreen({super.key, required this.chapterId, this.startPointId, this.opening, this.onLeave});
   final String chapterId;
+
+  /// 初めて開いた人への、先生の最初の問いかけ（サーバーの study.opening: text と question）。
+  /// 用意した文なのですぐ出し、答えたあとから AI が話す
+  final Map<String, dynamic>? opening;
+
+  /// 初回の会話を終えてホームへ進む。あるときは見出しと道具を減らし、会話だけを見せる
+  final VoidCallback? onLeave;
 
   /// 開いたらこの論点の説明を頼む（過去問の「この論点を先生と学ぶ」から）
   final String? startPointId;
@@ -79,6 +87,13 @@ class _LearnScreenState extends State<LearnScreen> {
 
   /// 先生が別の章に切り替えたとき、返答を読み終えてから移る先
   Neighbor? _moveTo;
+
+  /// 先生の最初の1問にまだ答えていない（答えるまでの発言と、答えの送信に印を付ける）
+  bool _openingShown = false;
+  bool get _first => widget.onLeave != null;
+
+  /// この画面を開いてから続けて正解した数
+  int _run = 0;
 
   final _input = TextEditingController();
   final _scroll = ScrollController();
@@ -172,6 +187,18 @@ class _LearnScreenState extends State<LearnScreen> {
         // 過去問から来たときは、その論点の説明から（それまでの会話の続きに足す）
         if (_items.isNotEmpty) _jumpToEnd();
         unawaited(_teach(start));
+      } else if (_items.isEmpty && widget.opening?['question'] is Map) {
+        setState(() {
+          _openingShown = true;
+          _items.add(
+            AssistantItem(
+              segments: [
+                TextSeg(widget.opening!['text'] as String? ?? ''),
+                QuestionSeg(PublicQuestion.fromJson((widget.opening!['question'] as Map).cast<String, dynamic>())),
+              ],
+            ),
+          );
+        });
       } else if (_items.isEmpty) {
         unawaited(_send({'start': true}));
       } else {
@@ -220,7 +247,7 @@ class _LearnScreenState extends State<LearnScreen> {
     const drill = _Quick('このテーマをまとめて解く', message: 'このテーマの○×をまとめて解きたい（間違えた問題とまだ解いていない問題を中心に）');
     // 説明を聞いた論点に過去問があれば、その論点の過去問を解く入口。候補の数に数えず、いつも最後に足す
     final here = chapter.point(_currentPoint);
-    final kakomon = here != null && _taught.contains(here.id) && (_kakomonByPoint[here.id] ?? 0) > 0 ? [_Quick('過去問 ${_kakomonByPoint[here.id]}問', kakomon: here)] : const <_Quick>[];
+    final kakomon = !_first && here != null && _taught.contains(here.id) && (_kakomonByPoint[here.id] ?? 0) > 0 ? [_Quick('過去問 ${_kakomonByPoint[here.id]}問', kakomon: here)] : const <_Quick>[];
     // 選択肢が出ているときは、それに答えてもらうのが先
     if (_openChoices != null) {
       if (_lastGrade == 'wrong') return const [_Quick('どこが違ったか教えて'), _Quick('もう一度説明して')];
@@ -261,6 +288,8 @@ class _LearnScreenState extends State<LearnScreen> {
   /// 1ターン送る。shown は自分の吹き出しに出す文（カードで答えたときは出さない）
   Future<void> _send(Map<String, Object?> body, {String? shown, Object? pinTo}) async {
     if (_busy || _chapter == null) return;
+    // 送れなかったときの送り直しにも印が要るので、body に入れておく
+    if (_openingShown) body = {...body, 'opening': true};
     final reply = AssistantItem()
       ..body = body
       ..shown = shown;
@@ -283,7 +312,7 @@ class _LearnScreenState extends State<LearnScreen> {
       }
       if (_disposed) return;
       if (reply.segments.isEmpty && reply.error == null) reply.error = '返答を受け取れませんでした。もう一度送ってください。';
-      if (reply.error == null && body['start'] != true) unawaited(Funnel.chatCompleted('learn'));
+      if (reply.error == null && body['start'] != true) unawaited(Funnel.chatCompleted(_first ? 'first_lesson' : 'learn'));
     } on ApiException catch (e) {
       if (_disposed) return;
       if (e.isOverCap) {
@@ -323,6 +352,10 @@ class _LearnScreenState extends State<LearnScreen> {
         final id = e['questionId'] as String;
         _markGraded(id, Graded.fromJson(e));
         _lastGrade = e['correct'] == true ? 'right' : 'wrong';
+        reply.reactedCorrect = e['correct'] == true;
+        _run = e['correct'] == true ? _run + 1 : 0;
+        reply.onARoll = _run > 0 && _run % 3 == 0;
+        _openingShown = false;
         _answered.add(id);
       case 'topic':
         if (e['chapterId'] == null || e['chapterId'] == chapter?.id) _topicKey = e['topicKey'] as String?;
@@ -495,7 +528,9 @@ class _LearnScreenState extends State<LearnScreen> {
         shape: const Border(bottom: BorderSide(color: Palette.line)),
         // 戻るボタンがあるときだけ詰める（無いと見出しが画面の端に付く）
         titleSpacing: ModalRoute.of(context)?.canPop == true ? 0 : null,
-        title: chapter == null
+        title: _first
+            ? const Text('先生と話す', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700))
+            : chapter == null
             ? null
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -510,14 +545,20 @@ class _LearnScreenState extends State<LearnScreen> {
                 ],
               ),
         actions: [
-          if (_chapter != null && _kakomonTotal > 0)
+          if (_first)
+            TextButton(
+              onPressed: widget.onLeave,
+              style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 16)),
+              child: Text(_openingShown ? 'あとで' : 'ホームへ'),
+            ),
+          if (!_first && _chapter != null && _kakomonTotal > 0)
             TextButton.icon(
               onPressed: _openKakomon,
               icon: const Icon(Icons.edit_note, size: 22),
               label: const Text('過去問'),
               style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 8)),
             ),
-          if (_chapter != null)
+          if (!_first && _chapter != null)
             IconButton(
               tooltip: 'テキスト',
               onPressed: () => _openSheet(textPointId: _currentPoint ?? _chapter!.points.firstOrNull?.id),
@@ -531,7 +572,7 @@ class _LearnScreenState extends State<LearnScreen> {
           ? _LoadError(message: _loadError!, onRetry: _load)
           : Column(
               children: [
-                _Where(chapter: _chapter!, topicKey: _topicKey ?? _topicOf(_currentPoint), point: _chapter!.point(_currentPoint), taught: _taught.length, pointsTotal: _pointsTotal, onTap: _openSheet),
+                if (!_first) _Where(chapter: _chapter!, topicKey: _topicKey ?? _topicOf(_currentPoint), point: _chapter!.point(_currentPoint), taught: _taught.length, pointsTotal: _pointsTotal, onTap: _openSheet),
                 Expanded(
                   child: Stack(
                     children: [
@@ -588,11 +629,18 @@ class _LearnScreenState extends State<LearnScreen> {
           if (k == 0 && _limitMessage != null) {
             final pro = AppScope.of(context).me?['pro'] == true;
             return Readable(
-              child: _Notice(
-                _limitMessage!,
-                tone: Palette.warning,
-                soft: Palette.warningSoft,
-                action: pro ? null : ('Pro で増やす', () => openProFromCap(context, onPro: _resumeAfterLimit)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const TeacherLabel(mood: TeacherMood.sleep, size: 56),
+                  const SizedBox(height: 8),
+                  _Notice(
+                    _limitMessage!,
+                    tone: Palette.warning,
+                    soft: Palette.warningSoft,
+                    action: pro ? null : ('Pro で増やす', () => openProFromCap(context, onPro: _resumeAfterLimit)),
+                  ),
+                ],
               ),
             );
           }
@@ -625,7 +673,17 @@ class _LearnScreenState extends State<LearnScreen> {
   Widget _assistant(AssistantItem it, bool last) {
     final streaming = last && _busy;
     final open = _openChoices;
-    final children = <Widget>[];
+    final children = <Widget>[
+      TeacherLabel(
+        size: _first && identical(it, _items.firstOrNull) ? 72 : 48,
+        mood: switch (it.reactedCorrect) {
+          _ when it.segments.isEmpty && _busy && _items.lastOrNull == it => TeacherMood.think,
+          true => it.onARoll ? TeacherMood.joy : TeacherMood.happy,
+          false => TeacherMood.cheer,
+          null => _items.firstOrNull == it ? TeacherMood.hello : TeacherMood.explain,
+        },
+      ),
+    ];
     for (final s in it.segments) {
       final Widget w = switch (s) {
         TextSeg(:final text) =>
@@ -636,7 +694,12 @@ class _LearnScreenState extends State<LearnScreen> {
                   glossary: _glossary,
                   style: const TextStyle(fontSize: 16, height: 1.8, color: Palette.ink),
                 ),
-        QuestionSeg() => QuestionCard(question: s.question, graded: s.graded, disabled: !_canSend, onAnswer: (a) => _answer(s, a), shownOn: 'learn', glossary: _glossary),
+        QuestionSeg() => QuestionCard(question: s.question, graded: s.graded, disabled: !_canSend, onAnswer: (a) => _answer(s, a), shownOn: 'learn', glossary: _glossary,
+          // 初回は、○×の札が最初の画面に収まるように、出典の年度と「あとで復習」を出さない
+          showBookmark: !_first,
+          showOrigin: !_first,
+          foldSteps: _first,
+        ),
         FigureSeg(:final figure) => FigureView(figure: figure, shownOn: 'learn'),
         ChoicesSeg() => _Choices(
           seg: s,
@@ -771,7 +834,7 @@ class _LearnScreenState extends State<LearnScreen> {
                       ),
                     ],
                   ),
-                  if (!state.unlimited && state.home != null)
+                  if (!_first && !state.unlimited && state.home != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 4, left: 6),
                       child: Text('今日の残り ${left < 0 ? 0 : left}/${state.capToday}回', style: const TextStyle(fontSize: 12, color: Palette.inkFaint)),
@@ -933,7 +996,7 @@ class _Typing extends StatelessWidget {
   Widget build(BuildContext context) => const Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('先生が説明を準備しています…', style: TextStyle(fontSize: 14, color: Palette.inkSoft)),
+      Text('$teacherName が考えています…', style: TextStyle(fontSize: 14, color: Palette.inkSoft)),
       Text('（最初は10秒ほどかかることがあります）', style: TextStyle(fontSize: 13, color: Palette.inkFaint)),
     ],
   );
