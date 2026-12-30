@@ -18,6 +18,7 @@ import 'common/parts.dart';
 import 'learn/chapter_sheet.dart';
 import 'learn/learn_models.dart';
 import 'learn/message_report.dart';
+import 'town/town_data.dart';
 
 /// 章ごとに AI の先生と話して学ぶ画面（サイトの /takken/learn/[chapter]）。
 /// 先生の返答は、本文・○×カード・図・選択肢が届いた順に並ぶ。カードはその場で答えられる。
@@ -368,6 +369,8 @@ class _LearnScreenState extends State<LearnScreen> {
       case 'done':
         reply.id = e['messageId'] as String? ?? reply.id;
         state.applyTurn(e['turn'] as Map<String, dynamic>?);
+        // 短い会話の画面に切り替えても、ここで進めた章の続きから始まるようにする
+        if (state.api.userId case final userId? when chapter != null) unawaited(TownPlace.set(userId, chapter.id));
       case 'error':
         reply.error = e['message'] as String? ?? '返答を作れませんでした。もう一度送ってください。';
     }

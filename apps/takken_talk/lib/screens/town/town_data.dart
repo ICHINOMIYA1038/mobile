@@ -83,9 +83,8 @@ class TownPlace {
 class TownDay {
   TownDay({required this.day, this.steps = 0, Map<String, int>? before, Set<String>? wrong, this.closed = false}) : before = before ?? {}, wrong = wrong ?? {};
 
-  /// 1日の目安。答えた数（選ぶ問い・○×）で数える。1つ30秒ほどで3分
+  /// 1日の目安。答えた数（選ぶ問い・○×）で数える。先生の返事を待つ時間は人によるので、分では言わない
   static const goal = 6;
-  static const minutes = 3;
 
   final String day;
   int steps;
@@ -139,7 +138,7 @@ class TownClient {
   final String thanks;
 
   static const _all = {
-    'ch01': TownClient('アパートを10室持つ大家さん', '知らない人に次々と貸したい。免許はいる？', 'どこから免許がいるのか、線が見えてきたよ。'),
+    'ch01': TownClient('アパートを10室持つ大家さん', '知らない人に次々と貸したい。免許はいる？', 'どこから免許がいるのか、線が見えてきました。'),
     'ch02': TownClient('家を売りたいご夫婦', '仲介を頼むと、どんな書面をもらえるの？', '契約の前に何を聞けばいいか、分かってきました。'),
     'ch03': TownClient('新築を買う会社員', '業者から買うとき、手付はいくらまで払うもの？', '買う側を守る決まりがあると知って、安心しました。'),
     'ch04': TownClient('親の家を売りたい娘さん', '父の代わりに私が契約しても、大丈夫？', 'だれが契約できるのか、整理できました。'),
@@ -158,21 +157,45 @@ class TownClient {
 /// 本試験50問のうち、いま答えられる見込みの数。
 /// 科目ごとに「本試験の問題数 ×（答えられた論点のうち復習の時期が来ていないものの割合）」を足す。当てずっぽうの分は入れない
 class TownScore {
-  const TownScore(this.rows);
+  const TownScore(this.rows, {this.firm = 0, this.points = 0});
+
+  /// 答えられた論点（復習の時期が来ていないもの）と、論点の総数。1問分に届く前の進みを見せる
+  final int firm;
+  final int points;
   final List<({String name, int questions, double ratio})> rows;
 
   int get total => rows.fold(0, (n, r) => n + r.questions);
   int get expected => rows.fold(0.0, (n, r) => n + r.questions * r.ratio).floor();
 
-  static TownScore from(List<Subject> subjects, List<TownBuilding> town) => TownScore([
-    for (final s in subjects)
-      () {
-        final ws = [
-          for (final b in town)
-            if (s.chapterIds.contains(b.chapter.id)) ...b.windows,
-        ];
-        final points = ws.fold(0, (n, w) => n + w.points), firm = ws.fold(0, (n, w) => n + (w.lit - w.fading).clamp(0, w.points));
-        return (name: s.name, questions: s.examQuestions, ratio: points == 0 ? 0.0 : firm / points);
-      }(),
-  ]);
+  /// 科目ごとの数。足すと expected になるように、端数の大きい科目から1問ずつ配る
+  List<int> get parts {
+    final raw = [for (final r in rows) r.questions * r.ratio];
+    final out = [for (final v in raw) v.floor()];
+    final order = [for (var i = 0; i < raw.length; i++) i]..sort((a, b) => (raw[b] - out[b]).compareTo(raw[a] - out[a]));
+    var left = expected - out.fold(0, (n, v) => n + v);
+    for (final i in order) {
+      if (left <= 0) break;
+      out[i]++;
+      left--;
+    }
+    return out;
+  }
+
+  static TownScore from(List<Subject> subjects, List<TownBuilding> town) {
+    var firmAll = 0, pointsAll = 0;
+    final rows = [
+      for (final s in subjects)
+        () {
+          final ws = [
+            for (final b in town)
+              if (s.chapterIds.contains(b.chapter.id)) ...b.windows,
+          ];
+          final points = ws.fold(0, (n, w) => n + w.points), firm = ws.fold(0, (n, w) => n + (w.lit - w.fading).clamp(0, w.points));
+          firmAll += firm;
+          pointsAll += points;
+          return (name: s.name, questions: s.examQuestions, ratio: points == 0 ? 0.0 : firm / points);
+        }(),
+    ];
+    return TownScore(rows, firm: firmAll, points: pointsAll);
+  }
 }

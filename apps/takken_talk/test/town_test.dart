@@ -30,6 +30,9 @@ class _Server {
   int? failNext;
   bool failLearn = false;
 
+  /// 次の返事を、終わりの合図（done）の前で切る
+  bool cutNext = false;
+
   /// 言葉で答えた発言を、AI が採点して返す
   String? gradeMessage;
 
@@ -137,8 +140,9 @@ class _Server {
           'question': '大家さんに頼まれ、借り手を探して紹介する仕事をくり返すなら、免許は？',
           'choices': ['いる', 'いらない', 'わからない'],
         },
-        {'type': 'done', 'messageId': 'm${sent.length}'},
+        if (!cutNext) {'type': 'done', 'messageId': 'm${sent.length}'},
       ];
+      cutNext = false;
       return http.StreamedResponse(Stream.value(utf8.encode(events.map((e) => 'data: ${jsonEncode(e)}\n\n').join())), 200);
     }
     return http.StreamedResponse(const Stream.empty(), 404);
@@ -257,7 +261,7 @@ void main() {
     await tap(t, find.text('× 誤り'));
     expect(s.sent.single['chapterId'], 'ch02');
     expect(s.sent.single['recall'], 'q9');
-    expect(find.text('不正解。答えは ○'), findsOneWidget);
+    expect(find.text('答えは ○ です。'), findsOneWidget);
     expect(find.text('いる'), findsNothing);
     await tap(t, find.text('つぎへ'));
     expect(s.sent.last, {'chapterId': 'ch01', 'style': 'short', 'start': true});
@@ -274,8 +278,8 @@ void main() {
     s.lit = 1;
     await tap(t, find.byKey(const ValueKey('town_finish')));
     expect(find.text('きょうの相談 おわり'), findsOneWidget);
-    expect(find.text('「どこから免許がいるのか、線が見えてきたよ。」'), findsOneWidget);
-    expect(find.textContaining('合格の目安'), findsOneWidget);
+    expect(find.text('「どこから免許がいるのか、線が見えてきました。」'), findsOneWidget);
+    expect(find.textContaining('合格点'), findsOneWidget);
     expect(find.text('きょうの記録'), findsOneWidget);
     expect(find.textContaining('1問ずつ聞き直します'), findsOneWidget);
     await t.pump(const Duration(seconds: 2));
@@ -286,6 +290,45 @@ void main() {
     final d = await TownDay.load('u1', '2026-12-30', const {});
     expect((d.steps, d.wrong.single, d.closed), (6, 'q1', true));
     expect((await TownDay.load('u1', '2026-12-31', const {})).steps, 0);
+  });
+
+  testWidgets('返事が途中で切れたら答えた数に入れず、送り直して1つだけ数える', (t) async {
+    final s = _Server()..cutNext = true;
+    await pump(t, s, TownTalkScreen(chapterId: 'ch01', opening: _opening));
+    await tap(t, find.text('いらない'));
+    expect(find.text('返答を最後まで受け取れませんでした。'), findsOneWidget);
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    expect((await TownDay.load('u1', '2026-12-30', const {})).steps, 0);
+    await tap(t, find.text('もう一度送る'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    expect((await TownDay.load('u1', '2026-12-30', const {})).steps, 1);
+  });
+
+  testWidgets('答えではない頼み（わからない）は、送り直しても答えた数に入れない', (t) async {
+    final s = _Server()..cutNext = true;
+    await pump(t, s, TownTalkScreen(chapterId: 'ch01', opening: _opening));
+    await tap(t, find.text('わからない'));
+    await tap(t, find.text('もう一度送る'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    expect(find.text('返答を最後まで受け取れませんでした。'), findsNothing);
+    expect((await TownDay.load('u1', '2026-12-30', const {})).steps, 0);
+  });
+
+  testWidgets('6回答えたあと閉じて開き直すと、終わりのボタンに戻らず続きを話せる', (t) async {
+    final s = _Server();
+    await pump(t, s, TownTalkScreen(chapterId: 'ch01', opening: _opening));
+    for (var i = 0; i < TownDay.goal; i++) {
+      await tap(t, find.text('いらない'));
+    }
+    expect(find.byKey(const ValueKey('town_finish')), findsOneWidget);
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await pump(t, s, const TownTalkScreen(chapterId: 'ch01'));
+    expect(find.byKey(const ValueKey('town_finish')), findsNothing);
+  });
+
+  test('科目ごとの数は、足すと合計になる', () {
+    const score = TownScore([(name: 'a', questions: 20, ratio: .19), (name: 'b', questions: 14, ratio: .19), (name: 'c', questions: 8, ratio: .2), (name: 'd', questions: 8, ratio: .11)]);
+    expect(score.parts.fold(0, (n, v) => n + v), score.expected);
   });
 
   testWidgets('6回答えたあと終わりの画面を見ずに閉じても、終えた日になる', (t) async {

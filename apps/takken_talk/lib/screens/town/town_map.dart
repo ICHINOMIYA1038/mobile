@@ -32,7 +32,7 @@ class TownMapScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                       child: HomeCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,7 +93,7 @@ class _Street extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+    padding: const EdgeInsets.fromLTRB(16, 28, 16, 0),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -112,15 +112,9 @@ class _Street extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      CardHead(
-                        '第${b.chapter.order}章　${b.name}',
-                        trailing: Text(
-                          '${b.doneCount} / ${b.windows.length}',
-                          style: Town.num(14, color: Palette.inkSoft, weight: FontWeight.w600),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      for (final (n, t) in b.windows.indexed) TopicRow(t, last: n == b.windows.length - 1),
+                      CardHead('第${b.chapter.order}章　${b.chapter.title}', trailing: ChapterCount(b)),
+                      // 手を付けた章だけテーマを開いておく。まだの章は1行にたたむ（押せば中が見られる）
+                      if (b.litCount > 0) ...[const SizedBox(height: 4), for (final (n, t) in b.windows.indexed) TopicRow(t, last: n == b.windows.length - 1)],
                     ],
                   ),
                 ),
@@ -178,7 +172,7 @@ Future<void> showBuilding(BuildContext context, TownBuilding b, int index) async
                           child: TextButton(onPressed: () => Navigator.pop(c, 'kakomon'), child: const Text('過去問を解く')),
                         ),
                         Flexible(
-                          child: TextButton(onPressed: () => Navigator.pop(c, 'classic'), child: const Text('テキストと会話')),
+                          child: TextButton(onPressed: () => Navigator.pop(c, 'classic'), child: const Text('これまでの会話で学ぶ')),
                         ),
                       ],
                     ),

@@ -63,6 +63,9 @@ class AssistantItem extends Item {
   /// 失敗したときに同じ頼みをもう一度送るためのもの
   Map<String, Object?>? body;
   String? shown;
+
+  /// きょうの答えの数に入れる頼みだったか（もう一度送るときも同じに扱う）
+  bool counts = false;
   bool reported = false;
 
   /// この返答が○×の答えへの反応なら、その正誤（先生の表情に使う）

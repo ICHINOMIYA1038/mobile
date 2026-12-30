@@ -66,6 +66,8 @@ class _TownEndScreenState extends State<TownEndScreen> {
     final risen = _risen;
     final client = TownClient.of(widget.chapterId, _town?.where((b) => b.chapter.id == widget.chapterId).firstOrNull?.name ?? '');
     final wrong = widget.day.wrong.length;
+    // 章のテーマを全部終えた日だけ「次の相談」と言う（同じ人の相談が続く日に、うその予告をしない）
+    final chapterDone = _town?.where((b) => b.chapter.id == widget.chapterId).firstOrNull?.windows.every((w) => w.isDone) ?? false;
     final state = AppScope.of(context);
     final score = TownScore.from(state.subjects, _town ?? const []);
     return Theme(
@@ -128,33 +130,6 @@ class _TownEndScreenState extends State<TownEndScreen> {
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.stretch,
                                       children: [
-                                        CardHead(
-                                          'いま答えられる問題',
-                                          trailing: MediaQuery.withNoTextScaling(
-                                            child: Text.rich(
-                                              TextSpan(
-                                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.inkSoft),
-                                                children: [
-                                                  TextSpan(
-                                                    text: '${score.expected}',
-                                                    style: Town.num(40, color: Palette.primary, weight: FontWeight.w900),
-                                                  ),
-                                                  TextSpan(text: ' / ${score.total}問'),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 10),
-                                        PassBar(score: score),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  HomeCard(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                                      children: [
                                         const CardHead('きょうの記録'),
                                         const SizedBox(height: 4),
                                         for (final (_, w) in risen.take(4)) TopicRow(w, fresh: true),
@@ -176,11 +151,13 @@ class _TownEndScreenState extends State<TownEndScreen> {
                                           ),
                                         Padding(
                                           padding: const EdgeInsets.only(top: 10),
-                                          child: Text(wrong > 0 ? 'あしたは、同じお客さんから、もう1件来ます。' : 'あしたは、次の相談が来ます。', style: const TextStyle(fontSize: 15, height: 1.6, color: Palette.ink)),
+                                          child: Text(wrong > 0 ? 'あしたは、聞き直しの1問から始めます。' : (chapterDone ? 'あしたは、次の相談が来ます。' : 'あしたは、この相談の続きからです。'), style: const TextStyle(fontSize: 15, height: 1.6, color: Palette.ink)),
                                         ),
                                       ],
                                     ),
                                   ),
+                                  const SizedBox(height: 16),
+                                  ScoreCard(score: score),
                                 ],
                               ),
                             ),

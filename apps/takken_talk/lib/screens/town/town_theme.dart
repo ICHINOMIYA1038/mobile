@@ -32,7 +32,6 @@ class Town {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(56),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),
       ),
@@ -137,9 +136,9 @@ class TopicRow extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             SizedBox(
-              width: 48,
+              width: 44,
               child: Align(
                 alignment: Alignment.centerRight,
                 child: w.isDone
@@ -177,7 +176,7 @@ class PassBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final total = score.total == 0 ? 50 : score.total;
     return Semantics(
-      label: '合格の目安は$low問から$high問',
+      label: '本試験の合格点は、ここ10年ほど$low点から$high点',
       excludeSemantics: true,
       child: LayoutBuilder(
         builder: (context, box) {
@@ -206,8 +205,8 @@ class PassBar extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Padding(
-                padding: EdgeInsets.only(left: (x0 - 70).clamp(0.0, w)),
-                child: const Text('合格の目安 $low〜$high問', style: TextStyle(fontSize: 12, height: 1.4, color: Palette.inkSoft)),
+                padding: EdgeInsets.only(left: (x0 - 110).clamp(0.0, w)),
+                child: const Text('ここ10年の合格点 $low〜$high点', style: TextStyle(fontSize: 12, height: 1.4, color: Palette.inkSoft)),
               ),
             ],
           );
@@ -215,4 +214,82 @@ class PassBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 「いま答えられる問題」のカード。ホームと1日の終わりで同じ物を出す。
+/// 1問分に届くまでは大きな 0 を出さず、答えられた論点の数で進みを見せる
+class ScoreCard extends StatelessWidget {
+  const ScoreCard({super.key, required this.score, this.onAbout});
+  final TownScore score;
+
+  /// 数字の出し方を開く（ホームだけ）
+  final VoidCallback? onAbout;
+
+  @override
+  Widget build(BuildContext context) {
+    final none = score.expected == 0;
+    return HomeCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CardHead(
+            'いま答えられる問題',
+            trailing: none
+                ? null
+                : MediaQuery.withNoTextScaling(
+                    child: Text.rich(
+                      TextSpan(
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.inkSoft),
+                        children: [
+                          TextSpan(
+                            text: '${score.expected}',
+                            style: Town.num(40, color: Palette.primary, weight: FontWeight.w900),
+                          ),
+                          TextSpan(text: ' / ${score.total}問'),
+                        ],
+                      ),
+                    ),
+                  ),
+          ),
+          if (none)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(score.firm > 0 ? '答えられた論点は ${score.firm}つ。本試験の1問分に届くと、ここに数字が出ます。' : '会話で論点に答えると、ここが動きます。', style: const TextStyle(fontSize: 15, height: 1.6, color: Palette.ink)),
+            ),
+          const SizedBox(height: 10),
+          PassBar(score: score),
+          const SizedBox(height: 8),
+          const Text('学習の進みから出した目安で、実際の得点ではありません。復習の時期が来た論点の分は下がります。', style: TextStyle(fontSize: 12, height: 1.6, color: Palette.inkSoft)),
+          if (onAbout != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const ValueKey('town_score'),
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                onPressed: onAbout,
+                child: const Text('科目ごとの数と、数字の出し方'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 章のカードの右上。花丸の数と、押すと開く印
+class ChapterCount extends StatelessWidget {
+  const ChapterCount(this.building, {super.key});
+  final TownBuilding building;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        '${building.doneCount} / ${building.windows.length}',
+        style: Town.num(14, color: Palette.inkSoft, weight: FontWeight.w600),
+      ),
+      const Icon(Icons.chevron_right, size: 20, color: Palette.inkSoft),
+    ],
+  );
 }
