@@ -568,6 +568,8 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
                       _ => const SizedBox.shrink(),
                     },
                   if (pending != null && !_opening && !_busy && !_atGoal) _ExamCard(question: pending.question),
+                  // 目安に届いたときは次の問いを隠すので、返事の「この問題」が何かを伝える
+                  if (_atGoal && !_busy && (pending != null || choices != null)) const Text('この問いには、「もう少し話す」で答えられます。', style: TextStyle(fontSize: 14, height: 1.6, color: Town.inkSoft)),
                   if (last?.error != null) Text(last!.error!, style: const TextStyle(fontSize: 15, height: 1.6, color: Palette.danger)),
                   if (_limitMessage != null) CapNotice(_limitMessage!, reason: 'cap', onPro: () => setState(() => _limitMessage = null)),
                 ],
