@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../state/app_state.dart';
 import '../../today.dart';
 import '../common/reminder_sheet.dart';
-import 'flyer.dart';
+import 'ledger.dart';
 import 'town_data.dart';
 import 'town_theme.dart';
 
@@ -56,58 +56,6 @@ class _TownEndScreenState extends State<TownEndScreen> {
         if (w.lit > (widget.day.before['${b.chapter.id}/${w.key}'] ?? 0)) (b, w),
   ];
 
-  /// 相談票に「済」の印
-  Widget _ticket(TownClient client) => Stack(
-    clipBehavior: Clip.none,
-    children: [
-      Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Town.night, width: 7)),
-          boxShadow: [BoxShadow(color: Color(0x14000000), offset: Offset(0, 3))],
-        ),
-        padding: const EdgeInsets.fromLTRB(16, 12, 84, 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('きょうの相談', style: Town.maru(14)),
-            const SizedBox(height: 8),
-            Text(client.who, style: const TextStyle(fontSize: 14, color: Town.inkSoft)),
-            Text('「${client.ask}」', style: Town.maru(18, height: 1.45)),
-          ],
-        ),
-      ),
-      Positioned(
-        right: 12,
-        bottom: 10,
-        child: PopIn(
-          child: Transform.rotate(
-            angle: -.2,
-            child: Container(
-              width: 62,
-              height: 62,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: .8),
-                border: Border.all(color: Town.red, width: 3),
-              ),
-              child: Semantics(
-                label: '済',
-                child: Text(
-                  '済',
-                  textScaler: TextScaler.noScaling,
-                  style: Town.maru(22, color: Town.red),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ],
-  );
-
   @override
   Widget build(BuildContext context) {
     final risen = _risen;
@@ -130,55 +78,28 @@ class _TownEndScreenState extends State<TownEndScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Expanded(
-                              child: Center(
+                              child: Align(
+                                alignment: Alignment.topCenter,
                                 child: SingleChildScrollView(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      _ticket(client),
-                                      const SizedBox(height: 14),
-                                      Container(
-                                        decoration: const BoxDecoration(
-                                          color: Colors.white,
-                                          border: Border(left: BorderSide(color: Color(0xFFC48A1A), width: 5)),
-                                        ),
-                                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text('${client.who}から', style: const TextStyle(fontSize: 13, color: Town.inkSoft)),
-                                            Text('「${client.thanks}」', style: const TextStyle(fontSize: 16, height: 1.6, color: Town.ink)),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(height: 16),
-                                      Text('きょうは${widget.day.steps}回答えました。', style: Town.maru(16)),
-                                      if (wrong > 0) Text('まちがえた$wrong問は、あした以降に1問ずつ聞き直します。', style: const TextStyle(fontSize: 15, height: 1.6, color: Town.ink)),
-                                      if (risen.isNotEmpty) ...[
-                                        const SizedBox(height: 16),
-                                        Text(risen.any((e) => e.$2.isDone) ? '成約した物件' : '進んだ物件', style: Town.maru(14, color: Town.inkSoft)),
-                                        const SizedBox(height: 8),
-                                        Wrap(
-                                          spacing: 10,
-                                          runSpacing: 10,
-                                          children: [
-                                            for (final (_, w) in risen.take(4))
-                                              SizedBox(
-                                                width: 84,
-                                                child: FlyerCard(window: w, color: FlyerCard.subjectColors[0], stamp: true),
-                                              ),
-                                          ],
-                                        ),
-                                      ],
-                                      const SizedBox(height: 16),
-                                      Container(
-                                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-                                        decoration: BoxDecoration(border: Border.all(color: Town.ink, width: 1.5)),
+                                      Align(alignment: Alignment.centerRight, child: Image.asset('assets/town/t_happy.webp', height: 84, excludeFromSemantics: true)),
+                                      Ticket(label: 'きょうのご相談', who: client.who, ask: '「${client.ask}」', done: true, fresh: true),
+                                      const SizedBox(height: 18),
+                                      Text('${client.who}から', style: Town.gothic(13, color: Town.inkSoft)),
+                                      const SizedBox(height: 2),
+                                      Text('「${client.thanks}」', style: Town.pen(19)),
+                                      const SizedBox(height: 26),
+                                      LedgerHead('きょうの記録', trailing: Text('${widget.day.steps} 問', style: ledgerNum(17))),
+                                      for (final (_, w) in risen.take(4)) TopicRow(w, fresh: true),
+                                      if (wrong > 0) LedgerRow(child: Text('まちがえた$wrong問は、あした以降に1問ずつ聞き直します。', style: Town.gothic(15))),
+                                      LedgerRow(
                                         child: Text.rich(
                                           TextSpan(
-                                            style: const TextStyle(fontSize: 15, height: 1.6, color: Town.ink),
+                                            style: Town.gothic(15),
                                             children: [
-                                              TextSpan(text: 'あした　', style: Town.maru(15)),
+                                              TextSpan(text: 'あした　', style: Town.mincho(15)),
                                               TextSpan(text: wrong > 0 ? '同じお客さんから、もう1件来ます。' : '次の相談が来ます。'),
                                             ],
                                           ),

@@ -1,9 +1,8 @@
-import 'package:app_polish/app_polish.dart';
 import 'package:flutter/material.dart';
 
 import '../../state/app_state.dart';
 import '../common/parts.dart';
-import 'flyer.dart';
+import 'ledger.dart';
 import 'town_data.dart';
 import 'town_home.dart';
 import 'town_theme.dart';
@@ -24,7 +23,7 @@ class TownMapScreen extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: Town.cream,
           foregroundColor: Town.ink,
-          title: Text('店頭の物件', style: Town.maru(20)),
+          title: Text('物件台帳', style: Town.mincho(19)),
         ),
         body: ListView(
           padding: const EdgeInsets.only(bottom: 40),
@@ -43,27 +42,27 @@ class TownMapScreen extends StatelessWidget {
                           Expanded(
                             child: Text.rich(
                               TextSpan(
-                                style: Town.maru(16),
+                                style: Town.mincho(14, color: Town.inkSoft),
                                 children: [
-                                  TextSpan(text: '$lit', style: Town.maru(44, height: 1.1)),
-                                  TextSpan(text: ' / $total 件 成約'),
+                                  const TextSpan(text: '成約 '),
+                                  TextSpan(text: '$lit', style: ledgerNum(44)),
+                                  TextSpan(text: ' / $total 件'),
                                 ],
                               ),
                             ),
                           ),
-                          Image.asset('assets/town/t_hello.webp', height: 84, excludeFromSemantics: true),
+                          Image.asset('assets/town/t_hello.webp', height: 76, excludeFromSemantics: true),
                         ],
                       ),
                     ),
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 10, 20, 0),
-                      child: Wrap(spacing: 18, runSpacing: 8, children: [_Legend(Icons.check_circle, Town.red, '成約済（論点を全部正解）'), _Legend(Icons.timelapse, Town.inkSoft, '相談中'), _Legend(Icons.circle_outlined, Town.inkSoft, 'これから')]),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                      child: Text('テーマの論点を全部答えられると、朱の「済」が付きます。', style: Town.gothic(13, color: Town.inkSoft)),
                     ),
-                    for (final (k, s) in state.subjects.indexed)
+                    for (final s in state.subjects)
                       _Street(
                         name: s.name,
                         exam: s.examQuestions,
-                        color: FlyerCard.subjectColors[k % FlyerCard.subjectColors.length],
                         town: [
                           for (final (i, b) in town.indexed)
                             if (s.chapterIds.contains(b.chapter.id)) (i, b),
@@ -80,93 +79,55 @@ class TownMapScreen extends StatelessWidget {
   }
 }
 
-class _Legend extends StatelessWidget {
-  const _Legend(this.icon, this.color, this.label);
-  final IconData icon;
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(icon, size: 18, color: color),
-      const SizedBox(width: 6),
-      Flexible(child: Text(label, style: Town.maru(14))),
-    ],
-  );
-}
-
-/// 科目1つ。章ごとに、物件図面を並べる
+/// 科目1つ。章ごとに、物件台帳の行を並べる
 class _Street extends StatelessWidget {
-  const _Street({required this.name, required this.exam, required this.color, required this.town});
+  const _Street({required this.name, required this.exam, required this.town});
   final String name;
   final int exam;
-  final Color color;
   final List<(int, TownBuilding)> town;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(20, 30, 20, 0),
-        child: Text.rich(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 34, 20, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text.rich(
           TextSpan(
             text: name,
-            style: Town.maru(20),
+            style: Town.mincho(22),
             children: [
               TextSpan(
-                text: '  本試験 $exam問',
-                style: Town.maru(14, color: Town.inkSoft),
+                text: '　本試験 $exam問',
+                style: Town.mincho(13, color: Town.inkSoft, weight: FontWeight.w300),
               ),
             ],
           ),
         ),
-      ),
-      for (final (i, b) in town)
-        Semantics(
-          button: true,
-          label: '${b.name}。${b.windows.length}件のうち成約${b.doneCount}件。一覧を開く',
-          child: Pressable(
-            key: ValueKey('building_${b.chapter.id}'),
-            onTap: () => showBuilding(context, b, i),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text(b.name, style: Town.maru(15))),
-                      Text('${b.doneCount} / ${b.windows.length}', style: const TextStyle(fontSize: 13, color: Town.inkSoft)),
-                      const Icon(Icons.chevron_right, size: 20, color: Town.inkSoft),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  LayoutBuilder(
-                    builder: (context, box) {
-                      final cols = box.maxWidth >= 480 ? 8 : 5;
-                      final w = (box.maxWidth - (cols - 1) * 8) / cols;
-                      return Wrap(
-                        spacing: 8,
-                        runSpacing: 10,
-                        children: [
-                          for (final t in b.windows)
-                            SizedBox(
-                              width: w,
-                              child: FlyerCard(window: t, color: color),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                ],
+        for (final (i, b) in town)
+          Padding(
+            padding: const EdgeInsets.only(top: 18),
+            child: Semantics(
+              button: true,
+              label: '${b.name}。${b.windows.length}件のうち成約${b.doneCount}件。開く',
+              child: InkWell(
+                onTap: () => showBuilding(context, b, i),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    LedgerHead(
+                      key: ValueKey('building_${b.chapter.id}'),
+                      b.name,
+                      trailing: Text('成約 ${b.doneCount} / ${b.windows.length}', style: Town.mincho(13, color: Town.inkSoft)),
+                    ),
+                    for (final t in b.windows) TopicRow(t),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-    ],
+      ],
+    ),
   );
 }
 
@@ -191,30 +152,26 @@ Future<void> showBuilding(BuildContext context, TownBuilding b, int index) async
                 controller: scroll,
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                 children: [
-                  Text('第${b.chapter.order}章', style: Town.maru(14, color: Town.inkSoft)),
-                  Text(b.chapter.title, style: Town.maru(22, height: 1.35)),
-                  const SizedBox(height: 14),
-                  for (final w in b.windows)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Icon(w.isDone ? Icons.check_circle : (w.isLit ? Icons.timelapse : Icons.circle_outlined), size: 20, color: w.isDone ? Town.red : Town.inkSoft),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(child: Text(w.isLit && w.isFading ? '${w.title}（再相談）' : w.title, style: Town.maru(16))),
-                          const SizedBox(width: 10),
-                          Text(
-                            '${w.lit}/${w.points}',
-                            semanticsLabel: '論点${w.points}のうち${w.lit}',
-                            style: Town.maru(15, color: Town.inkSoft),
-                          ),
-                        ],
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '第${b.chapter.order}章',
+                              style: Town.mincho(13, color: Town.inkSoft, weight: FontWeight.w300),
+                            ),
+                            Text(b.chapter.title, style: Town.mincho(21, height: 1.35)),
+                          ],
+                        ),
                       ),
-                    ),
+                      Spot(b.chapter.id, height: 72, paper: Town.paper),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  for (final w in b.windows) TopicRow(w),
                 ],
               ),
             ),

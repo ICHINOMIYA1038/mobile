@@ -275,7 +275,7 @@ void main() {
     await tap(t, find.byKey(const ValueKey('town_finish')));
     expect(find.text('「知らない人に次々と貸したい。免許はいる？」'), findsOneWidget);
     expect(find.text('済'), findsOneWidget);
-    expect(find.text('進んだ物件'), findsOneWidget);
+    expect(find.text('きょうの記録'), findsOneWidget);
     expect(find.textContaining('1問ずつ聞き直します'), findsOneWidget);
     await t.pump(const Duration(seconds: 2));
     await tap(t, find.text('もう少し話す'));

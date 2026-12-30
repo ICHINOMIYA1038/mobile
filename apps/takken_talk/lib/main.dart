@@ -36,6 +36,7 @@ Future<void> main() async {
   await DailyReminder.instance.init();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(const ['Zen Maru Gothic'], await rootBundle.loadString('assets/fonts/OFL.txt'));
+    yield LicenseEntryWithLineBreaks(const ['Klee One'], await rootBundle.loadString('assets/fonts/OFL-KleeOne.txt'));
   });
   final state = AppState(ApiClient());
   runApp(AppScope(state: state, child: const App()));

@@ -20,7 +20,7 @@ import '../common/parts.dart';
 import '../common/reminder_sheet.dart';
 import '../learn/learn_models.dart';
 import '../learn/message_report.dart';
-import 'building.dart';
+import 'ledger.dart';
 import 'town_data.dart';
 import 'town_end.dart';
 import 'town_theme.dart';
@@ -415,7 +415,7 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
           final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
           final figure = _last?.segments.any((s) => s is FigureSeg) ?? false;
           final top = MediaQuery.paddingOf(context).top;
-          final h = typing || figure ? top + 118 : (box.maxHeight * (_answered?.graded != null ? .29 : .38)).clamp(top + 130, 420.0);
+          final h = typing || figure ? top + 118 : (box.maxHeight * (_answered?.graded != null ? .24 : .30)).clamp(top + 120, 300.0);
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),
@@ -485,14 +485,21 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
               child: Container(
                 height: 44,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(color: Town.paper.withValues(alpha: .92), borderRadius: BorderRadius.circular(99)),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     for (var i = 0; i < TownDay.goal; i++)
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: WindowMark(color: i < steps ? Town.lamp : const Color(0xFFDCD6EC), glow: i < steps, round: true),
+                        child: Container(
+                          width: 11,
+                          height: 11,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: i < steps ? Town.ink : null,
+                            border: Border.all(color: Town.ink, width: 1.5),
+                          ),
+                        ),
                       ),
                   ],
                 ),
@@ -587,9 +594,20 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
                 children: [
                   // 問いはボタンのすぐ上に固定する（図が長くても、何に答えるのかが隠れない）
                   if (!_busy && choices != null && !_leaveRecall && !_atGoal && _limitMessage == null && last?.error == null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 6, 4, 12),
-                      child: Text(choices.question, style: Town.maru(18, height: 1.5)),
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                      padding: const EdgeInsets.only(top: 10),
+                      decoration: const BoxDecoration(
+                        border: Border(top: BorderSide(color: Town.ink, width: 2)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('問い', style: Town.mincho(13, color: Town.inkSoft)),
+                          const SizedBox(height: 2),
+                          Text(choices.question, style: Town.maru(18, height: 1.5)),
+                        ],
+                      ),
                     ),
                   if (!_busy) ..._actions(last, pending, choices, wide),
                   const SizedBox(height: 8),
@@ -681,8 +699,8 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           decoration: BoxDecoration(
             color: Town.paper,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Town.night, width: 2),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Town.night, width: 1.5),
           ),
           child: Text(e.$1, textAlign: TextAlign.center, style: Town.maru(row ? 18 : 16, height: 1.35)),
         ),
@@ -718,60 +736,35 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
       counterText: '',
       isDense: true,
       filled: true,
-      fillColor: const Color(0xFFF3E4C9),
+      fillColor: const Color(0xFFF0EADA),
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
       suffixIcon: _input.text.trim().isEmpty ? null : IconButton(tooltip: '送る', onPressed: _busy ? null : _submit, icon: const Icon(Icons.arrow_upward), color: Town.night),
     ),
   );
 }
 
+/// 章の挿絵。紙の上に、物を1つだけ
 class _Scene extends StatelessWidget {
   const _Scene({required this.chapterId});
   final String chapterId;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      AnimatedSwitcher(
-        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 400),
-        child: SizedBox.expand(
-          key: ValueKey(chapterId),
-          child: Image.asset(
-            Town.scene(chapterId),
-            fit: BoxFit.cover,
-            alignment: const Alignment(0, -.35),
-            errorBuilder: (_, _, _) => const ColoredBox(color: Town.sky),
+  Widget build(BuildContext context) => ColoredBox(
+    color: Town.cream,
+    child: SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 52, 24, 4),
+        child: AnimatedSwitcher(
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 400),
+          child: SizedBox.expand(
+            key: ValueKey(chapterId),
+            child: Spot(chapterId, alignment: Alignment.centerLeft),
           ),
         ),
       ),
-      // 時計と電池が、絵の暗い所に重なっても読めるように
-      const Align(
-        alignment: Alignment.topCenter,
-        child: SizedBox(
-          height: 110,
-          width: double.infinity,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Town.skyTop, Color(0xE6F6B873), Color(0x00F6B873)], stops: [0, .5, 1]),
-            ),
-          ),
-        ),
-      ),
-      const Align(
-        alignment: Alignment.bottomCenter,
-        child: SizedBox(
-          height: 70,
-          width: double.infinity,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00FDF0DA), Town.cream]),
-            ),
-          ),
-        ),
-      ),
-    ],
+    ),
   );
 }
 
@@ -783,12 +776,7 @@ class _RoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final face = Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(color: Town.paper.withValues(alpha: .92), shape: BoxShape.circle),
-      child: Icon(icon, color: Town.ink),
-    );
+    final face = Container(width: 44, height: 44, child: Icon(icon, color: Town.ink));
     if (onTap == null) return face;
     return Semantics(
       button: true,
