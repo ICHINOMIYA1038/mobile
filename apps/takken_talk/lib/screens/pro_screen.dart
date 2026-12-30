@@ -27,7 +27,11 @@ class ProScreen extends StatefulWidget {
   static Future<void> show(BuildContext context, {required String reason}) {
     AppInsights.logEvent('paywall_open', parameters: {'reason': reason});
     return Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => ProScreen(reason: reason), fullscreenDialog: true, settings: const RouteSettings(name: 'pro')),
+      MaterialPageRoute<void>(
+        builder: (_) => ProScreen(reason: reason),
+        fullscreenDialog: true,
+        settings: const RouteSettings(name: 'pro'),
+      ),
     );
   }
 
@@ -116,13 +120,13 @@ class _ProScreenState extends State<ProScreen> {
 
   /// 購入・復元の結果は必ずダイアログで見せる（何も出ないと、買えたのかどうか分からない）
   Future<void> _tell(String title, String body) => showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          content: Text(body, style: const TextStyle(height: 1.6)),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
-        ),
-      );
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+      content: Text(body, style: const TextStyle(height: 1.6)),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+    ),
+  );
 
   /// 買えなかった理由を、利用者に分かる言葉で（コードは問い合わせのときのために添える）
   String _why(Object e) {
@@ -208,10 +212,7 @@ class _ProScreenState extends State<ProScreen> {
       }
       final ok = await _waitForPro(state);
       if (!mounted) return;
-      await _tell(
-        ok ? 'Pro を復元しました' : '購入を確認しました',
-        ok ? '広告が出なくなり、1日に AI と話せる回数が増えました。苦手分析と模擬試験も使えます。' : 'Pro への切り替えに数分かかることがあります。少し待ってから、もう一度「購入を復元」を押してください。',
-      );
+      await _tell(ok ? 'Pro を復元しました' : '購入を確認しました', ok ? '広告が出なくなり、1日に AI と話せる回数が増えました。苦手分析と模擬試験も使えます。' : 'Pro への切り替えに数分かかることがあります。少し待ってから、もう一度「購入を復元」を押してください。');
     } on TimeoutException {
       AppInsights.logEvent('purchase_stalled', parameters: {'stage': 'restore'});
       if (mounted) await _tell('App Store から応答がありません', '通信環境を確認して、アプリを開き直してからもう一度お試しください。');
@@ -238,105 +239,114 @@ class _ProScreenState extends State<ProScreen> {
     return PopScope(
       canPop: !_confirming,
       child: Scaffold(
-      appBar: AppBar(title: const Text('Pro'), automaticallyImplyLeading: !_confirming),
-      body: Readable(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text(
-              switch (widget.reason) {
+        appBar: AppBar(title: const Text('Pro'), automaticallyImplyLeading: !_confirming),
+        body: Readable(
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text(switch (widget.reason) {
                 'cap' => '今日の AI の回数を使い切りました',
                 'analysis' => '苦手分析と学習プランは Pro の機能です',
                 'mock' => '模擬試験を何回でも受けるなら Pro',
                 'preview' => '自分の記録に合わせて、学習プランを更新する',
                 _ => '次に学ぶことがわかる、あなたの学習プラン',
-              },
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Palette.ink),
-            ),
-            const SizedBox(height: 12),
-            const _Line('苦手分析と AI の学習プラン（答えた記録から苦手な論点を出し、AI が今週やることを決めます）。'),
-            const _Line('模擬試験を何回でも（本番と同じ4択・50問・2時間。1回目は Pro でなくても受けられます）。'),
-            _Line('1日に AI と話せる回数が $freeCap回 から $proCap回 に増えます（会話・過去問の「AIに聞く」のどちらにも使えます）。'),
-            const _Line('広告が出なくなります。'),
-            const _Line('教材・過去問・図解・復習は、Pro でなくてもすべて使えます。'),
-            if (!isPro && state.home?['study'] is Map && ((state.home?['progress'] as Map?)?['seen'] as num? ?? 0) >= 10)
-              TextButton(onPressed: _busy ? null : () => PlanPreviewScreen.show(context), child: const Text('自分の学習プランを1回体験する')),
-            const SizedBox(height: 20),
-            if (isPro)
-              const _Box(child: Text('いまは Pro です。ありがとうございます。', style: TextStyle(fontWeight: FontWeight.w700, color: Palette.success)))
-            else if (_loading)
-              const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
-            else if (pro != null && _trial != null)
-              _TrialBox(length: _trial!, price: pro.storeProduct.priceString, busy: _busy, onBuy: () => _buy(pro))
-            else if (pro != null)
-              _Box(
-                highlight: true,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Pro（月額）', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 4),
-                          Text('広告なし・1日$proCap回まで。いつでも解約できます。', style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
-                        ],
+              }, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Palette.ink)),
+              const SizedBox(height: 12),
+              const _Line('苦手分析と AI の学習プラン（答えた記録から苦手な論点を出し、AI が今週やることを決めます）。'),
+              const _Line('模擬試験を何回でも（本番と同じ4択・50問・2時間。1回目は Pro でなくても受けられます）。'),
+              _Line('1日に AI と話せる回数が $freeCap回 から $proCap回 に増えます（会話・過去問の「AIに聞く」のどちらにも使えます）。'),
+              const _Line('広告が出なくなります。'),
+              const _Line('教材・過去問・図解・復習は、Pro でなくてもすべて使えます。'),
+              if (!isPro && state.home?['study'] is Map && ((state.home?['progress'] as Map?)?['seen'] as num? ?? 0) >= 10) TextButton(onPressed: _busy ? null : () => PlanPreviewScreen.show(context), child: const Text('自分の学習プランを1回体験する')),
+              const SizedBox(height: 20),
+              if (isPro)
+                const _Box(
+                  child: Text(
+                    'いまは Pro です。ありがとうございます。',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: Palette.success),
+                  ),
+                )
+              else if (_loading)
+                const Center(
+                  child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
+                )
+              else if (pro != null && _trial != null)
+                _TrialBox(length: _trial!, price: pro.storeProduct.priceString, busy: _busy, onBuy: () => _buy(pro))
+              else if (pro != null)
+                _Box(
+                  highlight: true,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Pro（月額）', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 4),
+                            Text('広告なし・1日$proCap回まで。いつでも解約できます。', style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    FilledButton(
-                      onPressed: _busy ? null : () => _buy(pro),
-                      // 待っているあいだ、押したことが分かるように
-                      child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)) : Text(pro.storeProduct.priceString),
-                    ),
-                  ],
-                ),
-              )
-            else
-              _Box(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Pro（月額）', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 6),
-                    Text(_error ?? '価格を読み込めませんでした。通信環境を確認して、もう一度お試しください。'),
-                    if (PurchaseService.isAvailable) ...[
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        onPressed: _busy
-                            ? null
-                            : () {
-                                setState(() => _loading = true);
-                                _load();
-                              },
-                        icon: const Icon(Icons.refresh, size: 18),
-                        label: const Text('もう一度読み込む'),
+                      const SizedBox(width: 12),
+                      FilledButton(
+                        onPressed: _busy ? null : () => _buy(pro),
+                        // 待っているあいだ、押したことが分かるように
+                        child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)) : Text(pro.storeProduct.priceString),
                       ),
                     ],
-                  ],
+                  ),
+                )
+              else
+                _Box(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Pro（月額）', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 6),
+                      Text(_error ?? '価格を読み込めませんでした。通信環境を確認して、もう一度お試しください。'),
+                      if (PurchaseService.isAvailable) ...[
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: _busy
+                              ? null
+                              : () {
+                                  setState(() => _loading = true);
+                                  _load();
+                                },
+                          icon: const Icon(Icons.refresh, size: 18),
+                          label: const Text('もう一度読み込む'),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
+              const SizedBox(height: 16),
+              const Text(
+                '「1回」は、あなたの1回の発言（○×ボタンでの回答も1回）への AI の返答です。回数は毎日 0時 に戻ります。'
+                'Pro は月額の自動更新サブスクリプションで、期間が終わる24時間前までに解約しない限り自動で更新されます。'
+                'お支払いは Apple ID のアカウントに請求されます。管理と解約は「設定」アプリの「サブスクリプション」から行えます。',
+                style: TextStyle(fontSize: 13, height: 1.7, color: Palette.inkSoft),
               ),
-            const SizedBox(height: 16),
-            const Text(
-              '「1回」は、あなたの1回の発言（○×ボタンでの回答も1回）への AI の返答です。回数は毎日 0時 に戻ります。'
-              'Pro は月額の自動更新サブスクリプションで、期間が終わる24時間前までに解約しない限り自動で更新されます。'
-              'お支払いは Apple ID のアカウントに請求されます。管理と解約は「設定」アプリの「サブスクリプション」から行えます。',
-              style: TextStyle(fontSize: 13, height: 1.7, color: Palette.inkSoft),
-            ),
-            const SizedBox(height: 16),
-            const _Cancel(),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 4,
-              children: [
-                TextButton(onPressed: _busy ? null : _restore, child: const Text('購入を復元')),
-                TextButton(onPressed: () => launchUrl(Uri.parse(AppConfig.termsUrl), mode: LaunchMode.externalApplication), child: const Text('利用規約')),
-                TextButton(onPressed: () => launchUrl(Uri.parse(AppConfig.privacyPolicyUrl), mode: LaunchMode.externalApplication), child: const Text('プライバシーポリシー')),
-              ],
-            ),
-          ],
+              const SizedBox(height: 16),
+              const _Cancel(),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 4,
+                children: [
+                  TextButton(onPressed: _busy ? null : _restore, child: const Text('購入を復元')),
+                  TextButton(
+                    onPressed: () => launchUrl(Uri.parse(AppConfig.termsUrl), mode: LaunchMode.externalApplication),
+                    child: const Text('利用規約'),
+                  ),
+                  TextButton(
+                    onPressed: () => launchUrl(Uri.parse(AppConfig.privacyPolicyUrl), mode: LaunchMode.externalApplication),
+                    child: const Text('プライバシーポリシー'),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -346,50 +356,50 @@ class _ProScreenState extends State<ProScreen> {
 class _Cancel extends StatelessWidget {
   const _Cancel();
 
-  static const _steps = [
-    '端末の「設定」アプリを開く',
-    'いちばん上の自分の名前（Apple アカウント）を押す',
-    '「サブスクリプション」を押す',
-    '「AIとチャットしながら学ぶ宅建 - pAIrOf」を選び、「サブスクリプションをキャンセル」を押す',
-  ];
+  static const _steps = ['端末の「設定」アプリを開く', 'いちばん上の自分の名前（Apple アカウント）を押す', '「サブスクリプション」を押す', '「AIとチャットしながら学ぶ宅建 - pAIrOf」を選び、「サブスクリプションをキャンセル」を押す'];
 
   @override
   Widget build(BuildContext context) => _Box(
-        key: const Key('pro-cancel'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('解約のしかた', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            for (final (i, step) in _steps.indexed)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(width: 22, child: Text('${i + 1}.', style: const TextStyle(fontSize: 14, height: 1.7, color: Palette.ink))),
-                    Expanded(child: Text(step, style: const TextStyle(fontSize: 14, height: 1.7, color: Palette.ink))),
-                  ],
+    key: const Key('pro-cancel'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('解約のしかた', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        for (final (i, step) in _steps.indexed)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 22,
+                  child: Text('${i + 1}.', style: const TextStyle(fontSize: 14, height: 1.7, color: Palette.ink)),
                 ),
-              ),
-            const SizedBox(height: 4),
-            const Text(
-              '期間が終わる24時間前までに解約すれば、次の更新から請求されません。解約しても、いまの期間が終わるまでは Pro のまま使えます。'
-              'アプリを削除しても解約にはなりません。',
-              style: TextStyle(fontSize: 13, height: 1.7, color: Palette.inkSoft),
+                Expanded(
+                  child: Text(step, style: const TextStyle(fontSize: 14, height: 1.7, color: Palette.ink)),
+                ),
+              ],
             ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: const Key('pro-manage'),
-                onPressed: () => launchUrl(Uri.parse('https://apps.apple.com/account/subscriptions'), mode: LaunchMode.externalApplication),
-                icon: const Icon(Icons.open_in_new, size: 18),
-                label: const Text('サブスクリプションの管理を開く'),
-              ),
-            ),
-          ],
+          ),
+        const SizedBox(height: 4),
+        const Text(
+          '期間が終わる24時間前までに解約すれば、次の更新から請求されません。解約しても、いまの期間が終わるまでは Pro のまま使えます。'
+          'アプリを削除しても解約にはなりません。',
+          style: TextStyle(fontSize: 13, height: 1.7, color: Palette.inkSoft),
         ),
-      );
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const Key('pro-manage'),
+            onPressed: () => launchUrl(Uri.parse('https://apps.apple.com/account/subscriptions'), mode: LaunchMode.externalApplication),
+            icon: const Icon(Icons.open_in_new, size: 18),
+            label: const Text('サブスクリプションの管理を開く'),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// 無料体験があるときの購入の箱。無料の長さを大きく、そのあとの価格と自動更新をボタンのすぐ下に（3.1.2）
@@ -402,28 +412,34 @@ class _TrialBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Box(
-        highlight: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('$length 無料', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Palette.primaryStrong)),
-            const SizedBox(height: 2),
-            Text('その後 月額 $price（自動更新）', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink)),
-            const SizedBox(height: 12),
-            FilledButton(
-              key: const ValueKey('pro_trial_buy'),
-              onPressed: busy ? null : onBuy,
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)) : Text('$length 無料で試す'),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '無料期間が終わると、月額 $price で自動更新されます。終わる24時間前までに解約すれば、料金はかかりません。',
-              style: const TextStyle(fontSize: 13, height: 1.6, color: Palette.inkSoft),
-            ),
-          ],
+    highlight: true,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          '$length 無料',
+          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Palette.primaryStrong),
         ),
-      );
+        const SizedBox(height: 2),
+        Text(
+          'その後 月額 $price（自動更新）',
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.ink),
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          key: const ValueKey('pro_trial_buy'),
+          onPressed: busy ? null : onBuy,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+          child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)) : Text('$length 無料で試す'),
+        ),
+        const SizedBox(height: 8),
+        Text('無料期間が終わると、月額 $price で自動更新されます。終わる24時間前までに解約すれば、料金はかかりません。', style: const TextStyle(fontSize: 13, height: 1.6, color: Palette.inkSoft)),
+      ],
+    ),
+  );
 }
 
 class _Line extends StatelessWidget {
@@ -432,15 +448,17 @@ class _Line extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('・', style: TextStyle(fontSize: 15, height: 1.7)),
-            Expanded(child: Text(text, style: const TextStyle(fontSize: 15, height: 1.7, color: Palette.ink))),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('・', style: TextStyle(fontSize: 15, height: 1.7)),
+        Expanded(
+          child: Text(text, style: const TextStyle(fontSize: 15, height: 1.7, color: Palette.ink)),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 class _Box extends StatelessWidget {
@@ -450,12 +468,12 @@ class _Box extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: highlight ? Palette.primarySoft : Palette.paper,
-          border: Border.all(color: highlight ? Palette.primary : Palette.line),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: child,
-      );
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: highlight ? Palette.primarySoft : Palette.paper,
+      border: Border.all(color: highlight ? Palette.primary : Palette.line),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: child,
+  );
 }

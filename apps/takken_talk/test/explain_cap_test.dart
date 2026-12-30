@@ -15,9 +15,9 @@ void main() {
   });
 
   ApiClient api(int status) => ApiClient(
-        baseUrl: 'http://test',
-        client: MockClient((_) async => http.Response.bytes(utf8.encode(jsonEncode({'error': status == 429 ? 'user_cap' : 'global_cap', 'message': '使い切りました'})), status, headers: {'content-type': 'application/json'})),
-      );
+    baseUrl: 'http://test',
+    client: MockClient((_) async => http.Response.bytes(utf8.encode(jsonEncode({'error': status == 429 ? 'user_cap' : 'global_cap', 'message': '使い切りました'})), status, headers: {'content-type': 'application/json'})),
+  );
 
   test('自分の上限（429）で止まったら、残りは 0', () async {
     final a = api(429);

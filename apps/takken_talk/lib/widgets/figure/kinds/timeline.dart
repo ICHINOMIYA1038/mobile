@@ -15,9 +15,7 @@ class TimelineBody extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < events.length; i++) _event(events[i], last: i == events.length - 1),
-        ],
+        children: [for (var i = 0; i < events.length; i++) _event(events[i], last: i == events.length - 1)],
       ),
     );
   }
@@ -35,10 +33,19 @@ class TimelineBody extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: str(e['label']), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: em ? Palette.primary : Palette.ink)),
-                  if (optStr(e['detail']) != null) TextSpan(text: '\n${e['detail']}', style: const TextStyle(fontSize: fsLabel, color: Palette.inkSoft)),
-                ]),
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: str(e['label']),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: em ? Palette.primary : Palette.ink),
+                    ),
+                    if (optStr(e['detail']) != null)
+                      TextSpan(
+                        text: '\n${e['detail']}',
+                        style: const TextStyle(fontSize: fsLabel, color: Palette.inkSoft),
+                      ),
+                  ],
+                ),
                 style: const TextStyle(height: 1.6, color: Palette.ink),
               ),
             ),
@@ -48,8 +55,15 @@ class TimelineBody extends StatelessWidget {
                 child: Container(
                   margin: const EdgeInsets.only(top: 2, bottom: 10),
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
-                  decoration: BoxDecoration(color: Palette.highlightSoft, border: Border.all(color: Palette.highlight), borderRadius: BorderRadius.circular(999)),
-                  child: Text(gap, style: const TextStyle(fontSize: fsLabel, height: 1.5, fontWeight: FontWeight.w700, color: Palette.ink)),
+                  decoration: BoxDecoration(
+                    color: Palette.highlightSoft,
+                    border: Border.all(color: Palette.highlight),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    gap,
+                    style: const TextStyle(fontSize: fsLabel, height: 1.5, fontWeight: FontWeight.w700, color: Palette.ink),
+                  ),
                 ),
               ),
           ],
@@ -74,10 +88,14 @@ class _Axis extends CustomPainter {
       canvas.drawCircle(c, 7.5, Paint()..color = Palette.primary);
     } else {
       canvas.drawCircle(c, 7.5, Paint()..color = Palette.paper);
-      canvas.drawCircle(c, 6, Paint()
-        ..color = Palette.primary
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3);
+      canvas.drawCircle(
+        c,
+        6,
+        Paint()
+          ..color = Palette.primary
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
     }
   }
 

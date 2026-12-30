@@ -165,7 +165,10 @@ class _BuildingPainter extends CustomPainter {
 
 /// 窓の印（会話の上の進み具合・凡例）
 class WindowMark extends StatelessWidget {
-  const WindowMark({super.key, required this.color, this.size = 16, this.glow = false});
+  const WindowMark({super.key, required this.color, this.size = 16, this.glow = false, this.round = false});
+
+  /// 丸い灯り。窓そのものではない数（きょう答えた数）に使う
+  final bool round;
   final Color color;
   final double size;
   final bool glow;
@@ -174,10 +177,10 @@ class WindowMark extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedContainer(
     duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 350),
     width: size,
-    height: size * 1.2,
+    height: round ? size : size * 1.2,
     decoration: BoxDecoration(
       color: color,
-      borderRadius: BorderRadius.circular(3),
+      borderRadius: BorderRadius.circular(round ? size : 3),
       border: Border.all(color: Town.night, width: 2),
       boxShadow: glow ? const [BoxShadow(color: Color(0xB3FFB52E), blurRadius: 9)] : null,
     ),

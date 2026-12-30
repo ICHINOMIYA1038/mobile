@@ -21,7 +21,11 @@ class TeacherAvatar extends StatelessWidget {
       width: size,
       height: size,
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: Palette.paper, shape: BoxShape.circle, border: Border.all(color: Palette.lineStrong)),
+      decoration: BoxDecoration(
+        color: Palette.paper,
+        shape: BoxShape.circle,
+        border: Border.all(color: Palette.lineStrong),
+      ),
       child: Image.asset(
         'assets/teacher/${mood.name}.png',
         fit: BoxFit.cover,

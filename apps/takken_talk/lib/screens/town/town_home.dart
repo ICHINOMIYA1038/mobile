@@ -6,6 +6,8 @@ import '../../state/app_state.dart';
 import '../../today.dart';
 import '../../ui_mode.dart';
 import '../../widgets/cap_notice.dart';
+import '../common/parts.dart';
+import '../common/reminder_sheet.dart';
 import '../home/today_section.dart';
 import '../map_screen.dart';
 import '../pro/analysis_screen.dart';
@@ -19,18 +21,24 @@ import 'town_theme.dart';
 /// 会話を開く。chapterId が無ければ、前にまちがえた1問（あれば）→ いまの章の続き
 Future<void> openTownTalk(BuildContext context, {String? chapterId, String? pointId}) async {
   final state = AppScope.read(context);
+  final nav = Navigator.of(context);
+  // 裏に残ったまま日付が変わっていたら、きょうの状態（復習の1問・回数）を取り直してから開く
+  if (((state.home?['study'] as Map?)?['day'] as String?) != jstDay()) await state.refreshQuietly();
+  final place = state.api.userId == null ? null : await TownPlace.get(state.api.userId!);
   final home = state.home ?? const {};
   final study = (home['study'] as Map?)?.cast<String, dynamic>();
-  final main = chapterId ?? (home['resume'] as Map?)?['chapterId'] as String? ?? state.chapters.firstOrNull?.id ?? 'ch01';
+  final main = chapterId ?? (state.chapters.any((c) => c.id == place) ? place : null) ?? (home['resume'] as Map?)?['chapterId'] as String? ?? state.chapters.firstOrNull?.id ?? 'ch01';
   final recall = chapterId == null ? (study?['recall'] as Map?)?.cast<String, dynamic>() : null;
   AppInsights.logEvent('town_talk_open', parameters: {'recall': recall == null ? 0 : 1, 'from': chapterId == null ? 'home' : 'map'});
-  await Navigator.of(context).push<void>(
+  await nav.push<void>(
     MaterialPageRoute(
       settings: RouteSettings(name: 'town_talk_$main'),
       builder: (_) => TownTalkScreen(chapterId: main, startPointId: pointId, recall: recall, opening: (study?['opening'] as Map?)?.cast<String, dynamic>()),
     ),
   );
   await state.refreshQuietly();
+  // 復習に答えた・終えたあとの状態で、通知を予約し直す
+  await syncReminder(state);
 }
 
 /// 町のホーム。いまの章の建物と、ボタン1つ
@@ -43,6 +51,7 @@ class TownHomeScreen extends StatefulWidget {
 
 class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
   TownDay? _day;
+  String? _place;
   String? _loadedFor;
   ModalRoute<void>? _route;
 
@@ -78,7 +87,13 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
     final id = state.api.userId;
     if (id == null) return;
     final d = await TownDay.load(id, _today, TownBuilding.litByTopic(TownBuilding.listFrom(state.home)));
-    if (mounted) setState(() => _day = d);
+    final place = await TownPlace.get(id);
+    if (mounted) {
+      setState(() {
+        _day = d;
+        _place = place;
+      });
+    }
   }
 
   @override
@@ -86,7 +101,7 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
     final state = AppScope.of(context);
     final home = state.home ?? const {};
     final town = TownBuilding.listFrom(state.home);
-    final currentId = (home['resume'] as Map?)?['chapterId'] as String?;
+    final currentId = (town.any((b) => b.chapter.id == _place) ? _place : null) ?? (home['resume'] as Map?)?['chapterId'] as String?;
     final at = town.indexWhere((b) => b.chapter.id == currentId);
     final i = at < 0 ? 0 : at;
     final b = town.elementAtOrNull(i);
@@ -106,7 +121,9 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
             gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Town.skyTop, Town.sky, Town.cream], stops: [0, .35, .62]),
           ),
           child: b == null
-              ? const SizedBox.expand()
+              ? Center(
+                  child: state.loading ? const CircularProgressIndicator(color: Town.night) : LoadError(error: state.error ?? '読み込めませんでした', onRetry: () => state.refresh()),
+                )
               : LayoutBuilder(
                   builder: (context, box) => Center(
                     child: ConstrainedBox(
@@ -115,7 +132,13 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
                         children: [
                           SafeArea(bottom: false, child: _top(context, days)),
                           Expanded(child: _street(town, i, box.maxWidth.clamp(0, 560))),
-                          _dock(context, b, steps: steps, done: done, recall: recall, capped: capped),
+                          // 文字を大きくしていても、下のボタンに届くように
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxHeight: box.maxHeight * .72),
+                            child: SingleChildScrollView(
+                              child: _dock(context, b, steps: steps, done: done, recall: recall, capped: capped),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -193,9 +216,13 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
               ),
             Positioned(
               bottom: 12,
-              child: Pressable(
-                onTap: () => showBuilding(context, b, i),
-                child: BuildingView(windows: b.windows, index: i, width: w),
+              child: Semantics(
+                button: true,
+                label: '${b.name}。テーマの一覧を開く',
+                child: Pressable(
+                  onTap: () => showBuilding(context, b, i),
+                  child: BuildingView(windows: b.windows, index: i, width: w),
+                ),
               ),
             ),
             Positioned(bottom: 0, right: (width - w) / 2 - 58, child: Image.asset('assets/town/t_full.webp', height: 118, excludeFromSemantics: true)),
@@ -227,7 +254,7 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
                 for (var k = 0; k < TownDay.goal; k++)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: WindowMark(color: k < steps ? Town.lamp : const Color(0xFFDCD6EC), glow: k < steps, size: 14),
+                    child: WindowMark(color: k < steps ? Town.lamp : const Color(0xFFDCD6EC), glow: k < steps, size: 14, round: true),
                   ),
               ],
             ),
@@ -238,7 +265,7 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
         if (capped)
           const CapNotice('今日話せる回数を使い切りました。明日の0時にまた話せます。', reason: 'home_cap')
         else
-          FilledButton(key: const ValueKey('town_start'), onPressed: () => openTownTalk(context), child: Text(done ? 'もう少し話す' : (steps > 0 ? 'つづきを話す' : 'きょうの窓をつける'))),
+          FilledButton(key: const ValueKey('town_start'), onPressed: () => openTownTalk(context), child: Text(done ? 'もう少し話す' : (steps > 0 ? 'つづきを話す' : 'きょうの分を話す'))),
         TextButton(key: const ValueKey('town_more'), onPressed: () => _more(context), child: const Text('ほかの学び方')),
       ],
     ),

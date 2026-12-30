@@ -64,9 +64,7 @@ class _FigureLibraryScreenState extends State<FigureLibraryScreen> {
     setState(() => (_loading = true, _error = null));
     try {
       final d = await AppScope.read(context).api.figures();
-      final chapters = [
-        for (final c in (d['chapters'] as List? ?? const []).cast<Map>()) _Chapter(c['id'] as String, (c['order'] as num?)?.toInt() ?? 0, c['title'] as String? ?? '', c['subject'] as String? ?? ''),
-      ];
+      final chapters = [for (final c in (d['chapters'] as List? ?? const []).cast<Map>()) _Chapter(c['id'] as String, (c['order'] as num?)?.toInt() ?? 0, c['title'] as String? ?? '', c['subject'] as String? ?? '')];
       final all = [for (final f in (d['figures'] as List? ?? const []).cast<Map>()) _Entry(FigureData.fromJson((f['figure'] as Map).cast<String, dynamic>()), f['text'] as String? ?? '')];
       if (!mounted) return;
       setState(() {

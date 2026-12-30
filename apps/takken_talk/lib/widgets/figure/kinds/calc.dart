@@ -30,16 +30,24 @@ class CalcBody extends StatelessWidget {
                 columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},
                 children: [
                   for (final g in given)
-                    TableRow(children: [
-                      Padding(
-                        padding: const EdgeInsets.only(right: 14, bottom: 2),
-                        child: Text(str(g['label']), style: const TextStyle(fontSize: 14, height: 1.6, color: Palette.inkSoft, fontFeatures: _tabular)),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 2),
-                        child: Text(str(g['value']), style: const TextStyle(fontSize: 14, height: 1.6, fontWeight: FontWeight.w700, color: Palette.ink, fontFeatures: _tabular)),
-                      ),
-                    ]),
+                    TableRow(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(right: 14, bottom: 2),
+                          child: Text(
+                            str(g['label']),
+                            style: const TextStyle(fontSize: 14, height: 1.6, color: Palette.inkSoft, fontFeatures: _tabular),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Text(
+                            str(g['value']),
+                            style: const TextStyle(fontSize: 14, height: 1.6, fontWeight: FontWeight.w700, color: Palette.ink, fontFeatures: _tabular),
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -54,8 +62,14 @@ class CalcBody extends StatelessWidget {
               spacing: 12,
               runSpacing: 4,
               children: [
-                Text(str(answer['label']), style: const TextStyle(fontSize: fsBody, height: 1.6, fontWeight: FontWeight.w700, color: Palette.ink)),
-                Text(str(answer['value']), style: const TextStyle(fontSize: 22, height: 1.4, fontWeight: FontWeight.w700, color: Palette.primaryStrong, fontFeatures: _tabular)),
+                Text(
+                  str(answer['label']),
+                  style: const TextStyle(fontSize: fsBody, height: 1.6, fontWeight: FontWeight.w700, color: Palette.ink),
+                ),
+                Text(
+                  str(answer['value']),
+                  style: const TextStyle(fontSize: 22, height: 1.4, fontWeight: FontWeight.w700, color: Palette.primaryStrong, fontFeatures: _tabular),
+                ),
               ],
             ),
           ),
@@ -65,42 +79,60 @@ class CalcBody extends StatelessWidget {
   }
 
   Widget _step(int i, Map<String, dynamic> s) => CustomPaint(
-        painter: const _Dashed(),
-        child: Padding(
-          padding: EdgeInsets.only(top: i == 0 ? 0 : 8, bottom: 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 22,
-                height: 22,
-                margin: const EdgeInsets.only(top: 1),
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(color: Palette.fillStrong, shape: BoxShape.circle),
-                child: Text('${i + 1}', style: const TextStyle(fontSize: fsSub, height: 1, fontWeight: FontWeight.w700, color: Palette.inkSoft)),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(str(s['label']), style: const TextStyle(fontSize: fsLabel, height: 1.6, fontWeight: FontWeight.w700, color: Palette.inkSoft)),
-                    Text.rich(
-                      TextSpan(children: [
-                        TextSpan(text: str(s['expr'])),
-                        TextSpan(text: ' ${optStr(s['op']) ?? '='} ', style: const TextStyle(color: Palette.inkFaint)),
-                        TextSpan(text: str(s['result']), style: const TextStyle(fontWeight: FontWeight.w700)),
-                      ]),
-                      style: const TextStyle(fontSize: 16, height: 1.6, color: Palette.ink, fontFeatures: _tabular),
-                    ),
-                    if (optStr(s['note']) != null) Text(s['note'] as String, style: const TextStyle(fontSize: fsLabel, height: 1.6, color: Palette.inkSoft)),
-                  ],
-                ),
-              ),
-            ],
+    painter: const _Dashed(),
+    child: Padding(
+      padding: EdgeInsets.only(top: i == 0 ? 0 : 8, bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 22,
+            height: 22,
+            margin: const EdgeInsets.only(top: 1),
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(color: Palette.fillStrong, shape: BoxShape.circle),
+            child: Text(
+              '${i + 1}',
+              style: const TextStyle(fontSize: fsSub, height: 1, fontWeight: FontWeight.w700, color: Palette.inkSoft),
+            ),
           ),
-        ),
-      );
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  str(s['label']),
+                  style: const TextStyle(fontSize: fsLabel, height: 1.6, fontWeight: FontWeight.w700, color: Palette.inkSoft),
+                ),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: str(s['expr'])),
+                      TextSpan(
+                        text: ' ${optStr(s['op']) ?? '='} ',
+                        style: const TextStyle(color: Palette.inkFaint),
+                      ),
+                      TextSpan(
+                        text: str(s['result']),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                  style: const TextStyle(fontSize: 16, height: 1.6, color: Palette.ink, fontFeatures: _tabular),
+                ),
+                if (optStr(s['note']) != null)
+                  Text(
+                    s['note'] as String,
+                    style: const TextStyle(fontSize: fsLabel, height: 1.6, color: Palette.inkSoft),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// 手順の下の点線（サイトの border-bottom: 1px dashed）

@@ -167,7 +167,10 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FadeSlideIn(index: 0, child: _ExamDays(days: (home['daysToExam'] as num?)?.toInt(), date: home['examDate'] as String?)),
+        FadeSlideIn(
+          index: 0,
+          child: _ExamDays(days: (home['daysToExam'] as num?)?.toInt(), date: home['examDate'] as String?),
+        ),
         SizedBox(height: short ? 6 : 12),
         FadeSlideIn(
           index: 1,
@@ -178,13 +181,7 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
         const SizedBox(height: 16),
         FadeSlideIn(
           index: 3,
-          child: _Round(
-            seen: (progress['seen'] as num?)?.toInt() ?? 0,
-            total: (progress['totalQuestions'] as num?)?.toInt() ?? 0,
-            perDay: _draft?.questions.length ?? _size,
-            today: today,
-            examDate: home['examDate'] as String?,
-          ),
+          child: _Round(seen: (progress['seen'] as num?)?.toInt() ?? 0, total: (progress['totalQuestions'] as num?)?.toInt() ?? 0, perDay: _draft?.questions.length ?? _size, today: today, examDate: home['examDate'] as String?),
         ),
       ],
     );
@@ -198,12 +195,18 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('今日の問題を読み込めませんでした', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink)),
+                  const Text(
+                    '今日の問題を読み込めませんでした',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink),
+                  ),
                   const SizedBox(height: 12),
-                  OutlinedButton(onPressed: () {
+                  OutlinedButton(
+                    onPressed: () {
                       setState(() => _failed = false);
                       _load();
-                    }, child: const Text('もう一度読み込む')),
+                    },
+                    child: const Text('もう一度読み込む'),
+                  ),
                 ],
               )
             : const SizedBox(height: 120, child: Center(child: CircularProgressIndicator())),
@@ -253,14 +256,22 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
             children: [
               Expanded(child: Text('今日の$n問', style: title)),
               if (answered > 0)
-                Text('$answered / $n', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.primary))
+                Text(
+                  '$answered / $n',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.primary),
+                )
               else
                 Text('約${Today.minutes(n)}分', style: const TextStyle(fontSize: 14, color: Palette.inkSoft)),
             ],
           ),
           if (where.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(where, style: const TextStyle(fontSize: 14, color: Palette.inkSoft), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(
+              where,
+              style: const TextStyle(fontSize: 14, color: Palette.inkSoft),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ],
           if (answered > 0) ...[const SizedBox(height: 10), ProgressBar(value: answered / n)],
           if (review > 0 && answered == 0) ...[
@@ -269,7 +280,10 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
               children: [
                 const Icon(Icons.replay, size: 16, color: Palette.warning),
                 const SizedBox(width: 4),
-                Text('復習の$review問を含みます', style: const TextStyle(fontSize: 13, color: Palette.warning, fontWeight: FontWeight.w600)),
+                Text(
+                  '復習の$review問を含みます',
+                  style: const TextStyle(fontSize: 13, color: Palette.warning, fontWeight: FontWeight.w600),
+                ),
               ],
             ),
           ],
@@ -319,7 +333,10 @@ class _StartButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           border: filled ? null : Border.all(color: Palette.primary, width: 1.5),
         ),
-        child: Text(label, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: filled ? Colors.white : Palette.primary)),
+        child: Text(
+          label,
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: filled ? Colors.white : Palette.primary),
+        ),
       ),
     ),
   );
@@ -340,7 +357,9 @@ class _ExamDays extends StatelessWidget {
     if (d == null || d < 0 || parsed == null) {
       return Row(
         children: [
-          const Expanded(child: Text('試験日を決めると、残りの日数が出ます', style: TextStyle(fontSize: 15, color: Palette.inkSoft))),
+          const Expanded(
+            child: Text('試験日を決めると、残りの日数が出ます', style: TextStyle(fontSize: 15, color: Palette.inkSoft)),
+          ),
           TextButton(
             onPressed: () => Shell.select(context, 4),
             style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
@@ -359,7 +378,10 @@ class _ExamDays extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('試験まで', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink)),
+                const Text(
+                  '試験まで',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink),
+                ),
                 const SizedBox(height: 2),
                 GestureDetector(
                   onTap: () => Shell.select(context, 4),
@@ -367,10 +389,7 @@ class _ExamDays extends StatelessWidget {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Text(
-                      '${parsed.year}年${parsed.month}月${parsed.day}日（${_weekdays[parsed.weekday - 1]}）',
-                      style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
-                    ),
+                    child: Text('${parsed.year}年${parsed.month}月${parsed.day}日（${_weekdays[parsed.weekday - 1]}）', style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
                   ),
                 ),
               ],
@@ -387,7 +406,10 @@ class _ExamDays extends StatelessWidget {
           ),
           const Padding(
             padding: EdgeInsets.only(left: 4, bottom: 8),
-            child: Text('日', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Palette.primary)),
+            child: Text(
+              '日',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Palette.primary),
+            ),
           ),
         ],
       ),
@@ -417,14 +439,15 @@ class _Week extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            children: [
-              for (var i = 0; i < 7; i++)
-                Expanded(child: _day(monday.add(Duration(days: i)), _labels[i], t, set)),
-            ],
+            children: [for (var i = 0; i < 7; i++) Expanded(child: _day(monday.add(Duration(days: i)), _labels[i], t, set))],
           ),
           if (streak >= 2) ...[
             const SizedBox(height: 6),
-            Text('$streak日つづいています', textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.hanamaru)),
+            Text(
+              '$streak日つづいています',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.hanamaru),
+            ),
           ],
         ],
       ),
@@ -447,12 +470,19 @@ class _Week extends StatelessWidget {
       ),
       child: mark
           ? const Hanamaru(size: 28)
-          : Container(width: 5, height: 5, decoration: BoxDecoration(shape: BoxShape.circle, color: future ? Palette.line : Palette.lineStrong)),
+          : Container(
+              width: 5,
+              height: 5,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: future ? Palette.line : Palette.lineStrong),
+            ),
     );
     if (mark && isToday && popToday) circle = PopIn(child: circle);
     return Column(
       children: [
-        Text(label, style: TextStyle(fontSize: 12, fontWeight: isToday ? FontWeight.w800 : FontWeight.w500, color: isToday ? Palette.ink : Palette.inkSoft)),
+        Text(
+          label,
+          style: TextStyle(fontSize: 12, fontWeight: isToday ? FontWeight.w800 : FontWeight.w500, color: isToday ? Palette.ink : Palette.inkSoft),
+        ),
         const SizedBox(height: 4),
         circle,
       ],
@@ -490,17 +520,20 @@ class _Round extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Text('1周目', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.ink)),
+            const Text(
+              '1周目',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.ink),
+            ),
             const Spacer(),
-            Text('${_n(math.min(seen, total))} / ${_n(total)}問', style: const TextStyle(fontSize: 13, color: Palette.inkSoft, fontFeatures: [FontFeature.tabularFigures()])),
+            Text(
+              '${_n(math.min(seen, total))} / ${_n(total)}問',
+              style: const TextStyle(fontSize: 13, color: Palette.inkSoft, fontFeatures: [FontFeature.tabularFigures()]),
+            ),
           ],
         ),
         const SizedBox(height: 6),
         ProgressBar(value: seen / total),
-        if (pace != null) ...[
-          const SizedBox(height: 4),
-          Text(pace, style: const TextStyle(fontSize: 12, color: Palette.inkSoft)),
-        ],
+        if (pace != null) ...[const SizedBox(height: 4), Text(pace, style: const TextStyle(fontSize: 12, color: Palette.inkSoft))],
       ],
     );
   }
@@ -512,7 +545,11 @@ class Hanamaru extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: CustomPaint(painter: _HanamaruPainter()));
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: CustomPaint(painter: _HanamaruPainter()),
+  );
 }
 
 class _HanamaruPainter extends CustomPainter {

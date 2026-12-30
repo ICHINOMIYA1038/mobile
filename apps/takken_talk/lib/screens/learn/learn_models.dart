@@ -92,13 +92,13 @@ class OutlinePoint {
   final String summary;
 
   factory OutlinePoint.fromJson(Map<String, dynamic> j) => OutlinePoint(
-        id: j['id'] as String,
-        title: j['title'] as String? ?? '',
-        taught: j['taught'] == true,
-        questionIds: ((j['questionIds'] as List?) ?? const []).cast<String>(),
-        figureIds: ((j['figureIds'] as List?) ?? const []).cast<String>(),
-        summary: j['summary'] as String? ?? '',
-      );
+    id: j['id'] as String,
+    title: j['title'] as String? ?? '',
+    taught: j['taught'] == true,
+    questionIds: ((j['questionIds'] as List?) ?? const []).cast<String>(),
+    figureIds: ((j['figureIds'] as List?) ?? const []).cast<String>(),
+    summary: j['summary'] as String? ?? '',
+  );
 }
 
 class OutlineTopic {
@@ -107,11 +107,8 @@ class OutlineTopic {
   final String title;
   final List<OutlinePoint> points;
 
-  factory OutlineTopic.fromJson(Map<String, dynamic> j) => OutlineTopic(
-        key: j['key'] as String,
-        title: j['title'] as String? ?? '',
-        points: ((j['points'] as List?) ?? const []).map((p) => OutlinePoint.fromJson(p as Map<String, dynamic>)).toList(),
-      );
+  factory OutlineTopic.fromJson(Map<String, dynamic> j) =>
+      OutlineTopic(key: j['key'] as String, title: j['title'] as String? ?? '', points: ((j['points'] as List?) ?? const []).map((p) => OutlinePoint.fromJson(p as Map<String, dynamic>)).toList());
 }
 
 /// GET /api/v1/takken/learn/:chapter の章の部分
@@ -128,13 +125,13 @@ class LearnChapter {
   OutlinePoint? point(String? id) => id == null ? null : points.where((p) => p.id == id).firstOrNull;
 
   factory LearnChapter.fromJson(Map<String, dynamic> j) => LearnChapter(
-        id: j['id'] as String,
-        order: (j['order'] as num?)?.toInt() ?? 0,
-        title: j['title'] as String? ?? '',
-        short: (j['short'] as String?)?.isNotEmpty == true ? j['short'] as String : j['title'] as String? ?? '',
-        goal: j['goal'] as String? ?? '',
-        topics: ((j['topics'] as List?) ?? const []).map((t) => OutlineTopic.fromJson(t as Map<String, dynamic>)).toList(),
-      );
+    id: j['id'] as String,
+    order: (j['order'] as num?)?.toInt() ?? 0,
+    title: j['title'] as String? ?? '',
+    short: (j['short'] as String?)?.isNotEmpty == true ? j['short'] as String : j['title'] as String? ?? '',
+    goal: j['goal'] as String? ?? '',
+    topics: ((j['topics'] as List?) ?? const []).map((t) => OutlineTopic.fromJson(t as Map<String, dynamic>)).toList(),
+  );
 }
 
 /// 前後の章
@@ -146,8 +143,4 @@ class Neighbor {
 }
 
 /// 進め方（サイトの ChapterOutline.svelte の PACES）
-const paces = [
-  (key: 'drill', label: 'じっくり演習', note: '論点の○×を全部解いてから次へ'),
-  (key: 'standard', label: 'ふつう', note: '1論点2問くらい'),
-  (key: 'fast', label: 'テンポよく', note: '1論点1問で先へ'),
-];
+const paces = [(key: 'drill', label: 'じっくり演習', note: '論点の○×を全部解いてから次へ'), (key: 'standard', label: 'ふつう', note: '1論点2問くらい'), (key: 'fast', label: 'テンポよく', note: '1論点1問で先へ')];

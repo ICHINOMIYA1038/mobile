@@ -87,7 +87,8 @@ class _TownEndScreenState extends State<TownEndScreen> {
                                         child: Stack(
                                           alignment: Alignment.topCenter,
                                           children: [
-                                            const PopIn(child: _BigWindow()),
+                                            // 灯った窓が無い日に、灯った窓の絵は見せない
+                                            if (main != null) const PopIn(child: _BigWindow()),
                                             const Positioned(bottom: 0, child: TownTeacher(mood: TeacherMood.joy, height: 128)),
                                           ],
                                         ),
@@ -116,10 +117,16 @@ class _TownEndScreenState extends State<TownEndScreen> {
                                             ],
                                           ),
                                         ),
+                                      if (main == null)
+                                        Text(
+                                          '窓は、○×に正解すると灯ります。',
+                                          textAlign: TextAlign.center,
+                                          style: Town.maru(15, color: Town.inkSoft, height: 1.6),
+                                        ),
                                       if (wrong > 0) ...[
                                         const SizedBox(height: 8),
                                         Text(
-                                          wrong == 1 ? 'まちがえた1問は、\nあしたもう1回だけ聞きますね。' : 'まちがえた$wrong問は、\nあしたから1問ずつ聞きますね。',
+                                          'まちがえた問題は、あした以降に\n1問ずつ聞き直しますね。',
                                           textAlign: TextAlign.center,
                                           style: Town.maru(16, color: Town.inkSoft, height: 1.6),
                                         ),

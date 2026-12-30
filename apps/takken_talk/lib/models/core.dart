@@ -18,13 +18,13 @@ class PublicQuestion {
   final String? origin;
 
   factory PublicQuestion.fromJson(Map<String, dynamic> j) => PublicQuestion(
-        id: j['id'] as String,
-        chapterId: j['chapterId'] as String? ?? '',
-        topic: j['topic'] as String? ?? '',
-        statement: j['statement'] as String? ?? '',
-        difficulty: _int(j['difficulty']).clamp(1, 3),
-        origin: j['origin'] as String?,
-      );
+    id: j['id'] as String,
+    chapterId: j['chapterId'] as String? ?? '',
+    topic: j['topic'] as String? ?? '',
+    statement: j['statement'] as String? ?? '',
+    difficulty: _int(j['difficulty']).clamp(1, 3),
+    origin: j['origin'] as String?,
+  );
 }
 
 /// 答え合わせの結果
@@ -40,12 +40,8 @@ class Graded {
   /// 正しい答え
   bool get rightAnswer => correct ? answer : !answer;
 
-  factory Graded.fromJson(Map<String, dynamic> j, {bool? answer}) => Graded(
-        answer: (j['answer'] as bool?) ?? answer ?? false,
-        correct: j['correct'] == true,
-        explanation: j['explanation'] as String? ?? '',
-        reference: j['reference'] as String? ?? '',
-      );
+  factory Graded.fromJson(Map<String, dynamic> j, {bool? answer}) =>
+      Graded(answer: (j['answer'] as bool?) ?? answer ?? false, correct: j['correct'] == true, explanation: j['explanation'] as String? ?? '', reference: j['reference'] as String? ?? '');
 }
 
 /// 用語（本文の中で押すと意味が出る）
@@ -56,12 +52,7 @@ class Term {
   final String short;
   final String detail;
 
-  factory Term.fromJson(Map<String, dynamic> j) => Term(
-        name: j['name'] as String,
-        aliases: ((j['aliases'] as List?) ?? const []).cast<String>(),
-        short: j['short'] as String? ?? '',
-        detail: j['detail'] as String? ?? '',
-      );
+  factory Term.fromJson(Map<String, dynamic> j) => Term(name: j['name'] as String, aliases: ((j['aliases'] as List?) ?? const []).cast<String>(), short: j['short'] as String? ?? '', detail: j['detail'] as String? ?? '');
 
   static List<Term> listFrom(Object? v) => ((v as List?) ?? const []).map((t) => Term.fromJson(t as Map<String, dynamic>)).toList();
 }
@@ -83,15 +74,8 @@ class FigureData {
   final String chapterId;
   final Map<String, dynamic> raw;
 
-  factory FigureData.fromJson(Map<String, dynamic> j) => FigureData(
-        id: j['id'] as String,
-        kind: j['kind'] as String,
-        title: j['title'] as String? ?? '',
-        hint: j['hint'] as String? ?? '',
-        note: j['note'] as String?,
-        chapterId: j['chapterId'] as String? ?? '',
-        raw: j,
-      );
+  factory FigureData.fromJson(Map<String, dynamic> j) =>
+      FigureData(id: j['id'] as String, kind: j['kind'] as String, title: j['title'] as String? ?? '', hint: j['hint'] as String? ?? '', note: j['note'] as String?, chapterId: j['chapterId'] as String? ?? '', raw: j);
 }
 
 /// 科目（本試験の配点つき）
@@ -103,13 +87,8 @@ class Subject {
   final String summary;
   final List<String> chapterIds;
 
-  factory Subject.fromJson(Map<String, dynamic> j) => Subject(
-        key: j['key'] as String,
-        name: j['name'] as String,
-        examQuestions: _int(j['examQuestions']),
-        summary: j['summary'] as String? ?? '',
-        chapterIds: ((j['chapterIds'] as List?) ?? const []).cast<String>(),
-      );
+  factory Subject.fromJson(Map<String, dynamic> j) =>
+      Subject(key: j['key'] as String, name: j['name'] as String, examQuestions: _int(j['examQuestions']), summary: j['summary'] as String? ?? '', chapterIds: ((j['chapterIds'] as List?) ?? const []).cast<String>());
 }
 
 class TopicSummary {
@@ -120,13 +99,7 @@ class TopicSummary {
   final int figureCount;
   final int pointCount;
 
-  factory TopicSummary.fromJson(Map<String, dynamic> j) => TopicSummary(
-        key: j['key'] as String,
-        title: j['title'] as String,
-        questionCount: _int(j['questionCount']),
-        figureCount: _int(j['figureCount']),
-        pointCount: _int(j['pointCount']),
-      );
+  factory TopicSummary.fromJson(Map<String, dynamic> j) => TopicSummary(key: j['key'] as String, title: j['title'] as String, questionCount: _int(j['questionCount']), figureCount: _int(j['figureCount']), pointCount: _int(j['pointCount']));
 }
 
 /// 章（一覧用）
@@ -157,16 +130,16 @@ class ChapterSummary {
   final int pointCount;
 
   factory ChapterSummary.fromJson(Map<String, dynamic> j) => ChapterSummary(
-        id: j['id'] as String,
-        order: _int(j['order']),
-        subject: j['subject'] as String? ?? '',
-        title: j['title'] as String? ?? '',
-        short: j['short'] as String? ?? j['title'] as String? ?? '',
-        goal: j['goal'] as String? ?? '',
-        examWeight: j['examWeight'] as String? ?? '',
-        topics: ((j['topics'] as List?) ?? const []).map((t) => TopicSummary.fromJson(t as Map<String, dynamic>)).toList(),
-        questionCount: _int(j['questionCount']),
-        figureCount: _int(j['figureCount']),
-        pointCount: _int(j['pointCount']),
-      );
+    id: j['id'] as String,
+    order: _int(j['order']),
+    subject: j['subject'] as String? ?? '',
+    title: j['title'] as String? ?? '',
+    short: j['short'] as String? ?? j['title'] as String? ?? '',
+    goal: j['goal'] as String? ?? '',
+    examWeight: j['examWeight'] as String? ?? '',
+    topics: ((j['topics'] as List?) ?? const []).map((t) => TopicSummary.fromJson(t as Map<String, dynamic>)).toList(),
+    questionCount: _int(j['questionCount']),
+    figureCount: _int(j['figureCount']),
+    pointCount: _int(j['pointCount']),
+  );
 }

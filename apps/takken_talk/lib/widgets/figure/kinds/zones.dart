@@ -53,157 +53,209 @@ class ZonesBody extends StatelessWidget {
       if (pos.isEmpty) return;
       final ci = pos.fold<double>(0, (s, p) => s + p.$1) / pos.length;
       final cj = pos.fold<double>(0, (s, p) => s + p.$2) / pos.length;
-      double d(( int, int) p) => math.sqrt(math.pow(p.$1 - ci, 2) + math.pow(p.$2 - cj, 2));
+      double d((int, int) p) => math.sqrt(math.pow(p.$1 - ci, 2) + math.pow(p.$2 - cj, 2));
       pos.sort((a, b) => d(a).compareTo(d(b)));
       labelAt['${pos[0].$1},${pos[0].$2}'] = k;
     });
 
-    return LayoutBuilder(builder: (context, box) {
-      const axisW = 5.2 * 13 + 10;
-      final colW = cols.isEmpty ? 0.0 : (box.maxWidth - axisW) / cols.length;
-      const paperEdge = BorderSide(color: Palette.paper, width: 3);
+    return LayoutBuilder(
+      builder: (context, box) {
+        const axisW = 5.2 * 13 + 10;
+        final colW = cols.isEmpty ? 0.0 : (box.maxWidth - axisW) / cols.length;
+        const paperEdge = BorderSide(color: Palette.paper, width: 3);
 
-      final header = IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _axis(str(raw['rowAxis']), str(raw['colAxis'])),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      for (var gi = 0; gi < colGroups.length; gi++)
-                        Container(
-                          width: colW * colGroups[gi].cols.length,
-                          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-                          decoration: BoxDecoration(color: _groupColors[gi % 3], border: const Border(left: paperEdge)),
-                          child: Text(colGroups[gi].label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w700, color: Colors.white)),
-                        ),
-                    ],
-                  ),
-                  Expanded(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+        final header = IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _axis(str(raw['rowAxis']), str(raw['colAxis'])),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
                       children: [
-                        for (final c in cols)
+                        for (var gi = 0; gi < colGroups.length; gi++)
                           Container(
-                            width: colW,
+                            width: colW * colGroups[gi].cols.length,
                             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-                            alignment: Alignment.bottomCenter,
                             decoration: BoxDecoration(
-                              color: Palette.fill,
-                              border: Border(
-                                left: c.first ? paperEdge : BorderSide.none,
-                                right: const BorderSide(color: Palette.line),
-                                bottom: const BorderSide(color: Palette.lineStrong),
-                              ),
+                              color: _groupColors[gi % 3],
+                              border: const Border(left: paperEdge),
                             ),
-                            child: Text(c.label.split('／').join('\n'), textAlign: TextAlign.center, style: const TextStyle(fontSize: fsSub, height: 1.4, fontWeight: FontWeight.w700, color: Palette.ink)),
+                            child: Text(
+                              colGroups[gi].label,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w700, color: Colors.white),
+                            ),
                           ),
                       ],
                     ),
-                  ),
-                ],
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final c in cols)
+                            Container(
+                              width: colW,
+                              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                              alignment: Alignment.bottomCenter,
+                              decoration: BoxDecoration(
+                                color: Palette.fill,
+                                border: Border(
+                                  left: c.first ? paperEdge : BorderSide.none,
+                                  right: const BorderSide(color: Palette.line),
+                                  bottom: const BorderSide(color: Palette.lineStrong),
+                                ),
+                              ),
+                              child: Text(
+                                c.label.split('／').join('\n'),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: fsSub, height: 1.4, fontWeight: FontWeight.w700, color: Palette.ink),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
-      );
+            ],
+          ),
+        );
 
-      Widget row(int i) {
-        final labels = <Widget>[];
-        final tds = <Widget>[];
-        for (var j = 0; j < cols.length; j++) {
-          final k = key(i, j);
-          final reg = k == null ? null : regions[k];
-          final first = cols[j].first;
-          final nextFirst = j + 1 < cols.length && cols[j + 1].first;
-          BorderSide side(bool same) => BorderSide(color: same ? Colors.transparent : _edge);
-          tds.add(Container(
-            width: colW,
-            constraints: const BoxConstraints(minHeight: 40),
-            decoration: BoxDecoration(
-              color: _tones[reg?.tone] ?? Palette.paper,
-              border: Border(
-                top: side(key(i - 1, j) == k),
-                bottom: side(key(i + 1, j) == k),
-                left: first ? paperEdge : side(key(i, j - 1) == k),
-                right: side(key(i, j + 1) == k && !nextFirst),
+        Widget row(int i) {
+          final labels = <Widget>[];
+          final tds = <Widget>[];
+          for (var j = 0; j < cols.length; j++) {
+            final k = key(i, j);
+            final reg = k == null ? null : regions[k];
+            final first = cols[j].first;
+            final nextFirst = j + 1 < cols.length && cols[j + 1].first;
+            BorderSide side(bool same) => BorderSide(color: same ? Colors.transparent : _edge);
+            tds.add(
+              Container(
+                width: colW,
+                constraints: const BoxConstraints(minHeight: 40),
+                decoration: BoxDecoration(
+                  color: _tones[reg?.tone] ?? Palette.paper,
+                  border: Border(top: side(key(i - 1, j) == k), bottom: side(key(i + 1, j) == k), left: first ? paperEdge : side(key(i, j - 1) == k), right: side(key(i, j + 1) == k && !nextFirst)),
+                ),
               ),
-            ),
-          ));
-          if (reg != null && labelAt['$i,$j'] == k) {
-            labels.add(Positioned(
-              left: axisW + colW * j + colW / 2 - 150,
-              width: 300,
-              top: 0,
-              bottom: 0,
-              child: Center(
-                child: Text(reg.label.split('／').join('\n'), textAlign: TextAlign.center, softWrap: false, style: const TextStyle(fontSize: 12.5, height: 1.35, fontWeight: FontWeight.w700, color: Palette.ink)),
-              ),
-            ));
-          }
-        }
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    width: axisW,
-                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(color: Palette.fill, border: Border(bottom: BorderSide(color: Palette.line))),
-                    child: Text(i < rows.length ? rows[i] : '', textAlign: TextAlign.center, style: const TextStyle(fontSize: fsSub, height: 1.4, fontWeight: FontWeight.w700, color: Palette.ink)),
+            );
+            if (reg != null && labelAt['$i,$j'] == k) {
+              labels.add(
+                Positioned(
+                  left: axisW + colW * j + colW / 2 - 150,
+                  width: 300,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: Text(
+                      reg.label.split('／').join('\n'),
+                      textAlign: TextAlign.center,
+                      softWrap: false,
+                      style: const TextStyle(fontSize: 12.5, height: 1.35, fontWeight: FontWeight.w700, color: Palette.ink),
+                    ),
                   ),
-                  ...tds,
-                ],
+                ),
+              );
+            }
+          }
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      width: axisW,
+                      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        color: Palette.fill,
+                        border: Border(bottom: BorderSide(color: Palette.line)),
+                      ),
+                      child: Text(
+                        i < rows.length ? rows[i] : '',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: fsSub, height: 1.4, fontWeight: FontWeight.w700, color: Palette.ink),
+                      ),
+                    ),
+                    ...tds,
+                  ],
+                ),
               ),
-            ),
-            ...labels,
+              ...labels,
+            ],
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            for (var i = 0; i < rows.length; i++) row(i),
+            for (final f in footnotes)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  f,
+                  style: const TextStyle(fontSize: fsSub, height: 1.6, color: Palette.inkSoft),
+                ),
+              ),
           ],
         );
-      }
-
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          header,
-          for (var i = 0; i < rows.length; i++) row(i),
-          for (final f in footnotes) Padding(padding: const EdgeInsets.only(top: 6), child: Text(f, style: const TextStyle(fontSize: fsSub, height: 1.6, color: Palette.inkSoft))),
-        ],
-      );
-    });
+      },
+    );
   }
 
   /// 左上の隅: 斜めの線で分け、右上に横軸の名前、左下に縦軸の名前
   Widget _axis(String rowAxis, String colAxis) => Container(
-        width: 5.2 * 13 + 10,
-        constraints: const BoxConstraints(minHeight: 56),
-        decoration: BoxDecoration(color: Palette.fill, border: Border.all(color: Palette.lineStrong)),
-        child: CustomPaint(
-          painter: const _Diagonal(),
-          child: Stack(
-            children: [
-              Positioned(top: 3, right: 5, child: Text(colAxis, style: const TextStyle(fontSize: fsSub, height: 1.2, fontWeight: FontWeight.w700, color: Palette.ink))),
-              Positioned(bottom: 3, left: 5, child: Text(rowAxis, style: const TextStyle(fontSize: fsSub, height: 1.2, fontWeight: FontWeight.w700, color: Palette.ink))),
-            ],
+    width: 5.2 * 13 + 10,
+    constraints: const BoxConstraints(minHeight: 56),
+    decoration: BoxDecoration(
+      color: Palette.fill,
+      border: Border.all(color: Palette.lineStrong),
+    ),
+    child: CustomPaint(
+      painter: const _Diagonal(),
+      child: Stack(
+        children: [
+          Positioned(
+            top: 3,
+            right: 5,
+            child: Text(
+              colAxis,
+              style: const TextStyle(fontSize: fsSub, height: 1.2, fontWeight: FontWeight.w700, color: Palette.ink),
+            ),
           ),
-        ),
-      );
+          Positioned(
+            bottom: 3,
+            left: 5,
+            child: Text(
+              rowAxis,
+              style: const TextStyle(fontSize: fsSub, height: 1.2, fontWeight: FontWeight.w700, color: Palette.ink),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _Diagonal extends CustomPainter {
   const _Diagonal();
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawLine(Offset(0, size.height), Offset(size.width, 0), Paint()
-      ..color = Palette.lineStrong
-      ..strokeWidth = 1.2);
+    canvas.drawLine(
+      Offset(0, size.height),
+      Offset(size.width, 0),
+      Paint()
+        ..color = Palette.lineStrong
+        ..strokeWidth = 1.2,
+    );
   }
 
   @override

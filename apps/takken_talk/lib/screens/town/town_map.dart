@@ -206,7 +206,7 @@ Future<void> showBuilding(BuildContext context, TownBuilding b, int index) async
                             child: WindowMark(color: !w.isLit ? Town.dark : (w.isFading ? Town.fading : Town.lamp), glow: w.isLit && !w.isFading),
                           ),
                           const SizedBox(width: 14),
-                          Expanded(child: Text(w.title, style: Town.maru(16))),
+                          Expanded(child: Text(w.isFading ? '${w.title}（復習の時期）' : w.title, style: Town.maru(16))),
                           const SizedBox(width: 10),
                           Text(
                             '${w.lit}/${w.points}',

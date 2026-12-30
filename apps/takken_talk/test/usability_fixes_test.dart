@@ -36,7 +36,10 @@ Widget _app(Widget child, {AppState? state, double scale = 1.35}) {
   return AppScope(
     state: s,
     child: MaterialApp(
-      builder: (c, w) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: w!),
+      builder: (c, w) => MediaQuery(
+        data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)),
+        child: w!,
+      ),
       home: child,
     ),
   );
@@ -51,7 +54,18 @@ void main() {
     final before = DailyReminder.instance;
     DailyReminder.instance = _AskReminder();
     addTearDown(() => DailyReminder.instance = before);
-    await tester.pumpWidget(_app(Builder(builder: (c) => Scaffold(body: Center(child: TextButton(onPressed: () => offerReminderOnce(c), child: const Text('open'))))), scale: 2));
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (c) => Scaffold(
+            body: Center(
+              child: TextButton(onPressed: () => offerReminderOnce(c), child: const Text('open')),
+            ),
+          ),
+        ),
+        scale: 2,
+      ),
+    );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -80,7 +94,12 @@ void main() {
     await _seSize(tester);
     final state = AppState(ApiClient(baseUrl: 'http://test', client: MockClient((_) async => http.Response('', 500))));
     state.home = {'daysToExam': 314, 'examDate': '2027-10-17', 'progress': <String, Object>{}};
-    await tester.pumpWidget(_app(const Scaffold(body: SingleChildScrollView(child: TodaySection())), state: state));
+    await tester.pumpWidget(
+      _app(
+        const Scaffold(body: SingleChildScrollView(child: TodaySection())),
+        state: state,
+      ),
+    );
     await tester.pump(const Duration(seconds: 2));
     expect(tester.getSize(find.byType(CountUp)).height, lessThanOrEqualTo(60));
   });

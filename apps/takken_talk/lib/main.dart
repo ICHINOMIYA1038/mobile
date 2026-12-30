@@ -85,7 +85,7 @@ class _RootState extends State<_Root> {
       if (!fresh) await Today.markOnboarded();
     } catch (_) {}
     // 新しい画面で始まるのは、初めて開いた人だけ。前からの人は元の画面のまま
-    await UiModeStore.decide(newcomer: show);
+    await UiModeStore.decide(newcomer: show, off: home['town'] == false);
     if (mounted) {
       setState(() {
         _onboarding = show;
@@ -207,18 +207,12 @@ class _ShellState extends State<Shell> {
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: UiModeStore.mode,
-    builder: (context, mode, _) => _shell(context, mode == UiMode.town),
-  );
+  Widget build(BuildContext context) => ValueListenableBuilder(valueListenable: UiModeStore.mode, builder: (context, mode, _) => _shell(context, mode == UiMode.town));
 
   /// どちらの画面でも、変わるのは1つ目のタブだけ。ほかの4つは同じもの
   Widget _shell(BuildContext context, bool town) {
     return Scaffold(
-      body: IndexedStack(
-        index: _tab,
-        children: [town ? const TownHomeScreen() : const HomeScreen(), const KakomonScreen(), const ReviewScreen(), const FigureLibraryScreen(), const SettingsScreen()],
-      ),
+      body: IndexedStack(index: _tab, children: [town ? const TownHomeScreen() : const HomeScreen(), const KakomonScreen(), const ReviewScreen(), const FigureLibraryScreen(), const SettingsScreen()]),
       bottomNavigationBar: NavigationBar(
         indicatorColor: town ? Town.sky : null,
         selectedIndex: _tab,

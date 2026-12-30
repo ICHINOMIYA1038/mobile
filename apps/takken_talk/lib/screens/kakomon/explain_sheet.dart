@@ -13,15 +13,7 @@ import '../../widgets/rich_text.dart';
 /// 過去問演習の「AIに聞く」（サイトの ExplainPanel.svelte のスマホのシート）。いま解いている1問について AI に解説してもらう。
 /// 下から高く開き、下へ払う・戻るで閉じれば同じ問題の同じ位置に戻る。答える前はヒントだけ（正解は言わない）。
 /// askNow: 開いたらすぐ最初の頼み（「なぜ…？」）を送る。まちがえた問題の「なぜ？」から開くとき。もう聞いてあれば送らない
-Future<void> showExplainSheet(
-  BuildContext context, {
-  required String questionId,
-  required String statement,
-  required String where,
-  Graded? graded,
-  List<Term> glossary = const [],
-  bool askNow = false,
-}) {
+Future<void> showExplainSheet(BuildContext context, {required String questionId, required String statement, required String where, Graded? graded, List<Term> glossary = const [], bool askNow = false}) {
   final state = AppScope.read(context);
   // 上限の知らせは持ち越さない（日付が変わった・別の画面で Pro になったことがある）。まだ上限なら送ったときにサーバーが止める
   final thread = ExplainThread.of(questionId)
@@ -44,17 +36,7 @@ Future<void> showExplainSheet(
         maxChildSize: 0.86,
         minChildSize: 0.4,
         snap: true,
-        builder: (ctx, scroll) => _ExplainPanel(
-          thread: thread,
-          scroll: scroll,
-          statement: statement,
-          where: where,
-          graded: graded,
-          glossary: glossary,
-          onTurn: state.applyTurn,
-          api: state.api,
-          askNow: askNow,
-        ),
+        builder: (ctx, scroll) => _ExplainPanel(thread: thread, scroll: scroll, statement: statement, where: where, graded: graded, glossary: glossary, onTurn: state.applyTurn, api: state.api, askNow: askNow),
       ),
     ),
   );
@@ -129,10 +111,10 @@ class ExplainThread extends ChangeNotifier {
     final shown = (text != null && text.isNotEmpty)
         ? text
         : graded == null
-            ? 'この問題のヒントをください。'
-            : graded.correct
-                ? 'なぜこの答えになるのか、解説してください。'
-                : 'なぜ「${graded.rightAnswer ? '○' : '×'}」なのか、解説してください。';
+        ? 'この問題のヒントをください。'
+        : graded.correct
+        ? 'なぜこの答えになるのか、解説してください。'
+        : 'なぜ「${graded.rightAnswer ? '○' : '×'}」なのか、解説してください。';
     msgs.add(ExplainMsg('user', shown));
     final reply = ExplainMsg('assistant', '');
     msgs.add(reply);
@@ -189,17 +171,7 @@ class ExplainThread extends ChangeNotifier {
 }
 
 class _ExplainPanel extends StatefulWidget {
-  const _ExplainPanel({
-    required this.thread,
-    required this.scroll,
-    required this.statement,
-    required this.where,
-    required this.graded,
-    required this.glossary,
-    required this.onTurn,
-    required this.api,
-    this.askNow = false,
-  });
+  const _ExplainPanel({required this.thread, required this.scroll, required this.statement, required this.where, required this.graded, required this.glossary, required this.onTurn, required this.api, this.askNow = false});
   final ExplainThread thread;
   final ScrollController scroll;
   final String statement;
@@ -309,28 +281,40 @@ class _ExplainPanelState extends State<_ExplainPanel> {
         ),
         Container(
           padding: const EdgeInsets.fromLTRB(16, 6, 12, 10),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Palette.line))),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: Palette.line)),
+          ),
           child: Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Semantics(header: true, child: const Text('AIに聞く', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink))),
-                    Text(widget.where, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Palette.inkFaint)),
+                    Semantics(
+                      header: true,
+                      child: const Text(
+                        'AIに聞く',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink),
+                      ),
+                    ),
+                    Text(
+                      widget.where,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: Palette.inkFaint),
+                    ),
                     // 答えの結果は AI の文に頼らず、ここでいつも見せる
                     if (g != null) ...[
                       const SizedBox(height: 4),
-                      Row(children: [
-                        _Badge(ok: g.correct, text: g.correct ? '正解' : '不正解'),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            'あなたの答え ${g.answer ? '○' : '×'}${g.correct ? '' : '・正しくは ${g.rightAnswer ? '○' : '×'}'}',
-                            style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
+                      Row(
+                        children: [
+                          _Badge(ok: g.correct, text: g.correct ? '正解' : '不正解'),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text('あなたの答え ${g.answer ? '○' : '×'}${g.correct ? '' : '・正しくは ${g.rightAnswer ? '○' : '×'}'}', style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
                           ),
-                        ),
-                      ]),
+                        ],
+                      ),
                     ],
                   ],
                 ),
@@ -338,7 +322,11 @@ class _ExplainPanelState extends State<_ExplainPanel> {
               const SizedBox(width: 8),
               OutlinedButton(
                 onPressed: () => Navigator.of(context).maybePop(),
-                style: OutlinedButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 16), textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(44, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                ),
                 child: const Text('問題に戻る'),
               ),
             ],
@@ -386,10 +374,7 @@ class _ExplainPanelState extends State<_ExplainPanel> {
                         else if (msgs.isEmpty)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
-                            child: Text(
-                              g != null ? '答えの理由を AI がかみくだいて説明します。続けて質問もできます。' : '答える前は、正解を言わずにヒントだけ出します。',
-                              style: const TextStyle(fontSize: 14, height: 1.7, color: Palette.inkSoft),
-                            ),
+                            child: Text(g != null ? '答えの理由を AI がかみくだいて説明します。続けて質問もできます。' : '答える前は、正解を言わずにヒントだけ出します。', style: const TextStyle(fontSize: 14, height: 1.7, color: Palette.inkSoft)),
                           ),
                         for (var i = 0; i < msgs.length; i++) ...[
                           if (msgs[i].role == 'user')
@@ -406,9 +391,7 @@ class _ExplainPanelState extends State<_ExplainPanel> {
                         if (showCta)
                           Align(
                             alignment: Alignment.centerLeft,
-                            child: g != null
-                                ? FilledButton(onPressed: t.busy ? null : () => _ask(), child: Text(ctaLabel))
-                                : OutlinedButton(onPressed: t.busy ? null : () => _ask(), child: Text(ctaLabel)),
+                            child: g != null ? FilledButton(onPressed: t.busy ? null : () => _ask(), child: Text(ctaLabel)) : OutlinedButton(onPressed: t.busy ? null : () => _ask(), child: Text(ctaLabel)),
                           ),
                         if (t.limit != null)
                           Padding(
@@ -432,7 +415,10 @@ class _ExplainPanelState extends State<_ExplainPanel> {
     final t = _t;
     final canSend = !t.busy && t.limit == null && _draft.text.trim().isNotEmpty;
     return Container(
-      decoration: const BoxDecoration(color: Palette.paper, border: Border(top: BorderSide(color: Palette.line))),
+      decoration: const BoxDecoration(
+        color: Palette.paper,
+        border: Border(top: BorderSide(color: Palette.line)),
+      ),
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
       child: SafeArea(
         top: false,
@@ -442,21 +428,23 @@ class _ExplainPanelState extends State<_ExplainPanel> {
             if (showChips)
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                child: Row(children: [
-                  for (final s in quick)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8, bottom: 8),
-                      child: ActionChip(
-                        label: Text(s),
-                        onPressed: () => _ask(s),
-                        labelStyle: const TextStyle(fontSize: 13, color: Palette.primary),
-                        backgroundColor: Palette.paper,
-                        side: const BorderSide(color: Palette.lineStrong),
-                        shape: const StadiumBorder(),
-                        materialTapTargetSize: MaterialTapTargetSize.padded,
+                child: Row(
+                  children: [
+                    for (final s in quick)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8, bottom: 8),
+                        child: ActionChip(
+                          label: Text(s),
+                          onPressed: () => _ask(s),
+                          labelStyle: const TextStyle(fontSize: 13, color: Palette.primary),
+                          backgroundColor: Palette.paper,
+                          side: const BorderSide(color: Palette.lineStrong),
+                          shape: const StadiumBorder(),
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
+                        ),
                       ),
-                    ),
-                ]),
+                  ],
+                ),
               ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -479,8 +467,14 @@ class _ExplainPanelState extends State<_ExplainPanel> {
                       filled: true,
                       fillColor: Palette.desk,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: Palette.line)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: Palette.line)),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(22),
+                        borderSide: const BorderSide(color: Palette.line),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(22),
+                        borderSide: const BorderSide(color: Palette.line),
+                      ),
                     ),
                   ),
                 ),
@@ -496,10 +490,7 @@ class _ExplainPanelState extends State<_ExplainPanel> {
             if (t.limit == null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  ExplainThread.left != null ? '今日あと ${ExplainThread.left} 回話せます（学ぶ画面と共通）' : '答え合わせとは別に、1日に話せる回数から1回減ります',
-                  style: const TextStyle(fontSize: 12, color: Palette.inkFaint),
-                ),
+                child: Text(ExplainThread.left != null ? '今日あと ${ExplainThread.left} 回話せます（学ぶ画面と共通）' : '答え合わせとは別に、1日に話せる回数から1回減ります', style: const TextStyle(fontSize: 12, color: Palette.inkFaint)),
               ),
           ],
         ),
@@ -515,14 +506,14 @@ class _Me extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Align(
-        alignment: Alignment.centerRight,
-        child: Container(
-          margin: const EdgeInsets.only(left: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(color: Palette.primarySoft, borderRadius: BorderRadius.circular(14)),
-          child: Text(text, style: const TextStyle(fontSize: 15, height: 1.6, color: Palette.ink)),
-        ),
-      );
+    alignment: Alignment.centerRight,
+    child: Container(
+      margin: const EdgeInsets.only(left: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(color: Palette.primarySoft, borderRadius: BorderRadius.circular(14)),
+      child: Text(text, style: const TextStyle(fontSize: 15, height: 1.6, color: Palette.ink)),
+    ),
+  );
 }
 
 /// AI の返答。段落ごとに RichBody（太字・マーカー・用語）
@@ -543,15 +534,26 @@ class _Say extends StatelessWidget {
           for (final p in paras)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: RichBody(p, glossary: glossary, style: const TextStyle(fontSize: 16, height: 1.75, color: Palette.ink)),
+              child: RichBody(
+                p,
+                glossary: glossary,
+                style: const TextStyle(fontSize: 16, height: 1.75, color: Palette.ink),
+              ),
             ),
           if (paras.isEmpty && msg.error == null) const Text('AI が考えています…', style: TextStyle(fontSize: 14, color: Palette.inkFaint)),
           if (msg.error != null)
-            Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-              Text(msg.error!, style: const TextStyle(fontSize: 14, color: Palette.danger)),
-              if (onRetry != null)
-                TextButton(onPressed: onRetry, style: TextButton.styleFrom(minimumSize: const Size(44, 44)), child: const Text('もう一度')),
-            ]),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(msg.error!, style: const TextStyle(fontSize: 14, color: Palette.danger)),
+                if (onRetry != null)
+                  TextButton(
+                    onPressed: onRetry,
+                    style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                    child: const Text('もう一度'),
+                  ),
+              ],
+            ),
         ],
       ),
     );
@@ -565,8 +567,11 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-        decoration: BoxDecoration(color: ok ? Palette.successSoft : Palette.dangerSoft, borderRadius: BorderRadius.circular(999)),
-        child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ok ? Palette.success : Palette.danger)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+    decoration: BoxDecoration(color: ok ? Palette.successSoft : Palette.dangerSoft, borderRadius: BorderRadius.circular(999)),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ok ? Palette.success : Palette.danger),
+    ),
+  );
 }

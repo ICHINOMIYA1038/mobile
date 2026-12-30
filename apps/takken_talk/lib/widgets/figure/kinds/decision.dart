@@ -20,7 +20,9 @@ class DecisionBody extends StatelessWidget {
         if (v is Map) nodes['$k'] = _Node(q: optStr(v['q']), yes: optStr(v['yes']), no: optStr(v['no']), result: optStr(v['result']), tone: optStr(v['tone']));
       });
     }
-    return LayoutBuilder(builder: (context, c) => _Chain(nodes: nodes, start: str(raw['start']), from: 1, narrow: c.maxWidth < 360, splitWide: c.maxWidth >= 520));
+    return LayoutBuilder(
+      builder: (context, c) => _Chain(nodes: nodes, start: str(raw['start']), from: 1, narrow: c.maxWidth < 360, splitWide: c.maxWidth >= 520),
+    );
   }
 }
 
@@ -70,8 +72,14 @@ class _Chain extends StatelessWidget {
       final n = nodes[cur];
       if (n?.q == null) break;
       final answers = <_Ans>[if (n!.yes != null) (answer: 'はい', id: n.yes!), if (n.no != null) (answer: 'いいえ', id: n.no!)];
-      final exits = [for (final a in answers) if (_isR(a.id)) (answer: a.answer, node: nodes[a.id]!)];
-      final conts = [for (final a in answers) if (_isQ(a.id)) a];
+      final exits = [
+        for (final a in answers)
+          if (_isR(a.id)) (answer: a.answer, node: nodes[a.id]!),
+      ];
+      final conts = [
+        for (final a in answers)
+          if (_isQ(a.id)) a,
+      ];
       if (conts.length >= 2) {
         out.add(_Step(no: no, q: n.q!, side: exits.firstOrNull, branches: conts));
         break;
@@ -97,13 +105,15 @@ class _Chain extends StatelessWidget {
       children.add(_question(s));
       if (s.side != null) children.add(_SideNarrow(s.side!));
     } else {
-      children.add(Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(flex: 115, child: _question(s)),
-          Expanded(flex: 100, child: s.side == null ? const SizedBox() : _SideWide(s.side!)),
-        ],
-      ));
+      children.add(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(flex: 115, child: _question(s)),
+            Expanded(flex: 100, child: s.side == null ? const SizedBox() : _SideWide(s.side!)),
+          ],
+        ),
+      );
     }
     // 下の矢印と結論は、広いときは質問の箱の幅（1.15 / 2.15）に合わせて、その真ん中に
     Widget underQ(Widget w) => narrow ? w : FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: 1.15 / 2.15, child: w);
@@ -120,46 +130,71 @@ class _Chain extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('${b.answer}の場合', textAlign: splitWide ? TextAlign.center : TextAlign.start, style: const TextStyle(fontSize: fsLabel, height: 1.6, fontWeight: FontWeight.w700, color: Palette.primary)),
+              Text(
+                '${b.answer}の場合',
+                textAlign: splitWide ? TextAlign.center : TextAlign.start,
+                style: const TextStyle(fontSize: fsLabel, height: 1.6, fontWeight: FontWeight.w700, color: Palette.primary),
+              ),
               _Down(answer: null, atSpine: !splitWide),
               _Chain(nodes: nodes, start: b.id, from: s.no + 1, narrow: true),
             ],
           ),
       ];
-      children.add(CustomPaint(
-        painter: _SplitLines(wide: splitWide),
-        child: Padding(
-          padding: EdgeInsets.only(top: splitWide ? 26 : 14),
-          child: splitWide
-              ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [for (var i = 0; i < sections.length; i++) ...[if (i > 0) const SizedBox(width: 16), Expanded(child: sections[i])]])
-              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (var i = 0; i < sections.length; i++) ...[if (i > 0) const SizedBox(height: 14), sections[i]]]),
+      children.add(
+        CustomPaint(
+          painter: _SplitLines(wide: splitWide),
+          child: Padding(
+            padding: EdgeInsets.only(top: splitWide ? 26 : 14),
+            child: splitWide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = 0; i < sections.length; i++) ...[if (i > 0) const SizedBox(width: 16), Expanded(child: sections[i])],
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < sections.length; i++) ...[if (i > 0) const SizedBox(height: 14), sections[i]],
+                    ],
+                  ),
+          ),
         ),
-      ));
+      );
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
   }
 
   Widget _question(_Step s) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-        decoration: BoxDecoration(color: Palette.paper, border: Border.all(color: Palette.primary, width: 2), borderRadius: BorderRadius.circular(10)),
-        child: Text.rich(
-          TextSpan(children: [
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Container(
-                width: 20,
-                height: 20,
-                margin: const EdgeInsets.only(right: 6),
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(color: Palette.primary, shape: BoxShape.circle),
-                child: Text('${s.no}', style: const TextStyle(fontSize: fsSub, height: 1, fontWeight: FontWeight.w700, color: Colors.white)),
+    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+    decoration: BoxDecoration(
+      color: Palette.paper,
+      border: Border.all(color: Palette.primary, width: 2),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Text.rich(
+      TextSpan(
+        children: [
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Container(
+              width: 20,
+              height: 20,
+              margin: const EdgeInsets.only(right: 6),
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(color: Palette.primary, shape: BoxShape.circle),
+              child: Text(
+                '${s.no}',
+                style: const TextStyle(fontSize: fsSub, height: 1, fontWeight: FontWeight.w700, color: Colors.white),
               ),
             ),
-            ...numSpans(s.q),
-          ]),
-          style: const TextStyle(fontSize: fsBody, height: 1.55, fontWeight: FontWeight.w700, color: Palette.ink),
-        ),
-      );
+          ),
+          ...numSpans(s.q),
+        ],
+      ),
+      style: const TextStyle(fontSize: fsBody, height: 1.55, fontWeight: FontWeight.w700, color: Palette.ink),
+    ),
+  );
 }
 
 Widget _result(_Node n) {
@@ -171,8 +206,15 @@ Widget _result(_Node n) {
   };
   return Container(
     padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 10),
-    decoration: BoxDecoration(color: bg, border: Border.all(color: edge, width: 1.5), borderRadius: BorderRadius.circular(10)),
-    child: Text.rich(TextSpan(children: numSpans(n.result ?? '')), style: const TextStyle(fontSize: fsLabel, height: 1.55, fontWeight: FontWeight.w700, color: Palette.ink)),
+    decoration: BoxDecoration(
+      color: bg,
+      border: Border.all(color: edge, width: 1.5),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Text.rich(
+      TextSpan(children: numSpans(n.result ?? '')),
+      style: const TextStyle(fontSize: fsLabel, height: 1.55, fontWeight: FontWeight.w700, color: Palette.ink),
+    ),
   );
 }
 
@@ -185,21 +227,21 @@ class _SideNarrow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(left: _spine - 1),
-        child: CustomPaint(
-          painter: const _Trunk(),
-          child: Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SizedBox(width: 34, height: 40, child: _Right(exit.answer)),
-                Expanded(child: _result(exit.node)),
-              ],
-            ),
-          ),
+    padding: const EdgeInsets.only(left: _spine - 1),
+    child: CustomPaint(
+      painter: const _Trunk(),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(width: 34, height: 40, child: _Right(exit.answer)),
+            Expanded(child: _result(exit.node)),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// 答えが出る枝（広いとき）: 質問の箱の右へ矢印、その先に結論
@@ -209,9 +251,12 @@ class _SideWide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [SizedBox(width: 40, height: 40, child: _Right(exit.answer)), Expanded(child: _result(exit.node))],
-      );
+    crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      SizedBox(width: 40, height: 40, child: _Right(exit.answer)),
+      Expanded(child: _result(exit.node)),
+    ],
+  );
 }
 
 /// 横の矢印（→）。答えは線の上に
@@ -221,12 +266,15 @@ class _Right extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-        painter: const _RightArrow(),
-        child: Align(
-          alignment: const Alignment(0, -1),
-          child: Padding(padding: const EdgeInsets.only(right: 6), child: Text(answer, softWrap: false, overflow: TextOverflow.visible, style: _lblStyle)),
-        ),
-      );
+    painter: const _RightArrow(),
+    child: Align(
+      alignment: const Alignment(0, -1),
+      child: Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: Text(answer, softWrap: false, overflow: TextOverflow.visible, style: _lblStyle),
+      ),
+    ),
+  );
 }
 
 class _RightArrow extends CustomPainter {
@@ -236,11 +284,14 @@ class _RightArrow extends CustomPainter {
     final y = size.height / 2;
     final p = Paint()..color = _arrow;
     canvas.drawRect(Rect.fromLTRB(0, y - 1, size.width - 6, y + 1), p);
-    canvas.drawPath(Path()
-      ..moveTo(size.width - 7, y - 6)
-      ..lineTo(size.width, y)
-      ..lineTo(size.width - 7, y + 6)
-      ..close(), p);
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width - 7, y - 6)
+        ..lineTo(size.width, y)
+        ..lineTo(size.width - 7, y + 6)
+        ..close(),
+      p,
+    );
   }
 
   @override
@@ -265,21 +316,26 @@ class _Down extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 34,
-        child: LayoutBuilder(builder: (context, c) {
-          final x = atSpine ? _spine : c.maxWidth / 2;
-          return CustomPaint(
-            size: Size(c.maxWidth, 34),
-            painter: _DownArrow(x),
-            child: answer == null
-                ? null
-                : Padding(
-                    padding: EdgeInsets.only(left: x + 8, bottom: 8),
-                    child: Align(alignment: Alignment.centerLeft, child: Text(answer!, softWrap: false, style: _lblStyle)),
+    height: 34,
+    child: LayoutBuilder(
+      builder: (context, c) {
+        final x = atSpine ? _spine : c.maxWidth / 2;
+        return CustomPaint(
+          size: Size(c.maxWidth, 34),
+          painter: _DownArrow(x),
+          child: answer == null
+              ? null
+              : Padding(
+                  padding: EdgeInsets.only(left: x + 8, bottom: 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(answer!, softWrap: false, style: _lblStyle),
                   ),
-          );
-        }),
-      );
+                ),
+        );
+      },
+    ),
+  );
 }
 
 class _DownArrow extends CustomPainter {
@@ -289,11 +345,14 @@ class _DownArrow extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final p = Paint()..color = _arrow;
     canvas.drawRect(Rect.fromLTRB(x - 1, 0, x + 1, size.height - 7), p);
-    canvas.drawPath(Path()
-      ..moveTo(x - 6, size.height - 7)
-      ..lineTo(x + 6, size.height - 7)
-      ..lineTo(x, size.height)
-      ..close(), p);
+    canvas.drawPath(
+      Path()
+        ..moveTo(x - 6, size.height - 7)
+        ..lineTo(x + 6, size.height - 7)
+        ..lineTo(x, size.height)
+        ..close(),
+      p,
+    );
   }
 
   @override

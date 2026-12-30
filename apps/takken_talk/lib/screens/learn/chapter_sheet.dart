@@ -44,36 +44,35 @@ Future<SheetAction?> showChapterSheet(
   Neighbor? prev,
   Neighbor? next,
   String? textPointId,
-}) =>
-    showModalBottomSheet<SheetAction>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      backgroundColor: Palette.paper,
-      builder: (_) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.88,
-        minChildSize: 0.4,
-        maxChildSize: 0.95,
-        builder: (context, scroll) => _ChapterSheet(
-          scroll: scroll,
-          chapter: chapter,
-          taught: taught,
-          answered: answered,
-          currentTopic: currentTopic,
-          currentPoint: currentPoint,
-          figures: figures,
-          glossary: glossary,
-          canTeach: canTeach,
-          pace: pace,
-          onPace: onPace,
-          prev: prev,
-          next: next,
-          textPointId: textPointId,
-        ),
-      ),
-    );
+}) => showModalBottomSheet<SheetAction>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  backgroundColor: Palette.paper,
+  builder: (_) => DraggableScrollableSheet(
+    expand: false,
+    initialChildSize: 0.88,
+    minChildSize: 0.4,
+    maxChildSize: 0.95,
+    builder: (context, scroll) => _ChapterSheet(
+      scroll: scroll,
+      chapter: chapter,
+      taught: taught,
+      answered: answered,
+      currentTopic: currentTopic,
+      currentPoint: currentPoint,
+      figures: figures,
+      glossary: glossary,
+      canTeach: canTeach,
+      pace: pace,
+      onPace: onPace,
+      prev: prev,
+      next: next,
+      textPointId: textPointId,
+    ),
+  ),
+);
 
 class _ChapterSheet extends StatefulWidget {
   const _ChapterSheet({
@@ -138,13 +137,20 @@ class _ChapterSheetState extends State<_ChapterSheet> {
             children: [
               Expanded(
                 child: SegmentedButton<bool>(
-                  segments: const [ButtonSegment(value: false, label: Text('目次')), ButtonSegment(value: true, label: Text('テキスト'))],
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('目次')),
+                    ButtonSegment(value: true, label: Text('テキスト')),
+                  ],
                   selected: {_text},
                   showSelectedIcon: false,
                   onSelectionChanged: (s) => setState(() => _text = s.first),
                 ),
               ),
-              TextButton(onPressed: () => Navigator.of(context).pop(), style: TextButton.styleFrom(minimumSize: const Size(56, 44)), child: const Text('閉じる')),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                style: TextButton.styleFrom(minimumSize: const Size(56, 44)),
+                child: const Text('閉じる'),
+              ),
             ],
           ),
         ),
@@ -169,7 +175,13 @@ class _ChapterSheetState extends State<_ChapterSheet> {
         const Text('進め方', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         SegmentedButton<String>(
-          segments: [for (final p in paces) ButtonSegment(value: p.key, label: Text(p.label, style: const TextStyle(fontSize: 13)))],
+          segments: [
+            for (final p in paces)
+              ButtonSegment(
+                value: p.key,
+                label: Text(p.label, style: const TextStyle(fontSize: 13)),
+              ),
+          ],
           selected: {_pace},
           showSelectedIcon: false,
           onSelectionChanged: (s) {
@@ -179,12 +191,17 @@ class _ChapterSheetState extends State<_ChapterSheet> {
         ),
         Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: Text(paces.firstWhere((p) => p.key == _pace, orElse: () => paces[1]).note, style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
+          child: Text(
+            paces.firstWhere((p) => p.key == _pace, orElse: () => paces[1]).note,
+            style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
+          ),
         ),
         const Divider(height: 24),
         Row(
           children: [
-            const Expanded(child: Text('この章で学ぶこと', style: TextStyle(fontWeight: FontWeight.w700))),
+            const Expanded(
+              child: Text('この章で学ぶこと', style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
             Text('終わった論点 $done/$total', style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
           ],
         ),
@@ -204,15 +221,8 @@ class _ChapterSheetState extends State<_ChapterSheet> {
           for (final p in t.points) _pointRow(p),
         ],
         const SizedBox(height: 12),
-        const Text(
-          '論点を押すと、先生がその論点を説明します。先生に説明してもらうと「説明済み」になり、その論点の○×を全部答えると線が引かれます。',
-          style: TextStyle(fontSize: 13, height: 1.6, color: Palette.inkFaint),
-        ),
-        if (widget.prev != null || widget.next != null) ...[
-          const Divider(height: 32),
-          if (widget.prev != null) _chapterLink('← 前の章', widget.prev!),
-          if (widget.next != null) _chapterLink('次の章 →', widget.next!),
-        ],
+        const Text('論点を押すと、先生がその論点を説明します。先生に説明してもらうと「説明済み」になり、その論点の○×を全部答えると線が引かれます。', style: TextStyle(fontSize: 13, height: 1.6, color: Palette.inkFaint)),
+        if (widget.prev != null || widget.next != null) ...[const Divider(height: 32), if (widget.prev != null) _chapterLink('← 前の章', widget.prev!), if (widget.next != null) _chapterLink('次の章 →', widget.next!)],
       ],
     );
   }
@@ -228,7 +238,11 @@ class _ChapterSheetState extends State<_ChapterSheet> {
         children: [
           Expanded(
             child: Semantics(
-              label: d ? '（終わった）' : taught ? '（説明済み・○×が残っている）' : '（まだ）',
+              label: d
+                  ? '（終わった）'
+                  : taught
+                  ? '（説明済み・○×が残っている）'
+                  : '（まだ）',
               child: InkWell(
                 borderRadius: BorderRadius.circular(8),
                 onTap: widget.canTeach ? () => Navigator.of(context).pop(TeachPoint(p)) : null,
@@ -241,7 +255,14 @@ class _ChapterSheetState extends State<_ChapterSheet> {
                       children: [
                         SizedBox(
                           width: 22,
-                          child: Text(d ? '✓' : taught ? '◐' : '', style: TextStyle(fontWeight: FontWeight.w700, color: d ? Palette.success : Palette.primary)),
+                          child: Text(
+                            d
+                                ? '✓'
+                                : taught
+                                ? '◐'
+                                : '',
+                            style: TextStyle(fontWeight: FontWeight.w700, color: d ? Palette.success : Palette.primary),
+                          ),
                         ),
                         Expanded(
                           child: Text(
@@ -275,18 +296,28 @@ class _ChapterSheetState extends State<_ChapterSheet> {
   }
 
   Widget _chapterLink(String label, Neighbor n) => InkWell(
-        onTap: () => Navigator.of(context).pop(OpenChapter(n.id)),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text.rich(TextSpan(children: [
-              TextSpan(text: '$label  ', style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
-              TextSpan(text: n.title, style: const TextStyle(color: Palette.primary, fontWeight: FontWeight.w700)),
-            ])),
+    onTap: () => Navigator.of(context).pop(OpenChapter(n.id)),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: '$label  ',
+                style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
+              ),
+              TextSpan(
+                text: n.title,
+                style: const TextStyle(color: Palette.primary, fontWeight: FontWeight.w700),
+              ),
+            ],
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   // ---------- テキスト ----------
 
@@ -307,11 +338,22 @@ class _ChapterSheetState extends State<_ChapterSheet> {
       controller: widget.scroll,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        Text.rich(TextSpan(children: [
-          const TextSpan(text: 'テーマ ', style: TextStyle(color: Palette.inkSoft)),
-          TextSpan(text: '${ti + 1} ', style: const TextStyle(fontWeight: FontWeight.w700)),
-          TextSpan(text: t.title),
-        ]), style: const TextStyle(fontSize: 13, color: Palette.ink)),
+        Text.rich(
+          TextSpan(
+            children: [
+              const TextSpan(
+                text: 'テーマ ',
+                style: TextStyle(color: Palette.inkSoft),
+              ),
+              TextSpan(
+                text: '${ti + 1} ',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              TextSpan(text: t.title),
+            ],
+          ),
+          style: const TextStyle(fontSize: 13, color: Palette.ink),
+        ),
         const SizedBox(height: 8),
         // 同じテーマの論点の番号。押すとその論点のテキストへ
         Wrap(
@@ -333,10 +375,18 @@ class _ChapterSheetState extends State<_ChapterSheet> {
         const SizedBox(height: 14),
         Text('${ti + 1}-${pi + 1}  ${p.title}', style: const TextStyle(fontSize: 18, height: 1.5, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
-        Text.rich(TextSpan(children: [
-          TextSpan(text: taught ? '説明済み' : 'まだ説明を受けていない', style: TextStyle(color: taught ? Palette.success : Palette.inkSoft, fontWeight: taught ? FontWeight.w700 : FontWeight.w400)),
-          if (p.questionIds.isNotEmpty) TextSpan(text: '　○× $answered/${p.questionIds.length}'),
-        ]), style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: taught ? '説明済み' : 'まだ説明を受けていない',
+                style: TextStyle(color: taught ? Palette.success : Palette.inkSoft, fontWeight: taught ? FontWeight.w700 : FontWeight.w400),
+              ),
+              if (p.questionIds.isNotEmpty) TextSpan(text: '　○× $answered/${p.questionIds.length}'),
+            ],
+          ),
+          style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
+        ),
         const SizedBox(height: 10),
         for (final s in _sentences(p.summary))
           Padding(
@@ -345,41 +395,43 @@ class _ChapterSheetState extends State<_ChapterSheet> {
                 ? Container(
                     padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
                     decoration: BoxDecoration(color: Palette.fill, borderRadius: BorderRadius.circular(6)),
-                    child: Text.rich(TextSpan(children: [
-                      const TextSpan(text: '例  ', style: TextStyle(fontWeight: FontWeight.w700, color: Palette.warning)),
-                      ...RichBody.spans(context, s.text, widget.glossary, body),
-                    ]), style: body),
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          const TextSpan(
+                            text: '例  ',
+                            style: TextStyle(fontWeight: FontWeight.w700, color: Palette.warning),
+                          ),
+                          ...RichBody.spans(context, s.text, widget.glossary, body),
+                        ],
+                      ),
+                      style: body,
+                    ),
                   )
                 : Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text('・', style: body),
-                      Expanded(child: RichBody(s.text, glossary: widget.glossary, style: body)),
+                      Expanded(
+                        child: RichBody(s.text, glossary: widget.glossary, style: body),
+                      ),
                     ],
                   ),
           ),
-        for (final f in figs) Padding(padding: const EdgeInsets.only(top: 8), child: FigureView(figure: f, shownOn: 'learn')),
+        for (final f in figs)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: FigureView(figure: f, shownOn: 'learn'),
+          ),
         const SizedBox(height: 16),
-        FilledButton(
-          onPressed: widget.canTeach ? () => Navigator.of(context).pop(TeachPoint(p)) : null,
-          child: Text(taught ? 'もう一度説明してもらう' : '先生に説明してもらう'),
-        ),
-        if (p.questionIds.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          OutlinedButton(onPressed: widget.canTeach ? () => Navigator.of(context).pop(QuizPoint(p)) : null, child: const Text('○×を解く')),
-        ],
+        FilledButton(onPressed: widget.canTeach ? () => Navigator.of(context).pop(TeachPoint(p)) : null, child: Text(taught ? 'もう一度説明してもらう' : '先生に説明してもらう')),
+        if (p.questionIds.isNotEmpty) ...[const SizedBox(height: 8), OutlinedButton(onPressed: widget.canTeach ? () => Navigator.of(context).pop(QuizPoint(p)) : null, child: const Text('○×を解く'))],
         const SizedBox(height: 16),
         Row(
           children: [
-            if (idx > 0)
-              Expanded(child: _pager('← 前の論点', all[idx - 1], CrossAxisAlignment.start))
-            else
-              const Spacer(),
+            if (idx > 0) Expanded(child: _pager('← 前の論点', all[idx - 1], CrossAxisAlignment.start)) else const Spacer(),
             const SizedBox(width: 8),
-            if (idx < all.length - 1)
-              Expanded(child: _pager('次の論点 →', all[idx + 1], CrossAxisAlignment.end))
-            else
-              const Spacer(),
+            if (idx < all.length - 1) Expanded(child: _pager('次の論点 →', all[idx + 1], CrossAxisAlignment.end)) else const Spacer(),
           ],
         ),
       ],
@@ -387,21 +439,30 @@ class _ChapterSheetState extends State<_ChapterSheet> {
   }
 
   Widget _pager(String label, OutlinePoint p, CrossAxisAlignment align) => InkWell(
-        onTap: () => _openText(p.id),
+    onTap: () => _openText(p.id),
+    borderRadius: BorderRadius.circular(8),
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 44),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        border: Border.all(color: Palette.line),
         borderRadius: BorderRadius.circular(8),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(border: Border.all(color: Palette.line), borderRadius: BorderRadius.circular(8)),
-          child: Column(
-            crossAxisAlignment: align,
-            children: [
-              Text(label, style: const TextStyle(fontSize: 12, color: Palette.inkSoft)),
-              Text(p.title, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: align == CrossAxisAlignment.end ? TextAlign.end : TextAlign.start, style: const TextStyle(fontSize: 14, color: Palette.primary)),
-            ],
+      ),
+      child: Column(
+        crossAxisAlignment: align,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 12, color: Palette.inkSoft)),
+          Text(
+            p.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: align == CrossAxisAlignment.end ? TextAlign.end : TextAlign.start,
+            style: const TextStyle(fontSize: 14, color: Palette.primary),
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 
   /// 要約を「。」で区切って1文ずつ並べる。「例：」で始まる文は例として囲む（サイトの TextPanel.svelte と同じ）
   static List<({bool example, String text})> _sentences(String summary) {

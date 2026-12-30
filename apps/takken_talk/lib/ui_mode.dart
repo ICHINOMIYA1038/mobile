@@ -16,8 +16,13 @@ class UiModeStore {
 
   static bool get isTown => mode.value == UiMode.town;
 
+  /// サーバーが新しい画面を止めている（重い不具合が出たとき）。止まっている間は全員が元の画面で、選んだ設定は消さない
+  static bool off = false;
+
   /// 保存があればそれ。無ければ、初めて開いた人だけ town にして残す
-  static Future<UiMode> decide({required bool newcomer}) async {
+  static Future<UiMode> decide({required bool newcomer, bool off = false}) async {
+    UiModeStore.off = off;
+    if (off) return mode.value = UiMode.classic;
     var m = newcomer ? UiMode.town : UiMode.classic;
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -32,13 +37,13 @@ class UiModeStore {
   }
 
   static Future<void> set(UiMode m, {required String from}) async {
-    if (mode.value == m) return;
+    if (mode.value == m || (off && m == UiMode.town)) return;
     AppInsights.logEvent('ui_mode', parameters: {'mode': m.name, 'from': from});
     await (await SharedPreferences.getInstance()).setString(_pref, m.name);
     mode.value = m;
   }
 
   /// 元の画面のホームに出す「新しい画面」の案内を閉じたか
-  static Future<bool> inviteClosed() async => (await SharedPreferences.getInstance()).getBool(_prefInvite) == true;
+  static Future<bool> inviteClosed() async => off || (await SharedPreferences.getInstance()).getBool(_prefInvite) == true;
   static Future<void> closeInvite() async => (await SharedPreferences.getInstance()).setBool(_prefInvite, true);
 }

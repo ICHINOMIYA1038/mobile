@@ -56,7 +56,11 @@ class _TownInviteState extends State<TownInvite> {
                 ],
               ),
             ),
-            IconButton(tooltip: '閉じる', onPressed: _close, icon: const Icon(Icons.close, color: Town.inkSoft)),
+            IconButton(
+              tooltip: '閉じる',
+              onPressed: _close,
+              icon: const Icon(Icons.close, color: Town.inkSoft),
+            ),
           ],
         ),
       ),

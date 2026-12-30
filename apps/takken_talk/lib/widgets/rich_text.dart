@@ -53,11 +53,13 @@ class RichBody extends StatelessWidget {
         if (seen.contains(term.name)) continue;
         seen.add(term.name);
         if (m.start > i) out.add(TextSpan(text: s.substring(i, m.start)));
-        out.add(TextSpan(
-          text: m.group(0),
-          style: const TextStyle(decoration: TextDecoration.underline, decorationStyle: TextDecorationStyle.dotted, decorationColor: Palette.primary),
-          recognizer: TapGestureRecognizer()..onTap = () => showTerm(context, term),
-        ));
+        out.add(
+          TextSpan(
+            text: m.group(0),
+            style: const TextStyle(decoration: TextDecoration.underline, decorationStyle: TextDecorationStyle.dotted, decorationColor: Palette.primary),
+            recognizer: TapGestureRecognizer()..onTap = () => showTerm(context, term),
+          ),
+        );
         i = m.end;
       }
       if (i < s.length) out.add(TextSpan(text: s.substring(i)));
@@ -71,9 +73,19 @@ class RichBody extends StatelessWidget {
       final closed = s.length >= 4 && _stray.hasMatch(s.substring(s.length - 2));
       final inner = s.substring(2, closed ? s.length - 2 : s.length);
       if (s.startsWith('*') || s.startsWith('＊')) {
-        out.add(TextSpan(text: inner, style: const TextStyle(fontWeight: FontWeight.w700)));
+        out.add(
+          TextSpan(
+            text: inner,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        );
       } else {
-        out.add(TextSpan(text: inner, style: const TextStyle(fontWeight: FontWeight.w700, backgroundColor: Palette.highlightSoft)));
+        out.add(
+          TextSpan(
+            text: inner,
+            style: const TextStyle(fontWeight: FontWeight.w700, backgroundColor: Palette.highlightSoft),
+          ),
+        );
       }
       last = m.end;
     }
@@ -84,25 +96,25 @@ class RichBody extends StatelessWidget {
 
 /// 用語の意味（下から出す）
 Future<void> showTerm(BuildContext context, Term term) => showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: Palette.paper,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(term.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.ink)),
-              const SizedBox(height: 8),
-              Text(term.short, style: const TextStyle(fontSize: 16, height: 1.7, color: Palette.ink)),
-              if (term.detail.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(term.detail, style: const TextStyle(fontSize: 14, height: 1.7, color: Palette.inkSoft)),
-              ],
-            ],
+  context: context,
+  showDragHandle: true,
+  backgroundColor: Palette.paper,
+  builder: (ctx) => SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            term.name,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.ink),
           ),
-        ),
+          const SizedBox(height: 8),
+          Text(term.short, style: const TextStyle(fontSize: 16, height: 1.7, color: Palette.ink)),
+          if (term.detail.isNotEmpty) ...[const SizedBox(height: 8), Text(term.detail, style: const TextStyle(fontSize: 14, height: 1.7, color: Palette.inkSoft))],
+        ],
       ),
-    );
+    ),
+  ),
+);

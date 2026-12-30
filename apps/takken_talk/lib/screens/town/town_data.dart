@@ -56,6 +56,25 @@ class TownBuilding {
   };
 }
 
+/// いま学んでいる章。復習の1問でほかの章を開いても、ホームの建物は変えない
+class TownPlace {
+  TownPlace._();
+  static String _key(String userId) => 'town_place_$userId';
+  static Future<String?> get(String userId) async {
+    try {
+      return (await SharedPreferences.getInstance()).getString(_key(userId));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> set(String userId, String chapterId) async {
+    try {
+      await (await SharedPreferences.getInstance()).setString(_key(userId), chapterId);
+    } catch (_) {}
+  }
+}
+
 /// きょうの会話の進み。アプリを閉じても、その日のうちは続きから
 class TownDay {
   TownDay({required this.day, this.steps = 0, Map<String, int>? before, Set<String>? wrong, this.closed = false}) : before = before ?? {}, wrong = wrong ?? {};

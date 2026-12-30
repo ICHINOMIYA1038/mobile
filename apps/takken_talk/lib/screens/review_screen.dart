@@ -28,12 +28,7 @@ class _Item {
 
   factory _Item.fromJson(Map<String, dynamic> j) {
     final c = (j['chapter'] as Map).cast<String, dynamic>();
-    return _Item(
-      question: PublicQuestion.fromJson((j['question'] as Map).cast<String, dynamic>()),
-      chapterId: c['id'] as String,
-      chapterLabel: '第${c['order']}章 ${c['short']}',
-      point: j['point'] as String?,
-    );
+    return _Item(question: PublicQuestion.fromJson((j['question'] as Map).cast<String, dynamic>()), chapterId: c['id'] as String, chapterLabel: '第${c['order']}章 ${c['short']}', point: j['point'] as String?);
   }
 
   static List<_Item> listFrom(Object? v) => ((v as List?) ?? const []).map((e) => _Item.fromJson((e as Map).cast<String, dynamic>())).toList();
@@ -191,14 +186,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                   disabled: _sending.contains(it.question.id),
                   onAnswer: (a) => _answer(it.question.id, a),
                   shownOn: 'review',
-                  onAskWhy: () => showExplainSheet(
-                    context,
-                    questionId: it.question.id,
-                    statement: it.question.statement,
-                    where: it.point ?? it.question.topic,
-                    graded: _graded[it.question.id],
-                    askNow: true,
-                  ),
+                  onAskWhy: () => showExplainSheet(context, questionId: it.question.id, statement: it.question.statement, where: it.point ?? it.question.topic, graded: _graded[it.question.id], askNow: true),
                 ),
               ],
             ),

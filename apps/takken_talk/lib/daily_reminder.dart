@@ -48,9 +48,7 @@ class DailyReminder {
       tz.setLocalLocation(tz.Location('device', [tz.minTime], [0], [tz.TimeZone(offset.inMilliseconds, isDst: false, abbreviation: 'LOCAL')]));
       await _plugin.initialize(
         // 許可は今日の分を初めて終えたときに聞く
-        const InitializationSettings(
-          iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
-        ),
+        const InitializationSettings(iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false)),
         onDidReceiveNotificationResponse: (r) => tapped.value = r.payload,
       );
       final launch = await _plugin.getNotificationAppLaunchDetails();
@@ -138,16 +136,7 @@ class DailyReminder {
   }
 
   /// 鳴らす予定。今日は、まだ終えていなくて時刻が先のときだけ
-  static List<Reminder> plan({
-    required DateTime now,
-    required int hour,
-    required int minute,
-    required bool doneToday,
-    required int size,
-    DateTime? examDate,
-    bool town = false,
-    bool recall = false,
-  }) {
+  static List<Reminder> plan({required DateTime now, required int hour, required int minute, required bool doneToday, required int size, DateTime? examDate, bool town = false, bool recall = false}) {
     final minutes = (size * 0.6).round().clamp(1, 99);
     final out = <Reminder>[];
     for (final o in offsets) {

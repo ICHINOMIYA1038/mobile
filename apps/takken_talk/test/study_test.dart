@@ -13,10 +13,7 @@ import 'package:takken_talk/state/app_state.dart';
 import 'package:takken_talk/study_draft.dart';
 import 'package:takken_talk/theme.dart';
 
-Map<String, dynamic> session({
-  String day = '2026-11-11',
-  String kind = 'starter',
-}) => {
+Map<String, dynamic> session({String day = '2026-11-11', String kind = 'starter'}) => {
   'day': day,
   'kind': kind,
   'questions': [
@@ -32,21 +29,14 @@ Map<String, dynamic> session({
   ],
 };
 
-http.Response ok(Object data) => http.Response.bytes(
-  utf8.encode(jsonEncode(data)),
-  200,
-  headers: {'content-type': 'application/json'},
-);
+http.Response ok(Object data) => http.Response.bytes(utf8.encode(jsonEncode(data)), 200, headers: {'content-type': 'application/json'});
 
 void main() {
   late List<(String, Map<String, Object>?)> events;
   final defaultLog = Funnel.log;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({
-      'ps_token': 'test',
-      'ps_user_id': 'u_test',
-    });
+    SharedPreferences.setMockInitialValues({'ps_token': 'test', 'ps_user_id': 'u_test'});
     events = [];
     Funnel.log = (name, {parameters}) async {
       events.add((name, parameters));
@@ -73,13 +63,7 @@ void main() {
       d.answers['q0'] = {'answer': true, 'correct': true};
       await d.save();
       expect((await StudyDraft.load('other', session())).answers, isEmpty);
-      expect(
-        (await StudyDraft.load(
-          'u_test',
-          session(day: '2026-11-12', kind: 'daily'),
-        )).answers,
-        isEmpty,
-      );
+      expect((await StudyDraft.load('u_test', session(day: '2026-11-12', kind: 'daily'))).answers, isEmpty);
     });
 
     test('学習者を作り直すとき、端末の3問と継続計測の記録も消す', () async {
@@ -104,10 +88,7 @@ void main() {
       await Funnel.visit('u_test', '2026-11-12');
       await Funnel.visit('u_test', '2026-11-13');
       expect(events.where((e) => e.$1 == 'study_first_started'), hasLength(1));
-      expect(
-        events.where((e) => e.$1 == 'study_first_completed'),
-        hasLength(1),
-      );
+      expect(events.where((e) => e.$1 == 'study_first_completed'), hasLength(1));
       expect(events.where((e) => e.$1 == 'study_return_d1'), hasLength(1));
     });
 
@@ -115,12 +96,7 @@ void main() {
       await Funnel.studyStarted('u_test', 'daily', '2026-11-11');
       await Funnel.studyCompleted('u_test', 'daily', '2026-11-11', 3, 3);
       await Funnel.visit('u_test', '2026-11-12');
-      expect(
-        events.where(
-          (e) => e.$1.startsWith('study_first') || e.$1 == 'study_return_d1',
-        ),
-        isEmpty,
-      );
+      expect(events.where((e) => e.$1.startsWith('study_first') || e.$1 == 'study_return_d1'), isEmpty);
     });
   });
 
@@ -143,11 +119,7 @@ void main() {
         expect(req.url.path, '/api/v1/takken/answer');
         final body = jsonDecode(req.body) as Map;
         requested.add(body['questionId'] as String);
-        return ok({
-          'correct': false,
-          'explanation': '説明を振り返りましょう。',
-          'reference': '',
-        });
+        return ok({'correct': false, 'explanation': '説明を振り返りましょう。', 'reference': ''});
       }),
     );
     await api.ensureUser();
@@ -201,7 +173,11 @@ void main() {
       baseUrl: 'http://test',
       client: MockClient((req) async {
         if (req.url.path == '/api/v1/takken/home') {
-          return ok({'pro': false, 'study': today, 'progress': {'seen': 3}});
+          return ok({
+            'pro': false,
+            'study': today,
+            'progress': {'seen': 3},
+          });
         }
         expect(req.url.path, '/api/v1/takken/study/next');
         after = req.url.queryParameters['after'];
@@ -217,7 +193,10 @@ void main() {
     await tester.pumpWidget(
       AppScope(
         state: AppState(api)..home = {'study': today},
-        child: MaterialApp(theme: buildTheme(), home: StudyScreen(draft: draft)),
+        child: MaterialApp(
+          theme: buildTheme(),
+          home: StudyScreen(draft: draft),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -248,11 +227,7 @@ void main() {
             'week': [
               {
                 'tasks': [
-                  {
-                    'type': 'kakomon',
-                    'text': '免許の問題を復習する',
-                    'chapterId': 'ch01',
-                  },
+                  {'type': 'kakomon', 'text': '免許の問題を復習する', 'chapterId': 'ch01'},
                 ],
               },
             ],
@@ -264,10 +239,7 @@ void main() {
     await tester.pumpWidget(
       AppScope(
         state: AppState(api)..me = {'pro': false},
-        child: MaterialApp(
-          theme: buildTheme(),
-          home: const PlanPreviewScreen(),
-        ),
+        child: MaterialApp(theme: buildTheme(), home: const PlanPreviewScreen()),
       ),
     );
     await tester.pumpAndSettle();

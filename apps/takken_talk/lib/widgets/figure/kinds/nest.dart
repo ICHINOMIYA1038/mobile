@@ -14,7 +14,10 @@ class NestBody extends StatelessWidget {
     return Ruled(
       children: [
         for (var i = 0; i < nodes.length; i++)
-          Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 8, bottom: i == nodes.length - 1 ? 0 : 8), child: _node(nodes[i], 0)),
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 8, bottom: i == nodes.length - 1 ? 0 : 8),
+            child: _node(nodes[i], 0),
+          ),
       ],
     );
   }
@@ -24,16 +27,27 @@ class NestBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        NumText(str(n['title']), style: bodyStyle.copyWith(fontWeight: FontWeight.w700, fontSize: depth == 0 ? fsBody : fsLabel)),
+        NumText(
+          str(n['title']),
+          style: bodyStyle.copyWith(fontWeight: FontWeight.w700, fontSize: depth == 0 ? fsBody : fsLabel),
+        ),
         if (optStr(n['note']) != null) NumText(n['note'] as String, style: subStyle),
         if (children.isNotEmpty)
           Container(
             margin: const EdgeInsets.fromLTRB(4, 6, 0, 0),
             padding: const EdgeInsets.only(left: 12),
-            decoration: const BoxDecoration(border: Border(left: BorderSide(color: Palette.lineStrong, width: 2))),
+            decoration: const BoxDecoration(
+              border: Border(left: BorderSide(color: Palette.lineStrong, width: 2)),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [for (var i = 0; i < children.length; i++) Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 4), child: _node(children[i], depth + 1))],
+              children: [
+                for (var i = 0; i < children.length; i++)
+                  Padding(
+                    padding: EdgeInsets.only(top: i == 0 ? 0 : 4),
+                    child: _node(children[i], depth + 1),
+                  ),
+              ],
             ),
           ),
       ],

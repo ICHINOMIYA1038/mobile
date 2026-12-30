@@ -100,7 +100,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) => UiModeStore.isTown
-      ? (_page == 0 ? TownTalkScreen(chapterId: _opening?['chapterId'] as String? ?? 'ch01', opening: _opening, onLeave: () => _go(1)) : Theme(data: Town.theme(context), child: Builder(builder: _setup)))
+      ? (_page == 0
+            ? TownTalkScreen(chapterId: _opening?['chapterId'] as String? ?? 'ch01', opening: _opening, onLeave: () => _go(1))
+            : Theme(
+                data: Town.theme(context),
+                child: Builder(builder: _setup),
+              ))
       : _page == 0
       ? LearnScreen(chapterId: _opening?['chapterId'] as String? ?? 'ch01', opening: _opening, onLeave: () => _go(1))
       : _setup(context);

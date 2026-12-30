@@ -16,54 +16,54 @@ import 'package:takken_talk/state/app_state.dart';
 http.Response _json(Object body, [int status = 200]) => http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json'});
 
 Map<String, Object?> _q(int no) => {
-      'id': 'm$no',
-      'no': no,
-      'subject': no <= 2 ? 'gyoho' : 'kenri',
-      'subjectLabel': no <= 2 ? '宅建業法' : '権利関係',
-      'ask': 'correct',
-      'stem': '次の記述のうち、正しいものはどれか。',
-      'options': ['問$no の肢一', '問$no の肢二', '問$no の肢三', '問$no の肢四'],
-      'origin': '令和6年度 問$no',
-      'chapterId': 'ch01',
-    };
+  'id': 'm$no',
+  'no': no,
+  'subject': no <= 2 ? 'gyoho' : 'kenri',
+  'subjectLabel': no <= 2 ? '宅建業法' : '権利関係',
+  'ask': 'correct',
+  'stem': '次の記述のうち、正しいものはどれか。',
+  'options': ['問$no の肢一', '問$no の肢二', '問$no の肢三', '問$no の肢四'],
+  'origin': '令和6年度 問$no',
+  'chapterId': 'ch01',
+};
 
 Map<String, Object?> _exam({int n = 3}) => {
-      'id': 'x1',
-      'kind': 'choice',
-      'seconds': 7200,
-      'minutes': 120,
-      'total': n,
-      'passLine': 36,
-      'free': true,
-      'freeLeft': 0,
-      'questions': [for (var i = 1; i <= n; i++) _q(i)],
-    };
+  'id': 'x1',
+  'kind': 'choice',
+  'seconds': 7200,
+  'minutes': 120,
+  'total': n,
+  'passLine': 36,
+  'free': true,
+  'freeLeft': 0,
+  'questions': [for (var i = 1; i <= n; i++) _q(i)],
+};
 
 Map<String, Object?> _result(Map<String, dynamic> answers, {int score = 37}) => {
-      ..._exam(),
-      'finishedAt': 1000,
-      'spentSeconds': 6120,
-      'score': score,
-      'total': 50,
-      'passed': score >= 36,
-      'bySubject': [
-        {'key': 'gyoho', 'label': '宅建業法', 'correct': 2, 'total': 2},
-        {'key': 'kenri', 'label': '権利関係', 'correct': 0, 'total': 1},
-      ],
-      'review': '50問中$score問正解。',
-      'questions': [
-        for (var i = 1; i <= 3; i++)
-          {
-            ..._q(i),
-            'choice': answers['m$i'],
-            'answer': i == 3 ? 4 : answers['m$i'],
-            'correct': i != 3 && answers['m$i'] != null,
-            'optionNotes': [
-              for (var k = 1; k <= 4; k++) {'questionId': 'q$i$k', 'truth': k == (i == 3 ? 4 : answers['m$i']), 'explanation': '問$i 肢$k の解説', 'reference': '宅建業法3条', 'pointId': 'p1', 'chapterId': 'ch01'},
-            ],
-          },
-      ],
-    };
+  ..._exam(),
+  'finishedAt': 1000,
+  'spentSeconds': 6120,
+  'score': score,
+  'total': 50,
+  'passed': score >= 36,
+  'bySubject': [
+    {'key': 'gyoho', 'label': '宅建業法', 'correct': 2, 'total': 2},
+    {'key': 'kenri', 'label': '権利関係', 'correct': 0, 'total': 1},
+  ],
+  'review': '50問中$score問正解。',
+  'questions': [
+    for (var i = 1; i <= 3; i++)
+      {
+        ..._q(i),
+        'choice': answers['m$i'],
+        'answer': i == 3 ? 4 : answers['m$i'],
+        'correct': i != 3 && answers['m$i'] != null,
+        'optionNotes': [
+          for (var k = 1; k <= 4; k++) {'questionId': 'q$i$k', 'truth': k == (i == 3 ? 4 : answers['m$i']), 'explanation': '問$i 肢$k の解説', 'reference': '宅建業法3条', 'pointId': 'p1', 'chapterId': 'ch01'},
+        ],
+      },
+  ],
+};
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({'ps_token': 't', 'ps_user_id': 'u_1'}));
@@ -87,7 +87,12 @@ void main() {
         ]),
         '権利',
       );
-      expect(weakestSubject([{'label': '税', 'correct': 3, 'total': 3}]), isNull);
+      expect(
+        weakestSubject([
+          {'label': '税', 'correct': 3, 'total': 3},
+        ]),
+        isNull,
+      );
     });
   });
 
@@ -105,7 +110,19 @@ void main() {
             calls.add('${req.method} ${req.url.path}');
             final path = req.url.path;
             if (path.endsWith('/mock4') && req.method == 'GET') {
-              return _json({'pro': pro, 'freeLeft': freeLeft, 'canStart': pro || freeLeft > 0, 'size': 50, 'minutes': 120, 'passLine': 36, 'plan': [{'key': 'gyoho', 'label': '宅建業法', 'planned': 20}], 'history': <Object>[], 'open': open});
+              return _json({
+                'pro': pro,
+                'freeLeft': freeLeft,
+                'canStart': pro || freeLeft > 0,
+                'size': 50,
+                'minutes': 120,
+                'passLine': 36,
+                'plan': [
+                  {'key': 'gyoho', 'label': '宅建業法', 'planned': 20},
+                ],
+                'history': <Object>[],
+                'open': open,
+              });
             }
             if (path.endsWith('/mock4') && req.method == 'POST') {
               if (!pro && freeLeft <= 0) return _json({'error': 'pro_required', 'freeLeft': 0, 'message': '無料の模擬試験は1回までです。'}, 403);
@@ -124,7 +141,12 @@ void main() {
 
     Future<void> pump(WidgetTester tester, AppState state, Widget home) async {
       await state.api.ensureUser();
-      await tester.pumpWidget(AppScope(state: state, child: MaterialApp(home: home)));
+      await tester.pumpWidget(
+        AppScope(
+          state: state,
+          child: MaterialApp(home: home),
+        ),
+      );
       await tester.pump();
     }
 

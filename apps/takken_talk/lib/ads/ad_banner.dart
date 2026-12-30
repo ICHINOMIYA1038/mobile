@@ -71,12 +71,19 @@ class _AdBannerState extends State<AdBanner> {
           padding: EdgeInsets.symmetric(vertical: 2),
           child: Text('広告', style: TextStyle(fontSize: 11, color: Palette.inkFaint)),
         ),
-        SizedBox(width: banner.size.width.toDouble(), height: banner.size.height.toDouble(), child: AdWidget(ad: banner)),
+        SizedBox(
+          width: banner.size.width.toDouble(),
+          height: banner.size.height.toDouble(),
+          child: AdWidget(ad: banner),
+        ),
       ],
     );
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(color: Palette.desk, border: Border(top: BorderSide(color: Palette.line))),
+      decoration: const BoxDecoration(
+        color: Palette.desk,
+        border: Border(top: BorderSide(color: Palette.line)),
+      ),
       child: widget.safeArea ? SafeArea(top: false, child: body) : body,
     );
   }

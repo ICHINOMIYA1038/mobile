@@ -69,11 +69,14 @@ class _KakomonScreenState extends State<KakomonScreen> {
           ? Center(
               child: _error == null
                   ? const CircularProgressIndicator()
-                  : Column(mainAxisSize: MainAxisSize.min, children: [
-                      const Text('読み込めませんでした。', style: TextStyle(color: Palette.inkSoft)),
-                      const SizedBox(height: 12),
-                      OutlinedButton(onPressed: _load, child: const Text('もう一度')),
-                    ]),
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('読み込めませんでした。', style: TextStyle(color: Palette.inkSoft)),
+                        const SizedBox(height: 12),
+                        OutlinedButton(onPressed: _load, child: const Text('もう一度')),
+                      ],
+                    ),
             )
           : RefreshIndicator(onRefresh: _load, child: _list(d)),
     );
@@ -93,15 +96,15 @@ class _KakomonScreenState extends State<KakomonScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                '本試験（平成27〜令和7年度）の選択肢を1つずつ、○×の問題にしました。問題の文は当サイトで作り直し、出典の年度・問・肢を付けています。答え合わせはその場で済み、1日に話せる回数は減りません。',
-                style: TextStyle(fontSize: 14, height: 1.7, color: Palette.inkSoft),
-              ),
+              const Text('本試験（平成27〜令和7年度）の選択肢を1つずつ、○×の問題にしました。問題の文は当サイトで作り直し、出典の年度・問・肢を付けています。答え合わせはその場で済み、1日に話せる回数は減りません。', style: TextStyle(fontSize: 14, height: 1.7, color: Palette.inkSoft)),
               if (all.total == 0)
                 Container(
                   margin: const EdgeInsets.only(top: 24),
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(border: Border.all(color: Palette.lineStrong), borderRadius: BorderRadius.circular(4)),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Palette.lineStrong),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                   child: const Text('過去問の問題を準備しています。もうしばらくお待ちください。', style: TextStyle(color: Palette.inkSoft)),
                 )
               else ...[
@@ -119,10 +122,7 @@ class _KakomonScreenState extends State<KakomonScreen> {
                 const SizedBox(height: 12),
                 if (by == 'chapter') ...[
                   const Text('「学ぶ」の章と同じ分け方です。会話で学んだ章の過去問を、論点の順に解けます。', style: TextStyle(fontSize: 13, height: 1.6, color: Palette.inkSoft)),
-                  for (final (i, c) in chapters.indexed) ...[
-                    if (i == 0 || chapters[i - 1]['subject'] != c['subject']) _Heading(c['subject'] as String? ?? '', top: i == 0 ? 12 : 20),
-                    _Row(_SetRow.from(c), onOpen: _open),
-                  ],
+                  for (final (i, c) in chapters.indexed) ...[if (i == 0 || chapters[i - 1]['subject'] != c['subject']) _Heading(c['subject'] as String? ?? '', top: i == 0 ? 12 : 20), _Row(_SetRow.from(c), onOpen: _open)],
                 ] else if (by == 'exam') ...[
                   for (final s in exams) _Row(s, onOpen: _open),
                 ] else ...[
@@ -164,9 +164,12 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.only(top: top, bottom: 8),
-        child: Text(text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.ink)),
-      );
+    padding: EdgeInsets.only(top: top, bottom: 8),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.ink),
+    ),
+  );
 }
 
 /// 1行目に回の名前と問題数、2行目に進み具合の線と数字。まちがえた問題があれば、その問題だけを解く入口を下に
@@ -192,28 +195,27 @@ class _Row extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(children: [
-                      Expanded(child: Text(s.label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink))),
-                      Text('${s.total}問', style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
-                    ]),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            s.label,
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink),
+                          ),
+                        ),
+                        Text('${s.total}問', style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
+                      ],
+                    ),
                     const SizedBox(height: 8),
                     Semantics(
                       label: '解いた ${s.answered}/${s.total}問',
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(3),
-                        child: LinearProgressIndicator(
-                          value: s.total == 0 ? 0 : s.answered / s.total,
-                          minHeight: 6,
-                          backgroundColor: Palette.fillStrong,
-                          color: Palette.primary,
-                        ),
+                        child: LinearProgressIndicator(value: s.total == 0 ? 0 : s.answered / s.total, minHeight: 6, backgroundColor: Palette.fillStrong, color: Palette.primary),
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      s.answered > 0 ? '解いた ${s.answered}・正解 ${s.correct}' : 'まだ解いていない',
-                      style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
-                    ),
+                    Text(s.answered > 0 ? '解いた ${s.answered}・正解 ${s.correct}' : 'まだ解いていない', style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
                   ],
                 ),
               ),
@@ -225,8 +227,13 @@ class _Row extends StatelessWidget {
                   constraints: const BoxConstraints(minHeight: 44),
                   alignment: Alignment.centerLeft,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: const BoxDecoration(border: Border(top: BorderSide(color: Palette.line))),
-                  child: Text('まちがえた $wrong問', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.danger)),
+                  decoration: const BoxDecoration(
+                    border: Border(top: BorderSide(color: Palette.line)),
+                  ),
+                  child: Text(
+                    'まちがえた $wrong問',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.danger),
+                  ),
                 ),
               ),
           ],

@@ -26,16 +26,28 @@ class FlowBody extends StatelessWidget {
                     width: 26,
                     height: 26,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: Palette.paper, border: Border.all(color: Palette.columns[0], width: 2)),
-                    child: Text('${i + 1}', style: TextStyle(fontSize: fsSub, height: 1, fontWeight: FontWeight.w700, color: Palette.columns[0])),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Palette.paper,
+                      border: Border.all(color: Palette.columns[0], width: 2),
+                    ),
+                    child: Text(
+                      '${i + 1}',
+                      style: TextStyle(fontSize: fsSub, height: 1, fontWeight: FontWeight.w700, color: Palette.columns[0]),
+                    ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text.rich(
-                      TextSpan(children: [
-                        TextSpan(children: numSpans(str(steps[i]['title'])), style: const TextStyle(fontWeight: FontWeight.w700)),
-                        if (optStr(steps[i]['detail']) != null) TextSpan(text: '\n', style: subStyle, children: numSpans(steps[i]['detail'] as String)),
-                      ]),
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            children: numSpans(str(steps[i]['title'])),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          if (optStr(steps[i]['detail']) != null) TextSpan(text: '\n', style: subStyle, children: numSpans(steps[i]['detail'] as String)),
+                        ],
+                      ),
                       style: bodyStyle,
                     ),
                   ),

@@ -28,14 +28,7 @@ class FigureView extends StatelessWidget {
     final body = nativeFigureBody(figure);
     if (body == null) {
       // WebView の側が見出し・ポイントまで描くので、ここではお気に入りと意見の欄だけ足す
-      return _Frame(
-        figure: figure,
-        favorite: favorite,
-        feedback: feedback,
-        shownOn: shownOn,
-        showTitle: false,
-        child: _EmbeddedFigure(figure.id),
-      );
+      return _Frame(figure: figure, favorite: favorite, feedback: feedback, shownOn: shownOn, showTitle: false, child: _EmbeddedFigure(figure.id));
     }
     return _Frame(
       figure: figure,
@@ -50,12 +43,19 @@ class FigureView extends StatelessWidget {
           if ((figure.note ?? '').isNotEmpty)
             Container(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Palette.line))),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: Palette.line)),
+              ),
               child: Text.rich(
-                TextSpan(children: [
-                  const TextSpan(text: 'ポイント  ', style: TextStyle(fontWeight: FontWeight.w700, color: Palette.warning)),
-                  ...RichBody.spans(context, figure.note!, const [], const TextStyle(fontSize: 14, height: 1.7, color: Palette.ink)),
-                ]),
+                TextSpan(
+                  children: [
+                    const TextSpan(
+                      text: 'ポイント  ',
+                      style: TextStyle(fontWeight: FontWeight.w700, color: Palette.warning),
+                    ),
+                    ...RichBody.spans(context, figure.note!, const [], const TextStyle(fontSize: 14, height: 1.7, color: Palette.ink)),
+                  ],
+                ),
                 style: const TextStyle(fontSize: 14, height: 1.7, color: Palette.ink),
               ),
             ),
@@ -79,7 +79,11 @@ class _Frame extends StatelessWidget {
     final state = AppScope.of(context);
     final fav = state.figureFavs.contains(figure.id);
     return Container(
-      decoration: BoxDecoration(color: Palette.paper, border: Border.all(color: Palette.line), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(
+        color: Palette.paper,
+        border: Border.all(color: Palette.line),
+        borderRadius: BorderRadius.circular(10),
+      ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -90,7 +94,14 @@ class _Frame extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: showTitle ? Text(figure.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.5, color: Palette.ink)) : const SizedBox()),
+                  Expanded(
+                    child: showTitle
+                        ? Text(
+                            figure.title,
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.5, color: Palette.ink),
+                          )
+                        : const SizedBox(),
+                  ),
                   if (favorite) _FavButton(on: fav, onTap: () => state.toggleFigureFav(figure.id, !fav)),
                 ],
               ),
@@ -110,23 +121,23 @@ class _FavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        toggled: on,
-        child: InkWell(
-          onTap: onTap,
+    button: true,
+    toggled: on,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 32),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: on ? Palette.warningSoft : Palette.paper,
+          border: Border.all(color: on ? Palette.warning : Palette.lineStrong),
           borderRadius: BorderRadius.circular(999),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 32),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: on ? Palette.warningSoft : Palette.paper,
-              border: Border.all(color: on ? Palette.warning : Palette.lineStrong),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(on ? '★ お気に入り' : '☆ お気に入り', style: TextStyle(fontSize: 13, color: on ? Palette.warning : Palette.inkSoft)),
-          ),
         ),
-      );
+        child: Text(on ? '★ お気に入り' : '☆ お気に入り', style: TextStyle(fontSize: 13, color: on ? Palette.warning : Palette.inkSoft)),
+      ),
+    ),
+  );
 }
 
 /// 「この図は わかりやすい／わかりにくい／間違いがある／こうしてほしい」（サイトの FigureFeedback.svelte）
@@ -140,11 +151,7 @@ class _FigureFeedback extends StatefulWidget {
 }
 
 class _FigureFeedbackState extends State<_FigureFeedback> {
-  static const _ask = {
-    'unclear': ('わかりにくい', 'どこが分かりにくいですか？（例: 矢印の意味、どこを見ればいいか）'),
-    'wrong': ('間違いがある', 'どこが間違っていますか？（数字・条文など）'),
-    'idea': ('こうしてほしい', 'こんな図・説明があると分かりやすい、など'),
-  };
+  static const _ask = {'unclear': ('わかりにくい', 'どこが分かりにくいですか？（例: 矢印の意味、どこを見ればいいか）'), 'wrong': ('間違いがある', 'どこが間違っていますか？（数字・条文など）'), 'idea': ('こうしてほしい', 'こんな図・説明があると分かりやすい、など')};
   bool _done = false;
 
   Future<void> _send(String rating, [String? note]) async {
@@ -172,7 +179,13 @@ class _FigureFeedbackState extends State<_FigureFeedback> {
             children: [
               Text('この図は${_ask[rating]!.$1}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               const SizedBox(height: 12),
-              TextField(controller: controller, autofocus: true, maxLines: 3, maxLength: 1000, decoration: InputDecoration(hintText: _ask[rating]!.$2, border: const OutlineInputBorder())),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                maxLines: 3,
+                maxLength: 1000,
+                decoration: InputDecoration(hintText: _ask[rating]!.$2, border: const OutlineInputBorder()),
+              ),
               const SizedBox(height: 8),
               FilledButton(onPressed: () => Navigator.of(ctx).pop(controller.text.trim()), child: const Text('送る')),
             ],
@@ -189,15 +202,30 @@ class _FigureFeedbackState extends State<_FigureFeedback> {
     const style = TextStyle(fontSize: 13, color: Palette.inkSoft, decoration: TextDecoration.underline);
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 2, 10, 4),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: Palette.line))),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: Palette.line)),
+      ),
       child: _done
-          ? const Padding(padding: EdgeInsets.all(8), child: Text('ありがとうございます。図を直すのに使います。', style: TextStyle(fontSize: 13, color: Palette.success)))
+          ? const Padding(
+              padding: EdgeInsets.all(8),
+              child: Text('ありがとうございます。図を直すのに使います。', style: TextStyle(fontSize: 13, color: Palette.success)),
+            )
           : Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('この図は', style: TextStyle(fontSize: 13, color: Palette.inkFaint))),
-                TextButton(onPressed: () => _send('clear'), child: const Text('わかりやすい', style: style)),
-                for (final e in _ask.entries) TextButton(onPressed: () => _askNote(e.key), child: Text(e.value.$1, style: style)),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4),
+                  child: Text('この図は', style: TextStyle(fontSize: 13, color: Palette.inkFaint)),
+                ),
+                TextButton(
+                  onPressed: () => _send('clear'),
+                  child: const Text('わかりやすい', style: style),
+                ),
+                for (final e in _ask.entries)
+                  TextButton(
+                    onPressed: () => _askNote(e.key),
+                    child: Text(e.value.$1, style: style),
+                  ),
               ],
             ),
     );
@@ -224,33 +252,38 @@ class _EmbeddedFigureState extends State<_EmbeddedFigure> {
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Palette.paper)
-      ..addJavaScriptChannel('FigureHeight', onMessageReceived: (m) {
-        final h = double.tryParse(m.message);
-        if (h != null && h > 0 && mounted) {
-          setState(() {
-            _height = h;
-            _loaded = true;
-          });
-        }
-      })
-      ..setNavigationDelegate(NavigationDelegate(
-        // 図の中のリンクでよそへ行かない
-        onNavigationRequest: (req) => req.url.contains('/embed/figure/') ? NavigationDecision.navigate : NavigationDecision.prevent,
-      ))
+      ..addJavaScriptChannel(
+        'FigureHeight',
+        onMessageReceived: (m) {
+          final h = double.tryParse(m.message);
+          if (h != null && h > 0 && mounted) {
+            setState(() {
+              _height = h;
+              _loaded = true;
+            });
+          }
+        },
+      )
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          // 図の中のリンクでよそへ行かない
+          onNavigationRequest: (req) => req.url.contains('/embed/figure/') ? NavigationDecision.navigate : NavigationDecision.prevent,
+        ),
+      )
       ..loadRequest(Uri.parse('${AppConfig.apiBase}/${AppConfig.exam}/embed/figure/${Uri.encodeComponent(widget.id)}'));
   }
 
   @override
   Widget build(BuildContext context) => AnimatedSize(
-        duration: const Duration(milliseconds: 150),
-        child: SizedBox(
-          height: _height,
-          child: Stack(
-            children: [
-              WebViewWidget(controller: _controller),
-              if (!_loaded) const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-            ],
-          ),
-        ),
-      );
+    duration: const Duration(milliseconds: 150),
+    child: SizedBox(
+      height: _height,
+      child: Stack(
+        children: [
+          WebViewWidget(controller: _controller),
+          if (!_loaded) const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        ],
+      ),
+    ),
+  );
 }

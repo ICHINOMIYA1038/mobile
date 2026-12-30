@@ -110,22 +110,30 @@ class _QuestionCardState extends State<QuestionCard> with SingleTickerProviderSt
     final g = widget.graded;
     final bookmarked = state.bookmarks.contains(question.id);
     return Container(
-      decoration: BoxDecoration(color: Palette.paper, border: Border.all(color: Palette.lineStrong), borderRadius: BorderRadius.circular(4)),
+      decoration: BoxDecoration(
+        color: Palette.paper,
+        border: Border.all(color: Palette.lineStrong),
+        borderRadius: BorderRadius.circular(4),
+      ),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
             padding: const EdgeInsets.only(bottom: 6),
-            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Palette.line))),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Palette.line)),
+            ),
             child: Row(
               children: [
-                Expanded(child: Text(question.topic, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.primary))),
+                Expanded(
+                  child: Text(
+                    question.topic,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.primary),
+                  ),
+                ),
                 Text('難易度 ${'★' * question.difficulty}', style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
-                if (widget.showBookmark) ...[
-                  const SizedBox(width: 8),
-                  _BookmarkButton(on: bookmarked, onTap: () => state.toggleBookmark(question.id, !bookmarked)),
-                ],
+                if (widget.showBookmark) ...[const SizedBox(width: 8), _BookmarkButton(on: bookmarked, onTap: () => state.toggleBookmark(question.id, !bookmarked))],
               ],
             ),
           ),
@@ -133,11 +141,16 @@ class _QuestionCardState extends State<QuestionCard> with SingleTickerProviderSt
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text.rich(
-                TextSpan(children: [
-                  const WidgetSpan(alignment: PlaceholderAlignment.middle, child: _Tag('過去問')),
-                  TextSpan(text: ' ${question.origin}'),
-                  const TextSpan(text: ' の論点（文は作り直し）', style: TextStyle(color: Palette.inkFaint)),
-                ]),
+                TextSpan(
+                  children: [
+                    const WidgetSpan(alignment: PlaceholderAlignment.middle, child: _Tag('過去問')),
+                    TextSpan(text: ' ${question.origin}'),
+                    const TextSpan(
+                      text: ' の論点（文は作り直し）',
+                      style: TextStyle(color: Palette.inkFaint),
+                    ),
+                  ],
+                ),
                 style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
               ),
             ),
@@ -147,9 +160,13 @@ class _QuestionCardState extends State<QuestionCard> with SingleTickerProviderSt
           if (g == null)
             Row(
               children: [
-                Expanded(child: _OxButton(mark: '○', label: '正しい', onTap: widget.disabled ? null : () => widget.onAnswer?.call(true))),
+                Expanded(
+                  child: _OxButton(mark: '○', label: '正しい', onTap: widget.disabled ? null : () => widget.onAnswer?.call(true)),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _OxButton(mark: '×', label: '誤り', onTap: widget.disabled ? null : () => widget.onAnswer?.call(false))),
+                Expanded(
+                  child: _OxButton(mark: '×', label: '誤り', onTap: widget.disabled ? null : () => widget.onAnswer?.call(false)),
+                ),
               ],
             )
           else ...[
@@ -157,9 +174,13 @@ class _QuestionCardState extends State<QuestionCard> with SingleTickerProviderSt
               trigger: _shakes,
               child: Row(
                 children: [
-                  Expanded(child: _OxAnswered(mark: '○', chosen: g.answer, right: g.rightAnswer, pen: _pen)),
+                  Expanded(
+                    child: _OxAnswered(mark: '○', chosen: g.answer, right: g.rightAnswer, pen: _pen),
+                  ),
                   const SizedBox(width: 12),
-                  Expanded(child: _OxAnswered(mark: '×', chosen: !g.answer, right: !g.rightAnswer, pen: _pen)),
+                  Expanded(
+                    child: _OxAnswered(mark: '×', chosen: !g.answer, right: !g.rightAnswer, pen: _pen),
+                  ),
                 ],
               ),
             ),
@@ -180,23 +201,21 @@ class _QuestionCardState extends State<QuestionCard> with SingleTickerProviderSt
               _Steps(graded: g, glossary: widget.glossary, related: widget.related),
             if (!g.correct && widget.onAskWhy != null) ...[
               const SizedBox(height: 12),
-              FilledButton.icon(
-                key: const ValueKey('ask_why'),
-                onPressed: widget.onAskWhy,
-                icon: const Icon(Icons.forum_outlined, size: 20),
-                label: Text('なぜ「${g.rightAnswer ? '○' : '×'}」なの？'),
-              ),
+              FilledButton.icon(key: const ValueKey('ask_why'), onPressed: widget.onAskWhy, icon: const Icon(Icons.forum_outlined, size: 20), label: Text('なぜ「${g.rightAnswer ? '○' : '×'}」なの？')),
             ],
           ],
           if (!widget.foldSteps || _unfolded)
             Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: () => showQuestionReport(context, questionId: question.id, myAnswer: g?.answer, shownOn: widget.shownOn),
-              style: TextButton.styleFrom(foregroundColor: Palette.inkFaint, textStyle: const TextStyle(fontSize: 13, decoration: TextDecoration.underline)),
-              child: const Text('この問題を報告'),
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => showQuestionReport(context, questionId: question.id, myAnswer: g?.answer, shownOn: widget.shownOn),
+                style: TextButton.styleFrom(
+                  foregroundColor: Palette.inkFaint,
+                  textStyle: const TextStyle(fontSize: 13, decoration: TextDecoration.underline),
+                ),
+                child: const Text('この問題を報告'),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -212,32 +231,40 @@ class _OxButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        enabled: onTap != null,
-        child: Opacity(
-          opacity: onTap == null ? 0.5 : 1,
-          child: Pressable(
-            onTap: onTap,
-            haptic: false,
-            child: Container(
-              height: 76,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: Palette.paper,
-                border: Border.all(color: Palette.lineStrong, width: 2),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: mark, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1)),
-                  TextSpan(text: ' $label', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.inkSoft)),
-                ]),
-                style: const TextStyle(color: Palette.ink),
-              ),
+    button: true,
+    enabled: onTap != null,
+    child: Opacity(
+      opacity: onTap == null ? 0.5 : 1,
+      child: Pressable(
+        onTap: onTap,
+        haptic: false,
+        child: Container(
+          height: 76,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Palette.paper,
+            border: Border.all(color: Palette.lineStrong, width: 2),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: mark,
+                  style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1),
+                ),
+                TextSpan(
+                  text: ' $label',
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.inkSoft),
+                ),
+              ],
             ),
+            style: const TextStyle(color: Palette.ink),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// 答えたあとの札。正しい方に赤ペンの丸。選んだ方がまちがいなら、赤い斜線
@@ -268,7 +295,10 @@ class _OxAnswered extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Text(mark, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1, color: right || chosen ? Palette.ink : Palette.inkFaint)),
+                Text(
+                  mark,
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1, color: right || chosen ? Palette.ink : Palette.inkFaint),
+                ),
                 if (right)
                   Positioned.fill(
                     child: AnimatedBuilder(
@@ -277,7 +307,10 @@ class _OxAnswered extends StatelessWidget {
                     ),
                   ),
                 if (wrongPick)
-                  const Positioned(right: 14, child: CustomPaint(size: Size(26, 26), painter: _RedSlash())),
+                  const Positioned(
+                    right: 14,
+                    child: CustomPaint(size: Size(26, 26), painter: _RedSlash()),
+                  ),
               ],
             ),
           ),
@@ -356,15 +389,29 @@ class _Steps extends StatelessWidget {
     final rows = <(String, Widget)>[
       (
         '結論',
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text.rich(TextSpan(children: [
-            TextSpan(text: ok ? '正解' : '不正解', style: TextStyle(fontWeight: FontWeight.w700, color: ok ? Palette.success : Palette.danger)),
-            const TextSpan(text: '　答えは '),
-            TextSpan(text: right, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.hanamaru)),
-            if (s.verdict.isNotEmpty) TextSpan(text: '（${s.verdict}）'),
-          ]), style: body),
-          if (s.conclusion.isNotEmpty) RichBody(s.conclusion, glossary: glossary, style: body),
-        ]),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: ok ? '正解' : '不正解',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: ok ? Palette.success : Palette.danger),
+                  ),
+                  const TextSpan(text: '　答えは '),
+                  TextSpan(
+                    text: right,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.hanamaru),
+                  ),
+                  if (s.verdict.isNotEmpty) TextSpan(text: '（${s.verdict}）'),
+                ],
+              ),
+              style: body,
+            ),
+            if (s.conclusion.isNotEmpty) RichBody(s.conclusion, glossary: glossary, style: body),
+          ],
+        ),
       ),
       if (s.basis != null) ('根拠', Text(s.basis!, style: const TextStyle(fontSize: 14, height: 1.7, color: Palette.inkSoft))),
       if (s.trap != null) ('ひっかけ', RichBody(s.trap!, glossary: glossary, style: body)),
@@ -386,7 +433,10 @@ class _Steps extends StatelessWidget {
                     width: 64,
                     child: Padding(
                       padding: const EdgeInsets.only(top: 3),
-                      child: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.inkSoft)),
+                      child: Text(
+                        label,
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.inkSoft),
+                      ),
                     ),
                   ),
                   Expanded(child: child),
@@ -406,23 +456,23 @@ class _BookmarkButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        toggled: on,
-        child: InkWell(
-          onTap: onTap,
+    button: true,
+    toggled: on,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 32),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: on ? Palette.warningSoft : Palette.paper,
+          border: Border.all(color: on ? Palette.warning : Palette.lineStrong),
           borderRadius: BorderRadius.circular(999),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 32),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: on ? Palette.warningSoft : Palette.paper,
-              border: Border.all(color: on ? Palette.warning : Palette.lineStrong),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(on ? '★ 復習に入れた' : '☆ あとで復習', style: TextStyle(fontSize: 13, color: on ? Palette.warning : Palette.inkSoft)),
-          ),
         ),
-      );
+        child: Text(on ? '★ 復習に入れた' : '☆ あとで復習', style: TextStyle(fontSize: 13, color: on ? Palette.warning : Palette.inkSoft)),
+      ),
+    ),
+  );
 }
 
 class _Tag extends StatelessWidget {
@@ -431,8 +481,11 @@ class _Tag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7),
-        decoration: BoxDecoration(color: Palette.primarySoft, borderRadius: BorderRadius.circular(4)),
-        child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.primaryStrong)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 7),
+    decoration: BoxDecoration(color: Palette.primarySoft, borderRadius: BorderRadius.circular(4)),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.primaryStrong),
+    ),
+  );
 }

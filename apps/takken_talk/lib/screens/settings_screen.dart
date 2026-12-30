@@ -299,8 +299,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ListTile(
                           minTileHeight: 52,
                           leading: const Icon(Icons.schedule, color: Palette.primary),
-                          title: Text(hhmm(_remindAt.$1, _remindAt.$2), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
-                          trailing: const Text('変える', style: TextStyle(color: Palette.primary, fontWeight: FontWeight.w600)),
+                          title: Text(
+                            hhmm(_remindAt.$1, _remindAt.$2),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
+                          ),
+                          trailing: const Text(
+                            '変える',
+                            style: TextStyle(color: Palette.primary, fontWeight: FontWeight.w600),
+                          ),
                           onTap: _pickRemindTime,
                         ),
                       ],
@@ -368,8 +374,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: ListTile(
                   minTileHeight: 52,
                   leading: const Icon(Icons.workspace_premium_outlined, color: Palette.primary),
-                  title: Text(state.me?['pro'] == true ? 'Pro（1日${state.me?['proCap'] ?? ''}回まで）' : '広告をなくす・AI と話せる回数を増やす',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  title: Text(state.me?['pro'] == true ? 'Pro（1日${state.me?['proCap'] ?? ''}回まで）' : '広告をなくす・AI と話せる回数を増やす', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => ProScreen.show(context, reason: 'settings'),
                 ),
@@ -395,17 +400,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
 
               const SizedBox(height: 20),
-              Card(
-                child: Column(
-                  children: [
-                    _LinkTile('プライバシーポリシー', AppConfig.privacyPolicyUrl),
-                    const Divider(height: 1),
-                    _LinkTile('利用規約', AppConfig.termsUrl),
-                    const Divider(height: 1),
-                    _LinkTile('サポート', AppConfig.supportUrl),
-                  ],
-                ),
-              ),
+              Card(child: Column(children: [_LinkTile('プライバシーポリシー', AppConfig.privacyPolicyUrl), const Divider(height: 1), _LinkTile('利用規約', AppConfig.termsUrl), const Divider(height: 1), _LinkTile('サポート', AppConfig.supportUrl)])),
             ],
           ),
         ),

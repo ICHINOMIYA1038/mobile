@@ -49,8 +49,21 @@ void main() {
     Map<String, dynamic> plan() => {
       'createdAt': 1,
       'week': [
-        {'date': '2026-10-21', 'doneCount': 1, 'tasks': [{'id': 'd0t0', 'done': true}, {'id': 'd0t1', 'done': false}]},
-        {'date': '2026-10-22', 'doneCount': 0, 'tasks': [{'id': 'd1t1', 'done': false}]},
+        {
+          'date': '2026-10-21',
+          'doneCount': 1,
+          'tasks': [
+            {'id': 'd0t0', 'done': true},
+            {'id': 'd0t1', 'done': false},
+          ],
+        },
+        {
+          'date': '2026-10-22',
+          'doneCount': 0,
+          'tasks': [
+            {'id': 'd1t1', 'done': false},
+          ],
+        },
       ],
     };
 
@@ -77,7 +90,14 @@ void main() {
     });
 
     test('今日の予定（tasks がじかにある形）', () {
-      final t = {'planAt': 1, 'doneCount': 0, 'tasks': [{'id': 'a', 'done': false}, {'id': 'b', 'done': false}]};
+      final t = {
+        'planAt': 1,
+        'doneCount': 0,
+        'tasks': [
+          {'id': 'a', 'done': false},
+          {'id': 'b', 'done': false},
+        ],
+      };
       final u = checkedToday(t, 'b', true);
       expect(u['doneCount'], 1);
       expect(t['doneCount'], 0);

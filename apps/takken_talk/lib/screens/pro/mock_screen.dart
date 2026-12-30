@@ -76,7 +76,12 @@ class _MockIntroScreenState extends State<MockIntroScreen> {
   }
 
   Future<void> _openExam(Map<String, dynamic> exam, {MockDraft? draft}) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MockExamScreen(exam: exam, draft: draft), settings: const RouteSettings(name: 'pro_mock_exam')));
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MockExamScreen(exam: exam, draft: draft),
+        settings: const RouteSettings(name: 'pro_mock_exam'),
+      ),
+    );
     if (mounted) _reload();
   }
 
@@ -87,10 +92,10 @@ class _MockIntroScreenState extends State<MockIntroScreen> {
 
   /// サーバーにだけある解きかけ（別の端末・入れ直し）。問を取り直して続ける（マークは端末にしか無いので、空から）
   Future<void> _resumeServer(String id) => _run(() async {
-        final d = await _api.mock4(id);
-        if (d['finishedAt'] != null) return _reload();
-        await _openExam(d);
-      });
+    final d = await _api.mock4(id);
+    if (d['finishedAt'] != null) return _reload();
+    await _openExam(d);
+  });
 
   Future<void> _start() async {
     final kind = mockStartKind(_index);
@@ -145,7 +150,11 @@ class _MockIntroScreenState extends State<MockIntroScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (draft != null) ...[
-                  _DraftCard(draft: draft, onResume: () => _openExam(draft.exam, draft: draft), onDiscard: _discard),
+                  _DraftCard(
+                    draft: draft,
+                    onResume: () => _openExam(draft.exam, draft: draft),
+                    onDiscard: _discard,
+                  ),
                   const SizedBox(height: 16),
                 ] else if (serverOnly != null) ...[
                   _ServerOpenCard(open: serverOnly, busy: _starting, onResume: () => _resumeServer(serverOnly['id'] as String)),
@@ -157,62 +166,95 @@ class _MockIntroScreenState extends State<MockIntroScreen> {
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      child: Column(children: [
-                        for (final (i, p) in plan.indexed)
-                          FadeSlideIn(
-                            index: i,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 3),
-                              child: Row(children: [
-                                SizedBox(width: 110, child: Text(p['label'] as String? ?? '', style: const TextStyle(fontSize: 14, color: Palette.ink))),
-                                Expanded(child: ProgressBar(value: ((p['planned'] as num?) ?? 0) / 20, height: 8)),
-                                SizedBox(width: 44, child: Text('${p['planned']}問', textAlign: TextAlign.right, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.ink))),
-                              ]),
+                      child: Column(
+                        children: [
+                          for (final (i, p) in plan.indexed)
+                            FadeSlideIn(
+                              index: i,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 3),
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 110,
+                                      child: Text(p['label'] as String? ?? '', style: const TextStyle(fontSize: 14, color: Palette.ink)),
+                                    ),
+                                    Expanded(child: ProgressBar(value: ((p['planned'] as num?) ?? 0) / 20, height: 8)),
+                                    SizedBox(
+                                      width: 44,
+                                      child: Text(
+                                        '${p['planned']}問',
+                                        textAlign: TextAlign.right,
+                                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.ink),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
+                          const Divider(height: 20),
+                          Row(
+                            children: [
+                              Container(width: 18, height: 3, color: Palette.hanamaru),
+                              const SizedBox(width: 8),
+                              Text(
+                                '合格ライン目安 $passLine点',
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.ink),
+                              ),
+                            ],
                           ),
-                        const Divider(height: 20),
-                        Row(children: [
-                          Container(width: 18, height: 3, color: Palette.hanamaru),
-                          const SizedBox(width: 8),
-                          Text('合格ライン目安 $passLine点', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.ink)),
-                        ]),
-                      ]),
+                        ],
+                      ),
                     ),
                   ),
                 const SizedBox(height: 16),
                 // 無料の1回を解いている途中（端末かサーバーに解きかけがある）は、上の「続きから」だけにする。
                 // 「Pro で受ける／無料の1回は受け終わりました」を並べると、まだ途中なのに終わったと読めるため
                 if (!(kind == MockStartKind.pro && (draft != null || serverOnly != null))) ...[
-                _StartButton(
-                  busy: _starting || !_loaded,
-                  onTap: _start,
-                  label: switch (kind) {
-                    MockStartKind.start => '始める（2時間）',
-                    MockStartKind.free => '模擬試験を 1 回 無料で受ける',
-                    MockStartKind.pro => 'Pro で模擬試験を受ける',
-                  },
-                ),
-                if (kind == MockStartKind.pro)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 6),
-                    child: Text('無料の1回は受け終わりました。', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Palette.inkSoft)),
+                  _StartButton(
+                    busy: _starting || !_loaded,
+                    onTap: _start,
+                    label: switch (kind) {
+                      MockStartKind.start => '始める（2時間）',
+                      MockStartKind.free => '模擬試験を 1 回 無料で受ける',
+                      MockStartKind.pro => 'Pro で模擬試験を受ける',
+                    },
                   ),
+                  if (kind == MockStartKind.pro)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: Text(
+                        '無料の1回は受け終わりました。',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 13, color: Palette.inkSoft),
+                      ),
+                    ),
                 ],
                 if (history.isNotEmpty) ...[
                   const SizedBox(height: 28),
-                  const Text('これまでの結果', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.ink)),
+                  const Text(
+                    'これまでの結果',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.ink),
+                  ),
                   const SizedBox(height: 8),
                   Card(
                     clipBehavior: Clip.antiAlias,
-                    child: Column(children: [
-                      for (final (i, h) in history.indexed) ...[
-                        if (i > 0) const Divider(height: 1),
-                        _HistoryRow(
-                          h: h,
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MockResultScreen(id: h['id'] as String), settings: const RouteSettings(name: 'pro_mock_result'))),
-                        ),
+                    child: Column(
+                      children: [
+                        for (final (i, h) in history.indexed) ...[
+                          if (i > 0) const Divider(height: 1),
+                          _HistoryRow(
+                            h: h,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => MockResultScreen(id: h['id'] as String),
+                                settings: const RouteSettings(name: 'pro_mock_result'),
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
-                    ]),
+                    ),
                   ),
                 ],
               ],
@@ -233,21 +275,24 @@ class _StartButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        enabled: !busy,
-        child: Pressable(
-          key: const ValueKey('mock_start'),
-          onTap: busy ? null : onTap,
-          child: Container(
-            height: 56,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: busy ? Palette.inkFaint : Palette.primary, borderRadius: BorderRadius.circular(14)),
-            child: busy
-                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                : Text(label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
-          ),
-        ),
-      );
+    button: true,
+    enabled: !busy,
+    child: Pressable(
+      key: const ValueKey('mock_start'),
+      onTap: busy ? null : onTap,
+      child: Container(
+        height: 56,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: busy ? Palette.inkFaint : Palette.primary, borderRadius: BorderRadius.circular(14)),
+        child: busy
+            ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+            : Text(
+                label,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white),
+              ),
+      ),
+    ),
+  );
 }
 
 /// 入口の見出し: 4択・50問・2時間と、マークシートを塗る見本（1回だけ塗られる）
@@ -271,18 +316,32 @@ class _HeroState extends State<_Hero> {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-        decoration: BoxDecoration(color: Palette.paper, border: Border.all(color: Palette.lineStrong), borderRadius: BorderRadius.circular(6)),
-        child: Column(children: [
-          const Row(children: [
-            Expanded(child: _Fact(big: '4択', small: '本試験の形')),
-            Expanded(child: _Fact(big: '50問', small: '本番の配分')),
-            Expanded(child: _Fact(big: '2時間', small: '途中で閉じても続き')),
-          ]),
-          const Divider(height: 24),
-          ExcludeSemantics(child: MarkRow(no: 12, choice: _mark, onMark: null)),
-        ]),
-      );
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+    decoration: BoxDecoration(
+      color: Palette.paper,
+      border: Border.all(color: Palette.lineStrong),
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Column(
+      children: [
+        const Row(
+          children: [
+            Expanded(
+              child: _Fact(big: '4択', small: '本試験の形'),
+            ),
+            Expanded(
+              child: _Fact(big: '50問', small: '本番の配分'),
+            ),
+            Expanded(
+              child: _Fact(big: '2時間', small: '途中で閉じても続き'),
+            ),
+          ],
+        ),
+        const Divider(height: 24),
+        ExcludeSemantics(child: MarkRow(no: 12, choice: _mark, onMark: null)),
+      ],
+    ),
+  );
 }
 
 class _Fact extends StatelessWidget {
@@ -291,10 +350,19 @@ class _Fact extends StatelessWidget {
   final String small;
 
   @override
-  Widget build(BuildContext context) => Column(children: [
-        Text(big, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Palette.primaryStrong)),
-        Text(small, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Palette.inkSoft)),
-      ]);
+  Widget build(BuildContext context) => Column(
+    children: [
+      Text(
+        big,
+        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Palette.primaryStrong),
+      ),
+      Text(
+        small,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 11, color: Palette.inkSoft),
+      ),
+    ],
+  );
 }
 
 /// 途中で終わった模擬試験の続き。時間はアプリを閉じているあいだも進む
@@ -313,12 +381,12 @@ class _DraftCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('途中の模擬試験があります', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.ink)),
-            const SizedBox(height: 4),
-            Text(
-              left > 0 ? '${draft.answeredCount}問マーク済み・残り ${mockClock(left)}' : '${draft.answeredCount}問マーク済み。時間が過ぎたので、ここまでで採点します。',
-              style: const TextStyle(fontSize: 14, height: 1.7, color: Palette.ink),
+            const Text(
+              '途中の模擬試験があります',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.ink),
             ),
+            const SizedBox(height: 4),
+            Text(left > 0 ? '${draft.answeredCount}問マーク済み・残り ${mockClock(left)}' : '${draft.answeredCount}問マーク済み。時間が過ぎたので、ここまでで採点します。', style: const TextStyle(fontSize: 14, height: 1.7, color: Palette.ink)),
             const SizedBox(height: 12),
             FilledButton(key: const ValueKey('mock_resume'), onPressed: onResume, child: Text(left > 0 ? '続きから解く' : '採点する')),
             // 時間内はサーバーにも同じ試験が残る（始め直しても同じ問が返る）ので、やめるのは時間切れのときだけ
@@ -347,11 +415,11 @@ class _ServerOpenCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('途中の模擬試験があります', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.ink)),
-            if (left != null && left > 0) ...[
-              const SizedBox(height: 4),
-              Text('残り ${mockClock(left)}', style: const TextStyle(fontSize: 14, height: 1.7, color: Palette.ink)),
-            ],
+            const Text(
+              '途中の模擬試験があります',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Palette.ink),
+            ),
+            if (left != null && left > 0) ...[const SizedBox(height: 4), Text('残り ${mockClock(left)}', style: const TextStyle(fontSize: 14, height: 1.7, color: Palette.ink))],
             const SizedBox(height: 12),
             FilledButton(key: const ValueKey('mock_resume_server'), onPressed: busy ? null : onResume, child: const Text('続きから解く')),
           ],
@@ -374,20 +442,37 @@ class _HistoryRow extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-        child: Row(children: [
-          Expanded(child: Text(mockDate(h['finishedAt']), style: const TextStyle(fontSize: 14, color: Palette.inkSoft))),
-          Text.rich(TextSpan(children: [
-            TextSpan(text: '$score', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Palette.ink)),
-            TextSpan(text: ' / ${h['total'] ?? 50}点', style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
-          ])),
-          const SizedBox(width: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-            decoration: BoxDecoration(color: passed ? Palette.successSoft : Palette.fill, borderRadius: BorderRadius.circular(999)),
-            child: Text(passed ? '合格点' : '届かず', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: passed ? Palette.success : Palette.inkSoft)),
-          ),
-          const Icon(Icons.chevron_right, color: Palette.inkFaint),
-        ]),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(mockDate(h['finishedAt']), style: const TextStyle(fontSize: 14, color: Palette.inkSoft)),
+            ),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '$score',
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Palette.ink),
+                  ),
+                  TextSpan(
+                    text: ' / ${h['total'] ?? 50}点',
+                    style: const TextStyle(fontSize: 13, color: Palette.inkSoft),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+              decoration: BoxDecoration(color: passed ? Palette.successSoft : Palette.fill, borderRadius: BorderRadius.circular(999)),
+              child: Text(
+                passed ? '合格点' : '届かず',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: passed ? Palette.success : Palette.inkSoft),
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: Palette.inkFaint),
+          ],
+        ),
       ),
     );
   }
@@ -498,10 +583,7 @@ class _MockExamScreenState extends State<MockExamScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('答えを出しますか？', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          content: Text(
-            [if (rest > 0) '塗っていない問が $rest問 あります。', if (_flagged.isNotEmpty) '見直しの印が ${_flagged.length}問 にあります。', '出したあとは直せません。'].join('\n'),
-            style: const TextStyle(height: 1.6),
-          ),
+          content: Text([if (rest > 0) '塗っていない問が $rest問 あります。', if (_flagged.isNotEmpty) '見直しの印が ${_flagged.length}問 にあります。', '出したあとは直せません。'].join('\n'), style: const TextStyle(height: 1.6)),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('見直す')),
             FilledButton(key: const ValueKey('mock_submit_ok'), onPressed: () => Navigator.pop(ctx, true), child: const Text('答えを出す')),
@@ -521,9 +603,17 @@ class _MockExamScreenState extends State<MockExamScreen> {
       final r = await AppScope.read(context).api.submitMock4(_id, answers, _draft.spentSeconds(DateTime.now()));
       _timer?.cancel();
       await MockDraft.clear();
-      AppInsights.logEvent('mock_finish', parameters: {'score': (r['score'] as num?)?.toInt() ?? 0, 'total': (r['total'] as num?)?.toInt() ?? _qs.length, 'passed': r['passed'] == true ? 1 : 0, 'auto': auto ? 1 : 0, 'free': r['free'] == true ? 1 : 0});
+      AppInsights.logEvent(
+        'mock_finish',
+        parameters: {'score': (r['score'] as num?)?.toInt() ?? 0, 'total': (r['total'] as num?)?.toInt() ?? _qs.length, 'passed': r['passed'] == true ? 1 : 0, 'auto': auto ? 1 : 0, 'free': r['free'] == true ? 1 : 0},
+      );
       if (!mounted) return;
-      await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => MockResultScreen(result: r, fresh: true), settings: const RouteSettings(name: 'pro_mock_result')));
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => MockResultScreen(result: r, fresh: true),
+          settings: const RouteSettings(name: 'pro_mock_result'),
+        ),
+      );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);
@@ -544,8 +634,12 @@ class _MockExamScreenState extends State<MockExamScreen> {
   }
 
   void _sendFailed(Object e) => ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(errorText(e)), duration: const Duration(seconds: 8), action: SnackBarAction(label: 'もう一度送る', onPressed: () => _submit(auto: true))),
-      );
+    SnackBar(
+      content: Text(errorText(e)),
+      duration: const Duration(seconds: 8),
+      action: SnackBarAction(label: 'もう一度送る', onPressed: () => _submit(auto: true)),
+    ),
+  );
 
   Future<void> _confirmQuit() async {
     final quit = await showDialog<bool>(
@@ -579,7 +673,10 @@ class _MockExamScreenState extends State<MockExamScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Text('解答用紙  $_answered / ${_qs.length}${_flagged.isEmpty ? '' : '  ・見直し ${_flagged.length}'}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Palette.ink)),
+                  child: Text(
+                    '解答用紙  $_answered / ${_qs.length}${_flagged.isEmpty ? '' : '  ・見直し ${_flagged.length}'}',
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Palette.ink),
+                  ),
                 ),
                 Flexible(
                   child: SingleChildScrollView(
@@ -643,10 +740,17 @@ class _MockExamScreenState extends State<MockExamScreen> {
             Container(
               margin: const EdgeInsets.only(right: 12),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(color: hurry ? Palette.dangerSoft : Palette.paper, border: Border.all(color: hurry ? Palette.danger : Palette.lineStrong), borderRadius: BorderRadius.circular(999)),
+              decoration: BoxDecoration(
+                color: hurry ? Palette.dangerSoft : Palette.paper,
+                border: Border.all(color: hurry ? Palette.danger : Palette.lineStrong),
+                borderRadius: BorderRadius.circular(999),
+              ),
               child: Semantics(
                 label: '残り時間',
-                child: Text(mockClock(left), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: hurry ? Palette.danger : Palette.ink, fontFeatures: const [FontFeature.tabularFigures()])),
+                child: Text(
+                  mockClock(left),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: hurry ? Palette.danger : Palette.ink, fontFeatures: const [FontFeature.tabularFigures()]),
+                ),
               ),
             ),
           ],
@@ -654,39 +758,45 @@ class _MockExamScreenState extends State<MockExamScreen> {
         body: q == null
             ? const Center(child: Text('問題を読み込めませんでした。'))
             : _submitting
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        CircularProgressIndicator(),
-                        SizedBox(height: 16),
-                        Text('採点しています', textAlign: TextAlign.center, style: TextStyle(color: Palette.inkSoft)),
-                      ]),
-                    ),
-                  )
-                : Column(
+            ? const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Expanded(
-                        child: SingleChildScrollView(
-                          controller: _scroll,
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                          child: Readable(
-                            child: _QuestionPaper(
-                              q: q,
-                              n: _pos + 1,
-                              choice: _answers[q['id']],
-                              flagged: _flagged.contains(q['id']),
-                              onChoose: (c) => _mark(_pos, c),
-                              onFlag: _toggleFlag,
-                            ),
-                          ),
-                        ),
+                      CircularProgressIndicator(),
+                      SizedBox(height: 16),
+                      Text(
+                        '採点しています',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Palette.inkSoft),
                       ),
-                      if (_timeUp)
-                        const Padding(padding: EdgeInsets.all(8), child: Text('時間になりました。', style: TextStyle(color: Palette.danger, fontWeight: FontWeight.w700))),
-                      _answerBar(),
                     ],
                   ),
+                ),
+              )
+            : Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _scroll,
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                      child: Readable(
+                        child: _QuestionPaper(q: q, n: _pos + 1, choice: _answers[q['id']], flagged: _flagged.contains(q['id']), onChoose: (c) => _mark(_pos, c), onFlag: _toggleFlag),
+                      ),
+                    ),
+                  ),
+                  if (_timeUp)
+                    const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Text(
+                        '時間になりました。',
+                        style: TextStyle(color: Palette.danger, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  _answerBar(),
+                ],
+              ),
       ),
     );
   }
@@ -697,7 +807,10 @@ class _MockExamScreenState extends State<MockExamScreen> {
     final blank = _qs.indexWhere((q) => _answers[q['id']] == null);
     final blankBefore = blank >= 0 && blank < _pos ? blank : -1;
     return Container(
-      decoration: const BoxDecoration(color: Palette.paper, border: Border(top: BorderSide(color: Palette.lineStrong))),
+      decoration: const BoxDecoration(
+        color: Palette.paper,
+        border: Border(top: BorderSide(color: Palette.lineStrong)),
+      ),
       child: SafeArea(
         top: false,
         child: Padding(
@@ -706,13 +819,23 @@ class _MockExamScreenState extends State<MockExamScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(children: [
-                  const Text('解答用紙', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Palette.inkSoft)),
-                  const SizedBox(width: 8),
-                  Expanded(child: ProgressBar(value: _qs.isEmpty ? 0 : _answered / _qs.length, color: pencil, height: 5)),
-                  const SizedBox(width: 8),
-                  Text('$_answered問マーク済み', style: const TextStyle(fontSize: 13, color: Palette.inkSoft, fontFeatures: [FontFeature.tabularFigures()])),
-                ]),
+                Row(
+                  children: [
+                    const Text(
+                      '解答用紙',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Palette.inkSoft),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ProgressBar(value: _qs.isEmpty ? 0 : _answered / _qs.length, color: pencil, height: 5),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '$_answered問マーク済み',
+                      style: const TextStyle(fontSize: 13, color: Palette.inkSoft, fontFeatures: [FontFeature.tabularFigures()]),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 2),
                 MarkRow(no: _pos + 1, choice: _answers[_qid(_pos)], flagged: _flagged.contains(_qid(_pos)), current: true, onMark: (c) => _mark(_pos, c)),
                 if (blankBefore >= 0)
@@ -720,41 +843,56 @@ class _MockExamScreenState extends State<MockExamScreen> {
                     onTap: () => _go(blankBefore),
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 4),
-                      child: Text('問${blankBefore + 1} が空いています', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.danger)),
+                      child: Text(
+                        '問${blankBefore + 1} が空いています',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.danger),
+                      ),
                     ),
                   ),
-                Row(children: [
-                  Semantics(
-                    label: '前の問へ',
-                    excludeSemantics: true,
-                    child: OutlinedButton(
-                      onPressed: _pos == 0 ? null : () => _go(_pos - 1),
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(52, 44), padding: const EdgeInsets.symmetric(horizontal: 14), side: const BorderSide(color: Palette.lineStrong, width: 1.5), foregroundColor: Palette.inkSoft),
-                      child: const Icon(Icons.chevron_left, size: 26),
+                Row(
+                  children: [
+                    Semantics(
+                      label: '前の問へ',
+                      excludeSemantics: true,
+                      child: OutlinedButton(
+                        onPressed: _pos == 0 ? null : () => _go(_pos - 1),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(52, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          side: const BorderSide(color: Palette.lineStrong, width: 1.5),
+                          foregroundColor: Palette.inkSoft,
+                        ),
+                        child: const Icon(Icons.chevron_left, size: 26),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const ValueKey('mock_sheet'),
-                      onPressed: _sheet,
-                      icon: const Icon(Icons.grid_view, size: 18),
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(64, 44), backgroundColor: Palette.paper, padding: const EdgeInsets.symmetric(horizontal: 8)),
-                      label: const Text('解答用紙'),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: const ValueKey('mock_sheet'),
+                        onPressed: _sheet,
+                        icon: const Icon(Icons.grid_view, size: 18),
+                        style: OutlinedButton.styleFrom(minimumSize: const Size(64, 44), backgroundColor: Palette.paper, padding: const EdgeInsets.symmetric(horizontal: 8)),
+                        label: const Text('解答用紙'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: last
-                        ? FilledButton(key: const ValueKey('mock_submit'), onPressed: () => _submit(), style: FilledButton.styleFrom(minimumSize: const Size(64, 44)), child: const Text('答えを出す'))
-                        : OutlinedButton(
-                            key: const ValueKey('mock_next'),
-                            onPressed: () => _go(_pos + 1),
-                            style: OutlinedButton.styleFrom(minimumSize: const Size(64, 44), backgroundColor: Palette.paper, padding: const EdgeInsets.symmetric(horizontal: 8)),
-                            child: Text(_answers[_qid(_pos)] == null ? 'とばす ›' : '次へ ›'),
-                          ),
-                  ),
-                ]),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: last
+                          ? FilledButton(
+                              key: const ValueKey('mock_submit'),
+                              onPressed: () => _submit(),
+                              style: FilledButton.styleFrom(minimumSize: const Size(64, 44)),
+                              child: const Text('答えを出す'),
+                            )
+                          : OutlinedButton(
+                              key: const ValueKey('mock_next'),
+                              onPressed: () => _go(_pos + 1),
+                              style: OutlinedButton.styleFrom(minimumSize: const Size(64, 44), backgroundColor: Palette.paper, padding: const EdgeInsets.symmetric(horizontal: 8)),
+                              child: Text(_answers[_qid(_pos)] == null ? 'とばす ›' : '次へ ›'),
+                            ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -778,37 +916,59 @@ class _QuestionPaper extends StatelessWidget {
   Widget build(BuildContext context) {
     final options = ((q['options'] as List?) ?? const []).cast<String>();
     return Container(
-      decoration: BoxDecoration(color: Palette.paper, border: Border.all(color: Palette.lineStrong), borderRadius: BorderRadius.circular(4)),
+      decoration: BoxDecoration(
+        color: Palette.paper,
+        border: Border.all(color: Palette.lineStrong),
+        borderRadius: BorderRadius.circular(4),
+      ),
       padding: const EdgeInsets.fromLTRB(16, 6, 8, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [
-            Text('【問 $n】', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Palette.primaryStrong)),
-            const SizedBox(width: 4),
-            Expanded(child: Text(q['subjectLabel'] as String? ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.primary))),
-            TextButton.icon(
-              key: const ValueKey('mock_flag'),
-              onPressed: onFlag,
-              icon: Icon(flagged ? Icons.flag : Icons.outlined_flag, size: 20),
-              label: const Text('見直し'),
-              style: TextButton.styleFrom(foregroundColor: flagged ? Palette.warning : Palette.inkSoft, backgroundColor: flagged ? Palette.warningSoft : null, minimumSize: const Size(44, 44)),
-            ),
-          ]),
+          Row(
+            children: [
+              Text(
+                '【問 $n】',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Palette.primaryStrong),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  q['subjectLabel'] as String? ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.primary),
+                ),
+              ),
+              TextButton.icon(
+                key: const ValueKey('mock_flag'),
+                onPressed: onFlag,
+                icon: Icon(flagged ? Icons.flag : Icons.outlined_flag, size: 20),
+                label: const Text('見直し'),
+                style: TextButton.styleFrom(foregroundColor: flagged ? Palette.warning : Palette.inkSoft, backgroundColor: flagged ? Palette.warningSoft : null, minimumSize: const Size(44, 44)),
+              ),
+            ],
+          ),
           const Divider(height: 8),
           const SizedBox(height: 6),
           Padding(
             padding: const EdgeInsets.only(right: 8),
-            child: Text(q['stem'] as String? ?? '', style: const TextStyle(fontSize: 17, height: 1.7, fontWeight: FontWeight.w700, color: Palette.ink)),
+            child: Text(
+              q['stem'] as String? ?? '',
+              style: const TextStyle(fontSize: 17, height: 1.7, fontWeight: FontWeight.w700, color: Palette.ink),
+            ),
           ),
           const SizedBox(height: 10),
-          for (final (i, o) in options.indexed)
-            _Option(key: ValueKey('mock_opt_${i + 1}'), n: i + 1, text: o, selected: choice == i + 1, onTap: () => onChoose(i + 1)),
+          for (final (i, o) in options.indexed) _Option(key: ValueKey('mock_opt_${i + 1}'), n: i + 1, text: o, selected: choice == i + 1, onTap: () => onChoose(i + 1)),
           if ((q['origin'] as String? ?? '').isNotEmpty) ...[
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: Text('${q['origin']}（肢は現行法で組み直し）', textAlign: TextAlign.right, style: const TextStyle(fontSize: 12, color: Palette.inkFaint)),
+              child: Text(
+                '${q['origin']}（肢は現行法で組み直し）',
+                textAlign: TextAlign.right,
+                style: const TextStyle(fontSize: 12, color: Palette.inkFaint),
+              ),
             ),
           ],
         ],
@@ -827,32 +987,44 @@ class _Option extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        selected: selected,
-        child: InkWell(
-          onTap: onTap,
+    button: true,
+    selected: selected,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
+        margin: const EdgeInsets.only(bottom: 6, right: 8),
+        padding: const EdgeInsets.fromLTRB(8, 10, 10, 10),
+        decoration: BoxDecoration(
+          color: selected ? Palette.highlightSoft : null,
+          border: Border.all(color: selected ? pencil : Colors.transparent, width: 1.2),
           borderRadius: BorderRadius.circular(8),
-          child: AnimatedContainer(
-            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
-            margin: const EdgeInsets.only(bottom: 6, right: 8),
-            padding: const EdgeInsets.fromLTRB(8, 10, 10, 10),
-            decoration: BoxDecoration(
-              color: selected ? Palette.highlightSoft : null,
-              border: Border.all(color: selected ? pencil : Colors.transparent, width: 1.2),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: selected ? pencil : null, border: Border.all(color: selected ? pencil : Palette.inkSoft, width: 1.4)),
-                child: Text('$n', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: selected ? Colors.white : Palette.ink)),
-              ),
-              const SizedBox(width: 10),
-              Expanded(child: Text(text, style: const TextStyle(fontSize: 16, height: 1.75, color: Palette.ink))),
-            ]),
-          ),
         ),
-      );
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: selected ? pencil : null,
+                border: Border.all(color: selected ? pencil : Palette.inkSoft, width: 1.4),
+              ),
+              child: Text(
+                '$n',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: selected ? Colors.white : Palette.ink),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(text, style: const TextStyle(fontSize: 16, height: 1.75, color: Palette.ink)),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

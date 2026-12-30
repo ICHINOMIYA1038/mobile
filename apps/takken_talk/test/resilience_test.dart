@@ -188,7 +188,9 @@ void main() {
         await tester.pumpWidget(
           AppScope(
             state: state,
-            child: MaterialApp(home: RefreshOnResume(now: () => now, child: const SizedBox())),
+            child: MaterialApp(
+              home: RefreshOnResume(now: () => now, child: const SizedBox()),
+            ),
           ),
         );
         Future<void> away(Duration d) async {
@@ -216,11 +218,33 @@ void main() {
           'seconds': 7200,
           'minutes': 120,
           'questions': [
-            {'id': 'q1', 'no': 1, 'stem': '正しいものはどれか。', 'subjectLabel': '宅建業法', 'options': ['一の肢', '二の肢', '三の肢', '四の肢']},
-            {'id': 'q2', 'no': 2, 'stem': '誤っているものはどれか。', 'subjectLabel': '宅建業法', 'options': ['い', 'ろ', 'は', 'に']},
+            {
+              'id': 'q1',
+              'no': 1,
+              'stem': '正しいものはどれか。',
+              'subjectLabel': '宅建業法',
+              'options': ['一の肢', '二の肢', '三の肢', '四の肢'],
+            },
+            {
+              'id': 'q2',
+              'no': 2,
+              'stem': '誤っているものはどれか。',
+              'subjectLabel': '宅建業法',
+              'options': ['い', 'ろ', 'は', 'に'],
+            },
           ],
         };
-        final state = stateWith((req) => req.url.path.endsWith('/mock4') ? {'pro': true, 'freeLeft': 1, 'canStart': true, 'history': <Object>[], 'open': {'id': 'm1', 'startedAt': 0, 'deadline': 0}} : <String, Object>{});
+        final state = stateWith(
+          (req) => req.url.path.endsWith('/mock4')
+              ? {
+                  'pro': true,
+                  'freeLeft': 1,
+                  'canStart': true,
+                  'history': <Object>[],
+                  'open': {'id': 'm1', 'startedAt': 0, 'deadline': 0},
+                }
+              : <String, Object>{},
+        );
         await state.api.ensureUser();
         await tester.pumpWidget(
           AppScope(

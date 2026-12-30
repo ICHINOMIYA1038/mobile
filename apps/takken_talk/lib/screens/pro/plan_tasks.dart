@@ -83,7 +83,12 @@ Future<void> startTask(BuildContext context, Map<String, dynamic> t) async {
       // 復習はタブなので、重ねた画面を閉じて「復習」へ
       Shell.show(context, 2);
     case TaskGo.mock:
-      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MockIntroScreen(), settings: const RouteSettings(name: 'pro_mock')));
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const MockIntroScreen(),
+          settings: const RouteSettings(name: 'pro_mock'),
+        ),
+      );
     case TaskGo.none:
       break;
   }
@@ -140,11 +145,18 @@ class PlanTaskRow extends StatelessWidget {
                       ),
                       if (counted && goal > 1) ...[
                         const SizedBox(height: 3),
-                        Row(children: [
-                          Expanded(child: ProgressBar(value: progress / goal, height: 4, color: done ? Palette.success : Palette.primary)),
-                          const SizedBox(width: 8),
-                          Text('$progress/$goal問', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: done ? Palette.success : Palette.inkSoft, fontFeatures: const [FontFeature.tabularFigures()])),
-                        ]),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ProgressBar(value: progress / goal, height: 4, color: done ? Palette.success : Palette.primary),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '$progress/$goal問',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: done ? Palette.success : Palette.inkSoft, fontFeatures: const [FontFeature.tabularFigures()]),
+                            ),
+                          ],
+                        ),
                       ],
                     ],
                   ),
@@ -187,7 +199,11 @@ class CheckCircle extends StatelessWidget {
             curve: Curves.easeOut,
             width: 24,
             height: 24,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: done ? Palette.success : Palette.paper, border: Border.all(color: done ? Palette.success : Palette.lineStrong, width: 2)),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: done ? Palette.success : Palette.paper,
+              border: Border.all(color: done ? Palette.success : Palette.lineStrong, width: 2),
+            ),
             child: AnimatedScale(
               scale: done ? 1 : 0,
               duration: _motion(context, const Duration(milliseconds: 380)),
@@ -214,11 +230,18 @@ class AllDoneBanner extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(color: Palette.successSoft, borderRadius: BorderRadius.circular(8)),
-      child: const Row(children: [
-        Icon(Icons.celebration_outlined, size: 20, color: Palette.success),
-        SizedBox(width: 8),
-        Expanded(child: Text('今日の予定、ぜんぶできました', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.success))),
-      ]),
+      child: const Row(
+        children: [
+          Icon(Icons.celebration_outlined, size: 20, color: Palette.success),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '今日の予定、ぜんぶできました',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.success),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

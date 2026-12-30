@@ -15,7 +15,9 @@ import '../../widgets/figure/figure_view.dart';
 import '../../widgets/question_card.dart';
 import '../../widgets/rich_text.dart';
 import '../../widgets/teacher.dart';
+import '../../today.dart';
 import '../common/parts.dart';
+import '../common/reminder_sheet.dart';
 import '../learn/learn_models.dart';
 import '../learn/message_report.dart';
 import 'building.dart';
@@ -47,6 +49,9 @@ class TownTalkScreen extends StatefulWidget {
 
 class _TownTalkScreenState extends State<TownTalkScreen> {
   late String _chapterId = widget.recall?['chapterId'] as String? ?? widget.chapterId;
+
+  /// いま学んでいる章（復習の1問でほかの章を開いている間も変えない）
+  late String _place = widget.chapterId;
   LearnChapter? _chapter;
   List<Term> _glossary = const [];
   Neighbor? _next;
@@ -75,13 +80,16 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
   /// 直前に選んだ言葉。返答の上に小さく出す
   String? _said;
 
+  /// 最初の読み込みが済んだ。済むまでは、再試行しても復習の1問・最初の問いから始める
+  bool _started = false;
+
   final _input = TextEditingController();
   final _panel = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load(first: true));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
@@ -91,10 +99,15 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
     super.dispose();
   }
 
-  Future<void> _load({bool first = false}) async {
+  Future<void> _load() async {
+    final first = !_started;
     setState(() {
       _loading = true;
       _loadError = null;
+      // 読み直すと問題のカードは消える。印だけ残すと、画面に無い問題への答えを待ち続ける
+      _recallId = null;
+      _opening = false;
+      _leaveRecall = false;
     });
     final state = AppScope.read(context);
     try {
@@ -107,6 +120,7 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
       if (!mounted) return;
       final chapter = LearnChapter.fromJson(d['chapter'] as Map<String, dynamic>);
       final messages = (d['messages'] as List? ?? const []).cast<Map<String, dynamic>>();
+      _started = true;
       _items.clear();
       _answered = null;
       _said = null;
@@ -129,10 +143,10 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
           _recallId = q.id;
           _items.add(AssistantItem(segments: [TextSeg(recall['text'] as String? ?? ''), QuestionSeg(q)]));
         });
-      } else if (messages.isEmpty && opening?['question'] is Map) {
+      } else if (messages.isEmpty && opening?['question'] is Map && (opening!['chapterId'] ?? _chapterId) == _chapterId) {
         setState(() {
           _opening = true;
-          _items.add(AssistantItem(segments: [TextSeg(opening!['ask'] as String? ?? opening['text'] as String? ?? ''), QuestionSeg(PublicQuestion.fromJson((opening['question'] as Map).cast<String, dynamic>()))]));
+          _items.add(AssistantItem(segments: [TextSeg(opening['ask'] as String? ?? opening['text'] as String? ?? ''), QuestionSeg(PublicQuestion.fromJson((opening['question'] as Map).cast<String, dynamic>()))]));
         });
       } else {
         // 出すのは最後の返答だけ。それより前は「これまでの会話」で読める
@@ -182,6 +196,10 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
   /// counts: きょうの窓に数える答えか（選ぶ問い・○×）
   Future<void> _send(Map<String, Object?> body, {String? said, bool counts = false}) async {
     if (_busy || _chapter == null) return;
+    _busy = true;
+    await _ensureToday();
+    if (!mounted) return;
+    _moveTo = null;
     if (_opening) body = {...body, 'opening': true};
     if (_recallId != null) body = {...body, 'recall': _recallId};
     final reply = AssistantItem()
@@ -213,7 +231,8 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
       if (reply.segments.isEmpty && reply.error == null) reply.error = '返答を受け取れませんでした。';
       if (reply.error == null) {
         if (body['start'] != true) unawaited(Funnel.chatCompleted(widget.onLeave != null ? 'first_lesson' : 'town'));
-        if (counts) _count(state);
+        // 言葉で答えて採点されたときも、1つに数える
+        if (counts || reply.reactedCorrect != null) _count(state);
       }
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -232,12 +251,31 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
+  /// 開いたまま日付が変わったら、きょうの分を数え直す（きのうの記録に足さない）
+  Future<void> _ensureToday() async {
+    final d = _day;
+    if (d == null || d.day == jstDay()) return;
+    final state = AppScope.read(context);
+    await state.refreshQuietly();
+    final userId = state.api.userId;
+    final day = (state.home?['study'] as Map?)?['day'] as String?;
+    if (userId == null || day == null || day == d.day) return;
+    _day = await TownDay.load(userId, day, TownBuilding.litByTopic(TownBuilding.listFrom(state.home)));
+    _limitMessage = null;
+  }
+
   void _count(AppState state) {
     final d = _day, userId = state.api.userId;
     if (d == null || userId == null) return;
     d.steps++;
-    if (d.steps == TownDay.goal) AppInsights.logEvent('town_goal');
     unawaited(d.save(userId));
+    // 復習の章ではなく、いま学んでいる章をホームに出す
+    if (_chapterId == _place) unawaited(TownPlace.set(userId, _place));
+    if (d.steps == TownDay.goal) {
+      AppInsights.logEvent('town_goal');
+      // 終わりの画面を見ずに閉じても、終えた日として数え、その日の通知を止める
+      unawaited(Today.markDone(userId, d.day).then((_) => syncReminder(state)));
+    }
   }
 
   void _apply(AssistantItem reply, Map<String, dynamic> e, AppState state) {
@@ -253,12 +291,14 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
       case 'graded':
         final ok = e['correct'] == true;
         final id = e['questionId'] as String;
-        _answered?.graded = Graded.fromJson(e);
+        final card = _cardOf(id) ?? _answered;
+        card?.graded = Graded.fromJson(e);
+        _answered = card;
         reply.reactedCorrect = ok;
         _run = ok ? _run + 1 : 0;
         reply.onARoll = _run > 0 && _run % 3 == 0;
         ok ? _day?.wrong.remove(id) : _day?.wrong.add(id);
-        if (_recallId == id) _leaveRecall = _chapterId != widget.chapterId;
+        if (_recallId == id) _leaveRecall = _chapterId != _place;
         _opening = false;
         _recallId = null;
         ok ? HapticFeedback.lightImpact() : HapticFeedback.selectionClick();
@@ -272,6 +312,16 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
       case 'error':
         reply.error = e['message'] as String? ?? '返答を作れませんでした。';
     }
+  }
+
+  /// その問題の、まだ採点していない最後のカード
+  QuestionSeg? _cardOf(String questionId) {
+    for (final it in _items.reversed.whereType<AssistantItem>()) {
+      for (final s in it.segments.reversed.whereType<QuestionSeg>()) {
+        if (s.question.id == questionId && s.graded == null) return s;
+      }
+    }
+    return null;
   }
 
   void _answer(bool a, {String? said}) {
@@ -304,7 +354,10 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
   }
 
   void _toChapter(String id) {
+    if (_busy) return;
     _chapterId = id;
+    _place = id;
+    _moveTo = null;
     _leaveRecall = false;
     _load();
   }
@@ -331,6 +384,7 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
   }
 
   Future<void> _history() async {
+    if (_busy) return;
     await openChapter(context, _chapterId);
     // 向こうで話した続きから
     if (mounted) await _load();
@@ -438,7 +492,7 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
                     for (var i = 0; i < TownDay.goal; i++)
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: WindowMark(color: i < steps ? Town.lamp : const Color(0xFFDCD6EC), glow: i < steps),
+                        child: WindowMark(color: i < steps ? Town.lamp : const Color(0xFFDCD6EC), glow: i < steps, round: true),
                       ),
                   ],
                 ),
@@ -453,7 +507,10 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
               if (v == 'history') _history();
               if (v == 'report') _report();
             },
-            itemBuilder: (_) => [if (widget.onLeave == null) const PopupMenuItem(value: 'history', child: Text('これまでの会話を見る')), PopupMenuItem(value: 'report', enabled: _last?.id != null, child: const Text('この返答を報告する'))],
+            itemBuilder: (_) => [
+              if (widget.onLeave == null) PopupMenuItem(value: 'history', enabled: !_busy && !_opening && _recallId == null, child: const Text('これまでの会話を見る')),
+              PopupMenuItem(value: 'report', enabled: _last?.id != null, child: const Text('この返答を報告する')),
+            ],
             child: const _RoundButton(icon: Icons.more_horiz),
           ),
         ],
@@ -497,7 +554,7 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
                     ),
                   ),
                   if (result != null) ...[_ResultCard(card: _answered!, glossary: _glossary, folded: pending != null && !_busy && !_atGoal), const SizedBox(height: 12)],
-                  if (_busy && (last?.segments.isEmpty ?? true)) Text('考えています', style: Town.maru(16, color: Town.inkSoft)),
+                  if (_busy && (last?.segments.isEmpty ?? true)) ...[Text('考えています', style: Town.maru(16, color: Town.inkSoft)), const Text('10秒ほどかかることがあります', style: TextStyle(fontSize: 13, color: Town.inkSoft))],
                   for (final s in last?.segments ?? const <Seg>[])
                     switch (s) {
                       TextSeg(:final text) when text.trim().isNotEmpty => Padding(
@@ -535,6 +592,14 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
                   if (!_busy) ..._actions(last, pending, choices, wide),
                   const SizedBox(height: 8),
                   _ask(),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      _footnote(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 13, height: 1.4, color: Town.inkSoft),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -547,11 +612,20 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
   List<Widget> _actions(AssistantItem? last, QuestionSeg? pending, ChoicesSeg? choices, bool wide) {
     if (_limitMessage != null) return [FilledButton(onPressed: _leave, child: const Text('きょうはここまで'))];
     if (last?.error != null) return [FilledButton(onPressed: () => _retry(last!), child: const Text('もう一度送る'))];
-    if (_leaveRecall) return [FilledButton(onPressed: () => _toChapter(widget.chapterId), child: const Text('つぎへ'))];
+    if (_leaveRecall) return [FilledButton(onPressed: () => _toChapter(_place), child: const Text('つぎへ'))];
     if (_atGoal) {
-      return [FilledButton.icon(key: const ValueKey('town_finish'), onPressed: _finish, icon: const Icon(Icons.lightbulb), label: const Text('きょうの窓をつける'))];
+      return [FilledButton.icon(key: const ValueKey('town_finish'), onPressed: _finish, icon: const Icon(Icons.lightbulb), label: const Text('きょうの分をおえる'))];
     }
     final out = <Widget>[];
+    // 先生が章を移すと言ったら、答えていない○×が残っていても移れる
+    if (_moveTo != null) {
+      out.add(
+        FilledButton(
+          onPressed: () => _toChapter(_moveTo!.id),
+          child: Text('「${_moveTo!.title}」へ', maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      );
+    }
     if (_opening && _openingChoices.isNotEmpty) {
       out.add(_pair([for (final c in _openingChoices) (c['label'] as String, () => _answer(c['answer'] == true, said: c['label'] as String))], wide));
     } else if (choices != null) {
@@ -562,14 +636,13 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
       );
     } else if (pending != null) {
       out.add(_pair([('○ 正しい', () => _answer(true)), ('× 誤り', () => _answer(false))], false));
-    } else if (_moveTo != null) {
       out.add(
-        FilledButton(
-          onPressed: () => _toChapter(_moveTo!.id),
-          child: Text('「${_moveTo!.title}」へ', maxLines: 1, overflow: TextOverflow.ellipsis),
+        TextButton(
+          onPressed: () => _send(const {'message': 'ヒントちょうだい'}, said: 'ヒントちょうだい'),
+          child: const Text('ヒントをもらう'),
         ),
       );
-    } else {
+    } else if (_moveTo == null) {
       final finished = _chapter!.points.isNotEmpty && _chapter!.points.every((p) => _taught.contains(p.id));
       out.add(FilledButton(onPressed: () => _send(const {'message': '次へ進みたい'}), child: const Text('つぎへ')));
       if (finished && _next != null) out.add(OutlinedButton(onPressed: () => _toChapter(_next!.id), child: const Text('となりの建物へ')));
@@ -577,6 +650,14 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
     return [
       for (final (i, w) in out.indexed) ...[if (i > 0) const SizedBox(height: 10), w],
     ];
+  }
+
+  /// 残りが少なくなったら回数を、ふだんは先生が AI であることを書く
+  String _footnote() {
+    final state = AppScope.of(context);
+    final left = state.capToday - state.usedToday;
+    if (!state.unlimited && state.capToday > 0 && left <= 10 && left > 0) return 'きょうはあと$left回話せます';
+    return '$teacherName は AI の先生です。まちがえることもあります。';
   }
 
   /// 2つで短ければ横に並べ、3つ以上か長い言葉なら縦に積む
@@ -733,7 +814,7 @@ class _Verdict extends StatelessWidget {
         const Icon(Icons.close, size: 28, color: Town.inkSoft),
       const SizedBox(width: 8),
       Flexible(
-        child: Text(graded.correct ? '正解' : (said != null ? '「$said」ではありません' : '答えは ${graded.rightAnswer ? '○' : '×'}'), style: Town.maru(18, color: graded.correct ? Town.red : Town.ink)),
+        child: Text(graded.correct ? '正解' : (said != null ? '不正解。「$said」ではありません' : '不正解。答えは ${graded.rightAnswer ? '○' : '×'}'), style: Town.maru(18, color: graded.correct ? Town.red : Town.ink)),
       ),
     ],
   );
