@@ -18,9 +18,9 @@ import '../../widgets/teacher.dart';
 import '../../today.dart';
 import '../common/parts.dart';
 import '../common/reminder_sheet.dart';
+import '../home/today_section.dart';
 import '../learn/learn_models.dart';
 import '../learn/message_report.dart';
-import 'ledger.dart';
 import 'town_data.dart';
 import 'town_end.dart';
 import 'town_theme.dart';
@@ -409,7 +409,6 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
   Widget build(BuildContext context) => Theme(
     data: Town.theme(context),
     child: Scaffold(
-      backgroundColor: Town.cream,
       body: LayoutBuilder(
         builder: (context, box) {
           final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
@@ -427,7 +426,7 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
                     left: 0,
                     right: 0,
                     height: h,
-                    child: _Scene(chapterId: _chapterId),
+                    child: _Scene(chapterId: _chapterId, name: _chapter == null ? '' : (_chapter!.short.isNotEmpty ? _chapter!.short : _chapter!.title), small: typing || figure, recall: _recallId != null || _leaveRecall),
                   ),
                   Positioned.fill(
                     child: Column(
@@ -496,8 +495,8 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
                           height: 11,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: i < steps ? Town.ink : null,
-                            border: Border.all(color: Town.ink, width: 1.5),
+                            color: i < steps ? Palette.primary : Palette.paper,
+                            border: Border.all(color: Palette.primary, width: 1.5),
                           ),
                         ),
                       ),
@@ -509,7 +508,7 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
           const SizedBox(width: 8),
           PopupMenuButton<String>(
             tooltip: 'メニュー',
-            color: Town.paper,
+            color: Palette.paper,
             onSelected: (v) {
               if (v == 'history') _history();
               if (v == 'report') _report();
@@ -557,16 +556,29 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
                           ? _Verdict(graded: result, said: _said)
                           : _said == null
                           ? null
-                          : Text('「$_said」', style: Town.maru(14, color: Town.inkSoft)),
+                          : Text(
+                              '「$_said」',
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.inkSoft),
+                            ),
                     ),
                   ),
                   if (result != null) ...[_ResultCard(card: _answered!, glossary: _glossary, folded: pending != null && !_busy && !_atGoal), const SizedBox(height: 12)],
-                  if (_busy && (last?.segments.isEmpty ?? true)) ...[Text('考えています', style: Town.maru(16, color: Town.inkSoft)), const Text('10秒ほどかかることがあります', style: TextStyle(fontSize: 13, color: Town.inkSoft))],
+                  if (_busy && (last?.segments.isEmpty ?? true)) ...[
+                    const Text(
+                      '考えています',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.inkSoft),
+                    ),
+                    const Text('10秒ほどかかることがあります', style: TextStyle(fontSize: 13, color: Palette.inkSoft)),
+                  ],
                   for (final s in last?.segments ?? const <Seg>[])
                     switch (s) {
                       TextSeg(:final text) when text.trim().isNotEmpty => Padding(
                         padding: const EdgeInsets.only(bottom: 10),
-                        child: RichBody(text.trim(), glossary: _glossary, style: Town.maru(18, height: 1.65)),
+                        child: RichBody(
+                          text.trim(),
+                          glossary: _glossary,
+                          style: const TextStyle(fontSize: 17, height: 1.75, color: Palette.ink),
+                        ),
                       ),
                       FigureSeg(:final figure) => Padding(
                         padding: const EdgeInsets.only(bottom: 12),
@@ -576,7 +588,7 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
                     },
                   if (pending != null && !_opening && !_busy && !_atGoal) _ExamCard(question: pending.question),
                   // 目安に届いたときは次の問いを隠すので、返事の「この問題」が何かを伝える
-                  if (_atGoal && !_busy && (pending != null || choices != null)) const Text('この問いには、「もう少し話す」で答えられます。', style: TextStyle(fontSize: 14, height: 1.6, color: Town.inkSoft)),
+                  if (_atGoal && !_busy && (pending != null || choices != null)) const Text('この問いには、「もう少し話す」で答えられます。', style: TextStyle(fontSize: 14, height: 1.6, color: Palette.inkSoft)),
                   if (last?.error != null) Text(last!.error!, style: const TextStyle(fontSize: 15, height: 1.6, color: Palette.danger)),
                   if (_limitMessage != null) CapNotice(_limitMessage!, reason: 'cap', onPro: () => setState(() => _limitMessage = null)),
                 ],
@@ -596,17 +608,13 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
                   if (!_busy && choices != null && !_leaveRecall && !_atGoal && _limitMessage == null && last?.error == null)
                     Container(
                       margin: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-                      padding: const EdgeInsets.only(top: 10),
+                      padding: const EdgeInsets.only(top: 12),
                       decoration: const BoxDecoration(
-                        border: Border(top: BorderSide(color: Town.ink, width: 2)),
+                        border: Border(top: BorderSide(color: Palette.line)),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('問い', style: Town.mincho(13, color: Town.inkSoft)),
-                          const SizedBox(height: 2),
-                          Text(choices.question, style: Town.maru(18, height: 1.5)),
-                        ],
+                      child: Text(
+                        choices.question,
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 1.5, color: Palette.ink),
                       ),
                     ),
                   if (!_busy) ..._actions(last, pending, choices, wide),
@@ -617,7 +625,7 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
                     child: Text(
                       _footnote(),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 13, height: 1.4, color: Town.inkSoft),
+                      style: const TextStyle(fontSize: 13, height: 1.4, color: Palette.inkSoft),
                     ),
                   ),
                 ],
@@ -634,7 +642,7 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
     if (last?.error != null) return [FilledButton(onPressed: () => _retry(last!), child: const Text('もう一度送る'))];
     if (_leaveRecall) return [FilledButton(onPressed: () => _toChapter(_place), child: const Text('つぎへ'))];
     if (_atGoal) {
-      return [FilledButton.icon(key: const ValueKey('town_finish'), onPressed: _finish, icon: const Icon(Icons.lightbulb), label: const Text('きょうの相談をおえる'))];
+      return [FilledButton(key: const ValueKey('town_finish'), onPressed: _finish, child: const Text('きょうの相談をおえる'))];
     }
     final out = <Widget>[];
     // 先生が章を移すと言ったら、答えていない○×が残っていても移れる
@@ -698,11 +706,15 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           decoration: BoxDecoration(
-            color: Town.paper,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Town.night, width: 1.5),
+            color: Palette.paper,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Palette.primary, width: 1.5),
           ),
-          child: Text(e.$1, textAlign: TextAlign.center, style: Town.maru(row ? 18 : 16, height: 1.35)),
+          child: Text(
+            e.$1,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: row ? 18 : 16, fontWeight: FontWeight.w700, height: 1.35, color: Palette.primaryStrong),
+          ),
         ),
       ),
     );
@@ -729,43 +741,84 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
     textInputAction: TextInputAction.send,
     onSubmitted: (_) => _submit(),
     onChanged: (_) => setState(() {}),
-    style: const TextStyle(fontSize: 16, color: Town.ink),
+    style: const TextStyle(fontSize: 16, color: Palette.ink),
     decoration: InputDecoration(
       hintText: '言葉で聞く',
-      hintStyle: const TextStyle(color: Town.inkSoft),
+      hintStyle: const TextStyle(color: Palette.inkSoft),
       counterText: '',
       isDense: true,
       filled: true,
-      fillColor: const Color(0xFFF0EADA),
+      fillColor: Palette.paper,
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-      suffixIcon: _input.text.trim().isEmpty ? null : IconButton(tooltip: '送る', onPressed: _busy ? null : _submit, icon: const Icon(Icons.arrow_upward), color: Town.night),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(24),
+        borderSide: const BorderSide(color: Palette.line),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(24),
+        borderSide: const BorderSide(color: Palette.line),
+      ),
+      suffixIcon: _input.text.trim().isEmpty ? null : IconButton(tooltip: '送る', onPressed: _busy ? null : _submit, icon: const Icon(Icons.arrow_upward), color: Palette.primary),
     ),
   );
 }
 
-/// 章の挿絵。紙の上に、物を1つだけ
+/// 会話の上の面。いま受けている相談（来た人とそのひと言）を置く。右は先生の立つ場所
 class _Scene extends StatelessWidget {
-  const _Scene({required this.chapterId});
+  const _Scene({required this.chapterId, required this.name, required this.small, required this.recall});
   final String chapterId;
+  final String name;
+
+  /// 文字を打っている・図が出ている間は、背を低くして来た人だけを出す
+  final bool small;
+
+  /// 前にまちがえた1問を聞いている
+  final bool recall;
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Town.cream,
-    child: SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 52, 24, 4),
-        child: AnimatedSwitcher(
-          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 400),
-          child: SizedBox.expand(
-            key: ValueKey(chapterId),
-            child: Spot(chapterId, alignment: Alignment.centerLeft),
+  Widget build(BuildContext context) {
+    final client = TownClient.of(chapterId, name);
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Palette.primarySoft,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 52, 136, 10),
+          child: Align(
+            alignment: Alignment.bottomLeft,
+            child: AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 300),
+              child: Column(
+                key: ValueKey('$chapterId$recall'),
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    recall ? '前に来たお客さんから' : client.who,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, height: 1.4, color: Palette.primaryStrong),
+                  ),
+                  if (!small)
+                    Flexible(
+                      child: Text(
+                        recall ? '「前の件で、もう1つ聞きたい」' : '「${client.ask}」',
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.45, color: Palette.primaryStrong),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _RoundButton extends StatelessWidget {
@@ -776,7 +829,7 @@ class _RoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final face = Container(width: 44, height: 44, child: Icon(icon, color: Town.ink));
+    final face = SizedBox(width: 44, height: 44, child: Icon(icon, color: Palette.primaryStrong));
     if (onTap == null) return face;
     return Semantics(
       button: true,
@@ -786,32 +839,36 @@ class _RoundButton extends StatelessWidget {
   }
 }
 
-/// 答えた結果。赤丸か、正しい答え
+/// 答えた結果。正解なら赤ペンの花丸。まちがえたら正しい答えと、聞き直す約束
 class _Verdict extends StatelessWidget {
   const _Verdict({required this.graded, this.said});
   final Graded graded;
   final String? said;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      if (graded.correct)
-        PopIn(
-          child: Container(
-            width: 26,
-            height: 26,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Town.red, width: 4),
+      Row(
+        children: [
+          if (graded.correct) const PopIn(child: Hanamaru(size: 30)) else const Icon(Icons.close, size: 28, color: Palette.inkSoft),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              graded.correct ? '正解' : (said != null ? '不正解。「$said」ではありません' : '不正解。答えは ${graded.rightAnswer ? '○' : '×'}'),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, height: 1.4, color: graded.correct ? Palette.hanamaru : Palette.ink),
             ),
           ),
-        )
-      else
-        const Icon(Icons.close, size: 28, color: Town.inkSoft),
-      const SizedBox(width: 8),
-      Flexible(
-        child: Text(graded.correct ? '正解' : (said != null ? '不正解。「$said」ではありません' : '不正解。答えは ${graded.rightAnswer ? '○' : '×'}'), style: Town.maru(18, color: graded.correct ? Town.red : Town.ink)),
+        ],
       ),
+      if (!graded.correct)
+        const Padding(
+          padding: EdgeInsets.only(top: 2, bottom: 4),
+          child: Text(
+            'この問題は、あした以降にもう一度聞きます。',
+            style: TextStyle(fontSize: 13, height: 1.5, color: Palette.warning, fontWeight: FontWeight.w600),
+          ),
+        ),
     ],
   );
 }
@@ -825,15 +882,15 @@ class _ExamCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
     decoration: BoxDecoration(
-      color: Town.paper,
+      color: Palette.paper,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: Town.night, width: 2),
+      border: Border.all(color: Palette.primary, width: 1.5),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(question.statement, style: const TextStyle(fontSize: 16, height: 1.7, color: Town.ink)),
-        if (question.origin != null) Text(question.origin!, style: const TextStyle(fontSize: 12, height: 1.8, color: Town.inkSoft)),
+        Text(question.statement, style: const TextStyle(fontSize: 16, height: 1.7, color: Palette.ink)),
+        if (question.origin != null) Text(question.origin!, style: const TextStyle(fontSize: 12, height: 1.8, color: Palette.inkSoft)),
       ],
     ),
   );
@@ -852,7 +909,7 @@ class _ResultCard extends StatelessWidget {
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: Town.cream,
+    backgroundColor: Palette.desk,
     routeSettings: const RouteSettings(name: 'town_explain'),
     builder: (_) => DraggableScrollableSheet(
       expand: false,
@@ -868,10 +925,10 @@ class _ResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Town.paper,
+    color: Palette.paper,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: const BorderSide(color: Town.line, width: 1.5),
+      borderRadius: BorderRadius.circular(12),
+      side: const BorderSide(color: Palette.line),
     ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -882,7 +939,17 @@ class _ResultCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 硬い試験の文は畳んでおく。先生の返事と次の問いを先に読めるように
-            Text(folded ? '前の問いは、本試験ではどう聞かれる？' : '本試験ではどう聞かれる？', style: Town.maru(13, color: Town.nightSoft)),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    folded ? '前の問いは、本試験ではどう聞かれる？' : '本試験ではどう聞かれる？',
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.primary),
+                  ),
+                ),
+                const Icon(Icons.expand_more, size: 20, color: Palette.primary),
+              ],
+            ),
           ],
         ),
       ),

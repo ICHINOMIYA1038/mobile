@@ -1,6 +1,5 @@
 import 'package:app_insights/app_insights.dart';
 import 'package:app_polish/app_polish.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -17,7 +16,6 @@ import 'screens/kakomon_screen.dart';
 import 'screens/review_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/town/town_home.dart';
-import 'screens/town/town_theme.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
 import 'today.dart';
@@ -34,10 +32,6 @@ Future<void> main() async {
   ReviewPrompter.instance.markLaunch();
   // 毎日の通知を押して起動したかを、最初の画面より先に知る
   await DailyReminder.instance.init();
-  LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(const ['Zen Maru Gothic'], await rootBundle.loadString('assets/fonts/OFL.txt'));
-    yield LicenseEntryWithLineBreaks(const ['Klee One'], await rootBundle.loadString('assets/fonts/OFL-KleeOne.txt'));
-  });
   final state = AppState(ApiClient());
   runApp(AppScope(state: state, child: const App()));
   state.init();
@@ -215,13 +209,10 @@ class _ShellState extends State<Shell> {
     return Scaffold(
       body: IndexedStack(index: _tab, children: [town ? const TownHomeScreen() : const HomeScreen(), const KakomonScreen(), const ReviewScreen(), const FigureLibraryScreen(), const SettingsScreen()]),
       bottomNavigationBar: NavigationBar(
-        indicatorColor: town ? Town.sky : null,
         selectedIndex: _tab,
         onDestinationSelected: select,
         destinations: [
-          town
-              ? const NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront), label: '店')
-              : const NavigationDestination(icon: Icon(Icons.forum_outlined), selectedIcon: Icon(Icons.forum), label: '学ぶ'),
+          const NavigationDestination(icon: Icon(Icons.forum_outlined), selectedIcon: Icon(Icons.forum), label: '学ぶ'),
           const NavigationDestination(icon: Icon(Icons.fact_check_outlined), selectedIcon: Icon(Icons.fact_check), label: '過去問'),
           const NavigationDestination(icon: Icon(Icons.replay_outlined), selectedIcon: Icon(Icons.replay), label: '復習'),
           const NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: '図解'),

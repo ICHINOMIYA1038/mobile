@@ -263,7 +263,7 @@ void main() {
     expect(s.sent.last, {'chapterId': 'ch01', 'style': 'short', 'start': true});
   });
 
-  testWidgets('6回答えると相談を終えられ、済の印と進んだ物件と、あした聞くことが出る', (t) async {
+  testWidgets('6回答えると相談を終えられ、お礼のひと言と合格の目安と、あした聞くことが出る', (t) async {
     final s = _Server();
     await pump(t, s, TownTalkScreen(chapterId: 'ch01', opening: _opening));
     await tap(t, find.text('いる')); // まちがい
@@ -273,8 +273,9 @@ void main() {
     }
     s.lit = 1;
     await tap(t, find.byKey(const ValueKey('town_finish')));
-    expect(find.text('「知らない人に次々と貸したい。免許はいる？」'), findsOneWidget);
-    expect(find.text('済'), findsOneWidget);
+    expect(find.text('きょうの相談 おわり'), findsOneWidget);
+    expect(find.text('「どこから免許がいるのか、線が見えてきたよ。」'), findsOneWidget);
+    expect(find.textContaining('合格の目安'), findsOneWidget);
     expect(find.text('きょうの記録'), findsOneWidget);
     expect(find.textContaining('1問ずつ聞き直します'), findsOneWidget);
     await t.pump(const Duration(seconds: 2));

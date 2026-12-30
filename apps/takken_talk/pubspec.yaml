@@ -79,16 +79,6 @@ flutter:
   assets:
     - assets/teacher/
     - assets/town/
-    - assets/fonts/OFL.txt
-  fonts:
-    - family: ZenMaruGothic
-      fonts:
-        - asset: assets/fonts/ZenMaruGothic-Bold.ttf
-          weight: 700
-    - family: KleeOnePen
-      fonts:
-        - asset: assets/fonts/KleeOne-SemiBold-subset.ttf
-          weight: 600
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see

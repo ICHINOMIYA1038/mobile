@@ -2,6 +2,8 @@ import 'package:app_insights/app_insights.dart';
 import 'package:flutter/material.dart';
 
 import '../../state/app_state.dart';
+import '../../theme.dart';
+import '../../widgets/teacher.dart';
 import '../../today.dart';
 import '../../ui_mode.dart';
 import '../../widgets/cap_notice.dart';
@@ -11,7 +13,6 @@ import '../home/today_section.dart';
 import '../map_screen.dart';
 import '../pro/analysis_screen.dart';
 import '../pro/mock_screen.dart';
-import 'ledger.dart';
 import 'town_data.dart';
 import 'town_map.dart';
 import 'town_talk.dart';
@@ -40,7 +41,7 @@ Future<void> openTownTalk(BuildContext context, {String? chapterId, String? poin
   await syncReminder(state);
 }
 
-/// 町のホーム。いまの章の建物と、ボタン1つ
+/// 新しいホーム。きょうの相談と、合格の目安までの距離
 class TownHomeScreen extends StatefulWidget {
   const TownHomeScreen({super.key});
 
@@ -50,6 +51,7 @@ class TownHomeScreen extends StatefulWidget {
 
 class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
   TownDay? _day;
+  List<String> _doneDays = const [];
   String? _place;
   String? _loadedFor;
   ModalRoute<void>? _route;
@@ -87,8 +89,10 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
     if (id == null) return;
     final d = await TownDay.load(id, _today, TownBuilding.litByTopic(TownBuilding.listFrom(state.home)));
     final place = await TownPlace.get(id);
+    final doneDays = await Today.doneDays(id);
     if (mounted) {
       setState(() {
+        _doneDays = doneDays;
         _day = d;
         _place = place;
       });
@@ -113,18 +117,16 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
     return Theme(
       data: Town.theme(context),
       child: Scaffold(
-        backgroundColor: Town.cream,
         body: b == null
             ? Center(
-                child: state.loading ? const CircularProgressIndicator(color: Town.night) : LoadError(error: state.error ?? '読み込めませんでした', onRetry: () => state.refresh()),
+                child: state.loading ? const CircularProgressIndicator() : LoadError(error: state.error ?? '読み込めませんでした', onRetry: () => state.refresh()),
               )
             : SafeArea(
                 bottom: false,
                 child: RefreshIndicator(
-                  color: Town.night,
                   onRefresh: state.refreshQuietly,
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                     children: [
                       Center(
                         child: ConstrainedBox(
@@ -132,12 +134,14 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _letterhead(context, days),
-                              const SizedBox(height: 26),
+                              ExamDays(days: days, date: home['examDate'] as String?),
+                              const SizedBox(height: 12),
+                              if (_today.isNotEmpty) WeekRow(today: _today, done: _doneDays),
+                              const SizedBox(height: 16),
                               _ticket(context, b, steps: steps, done: done, recall: recall, capped: capped),
-                              const SizedBox(height: 34),
+                              const SizedBox(height: 16),
                               _score(context, score),
-                              const SizedBox(height: 34),
+                              const SizedBox(height: 16),
                               _book(context, town, b, i),
                             ],
                           ),
@@ -151,97 +155,52 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
     );
   }
 
-  /// 店の便箋の頭。屋号と、試験までの日数
-  Widget _letterhead(BuildContext context, int? days) => Container(
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: Town.ink, width: 3)),
-    ),
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        const Spot('shop', height: 72),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text('マドミミ不動産', maxLines: 1, style: Town.mincho(24, height: 1.2).copyWith(letterSpacing: 3)),
-              ),
-              if (days != null && days >= 0)
-                Semantics(
-                  label: '試験まで$days日',
-                  excludeSemantics: true,
-                  child: Text.rich(
-                    TextSpan(
-                      style: Town.mincho(13, color: Town.inkSoft),
-                      children: [
-                        const TextSpan(text: '宅建試験まで '),
-                        TextSpan(text: '$days', style: ledgerNum(22)),
-                        const TextSpan(text: ' 日'),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-
-  /// いちばん気になる数字。帳簿の形で、科目ごとに。出し方は押すと読める
-  Widget _score(BuildContext context, TownScore score) => InkWell(
-    key: const ValueKey('town_score'),
-    onTap: () => _aboutScore(context),
+  /// いちばん気になる数字。合格の目安までの距離と、科目ごとの内訳。出し方は押すと読める
+  Widget _score(BuildContext context, TownScore score) => HomeCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LedgerHead(
+        CardHead(
           'いま答えられる問題',
-          trailing: Text.rich(
-            TextSpan(
-              style: Town.mincho(13, color: Town.inkSoft),
-              children: [
-                TextSpan(text: '${score.expected}', style: ledgerNum(30)),
-                TextSpan(text: ' / ${score.total} 問'),
-              ],
+          trailing: MediaQuery.withNoTextScaling(
+            child: Text.rich(
+              TextSpan(
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.inkSoft),
+                children: [
+                  TextSpan(
+                    text: '${score.expected}',
+                    style: Town.num(40, color: Palette.primary, weight: FontWeight.w900),
+                  ),
+                  TextSpan(text: ' / ${score.total}問'),
+                ],
+              ),
             ),
           ),
         ),
+        const SizedBox(height: 10),
+        PassBar(score: score),
+        const SizedBox(height: 14),
         for (final r in score.rows)
           Semantics(
             label: '${r.name}、${r.questions}問のうち${(r.questions * r.ratio).floor()}問',
             excludeSemantics: true,
-            child: LedgerRow(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(
                 children: [
-                  Expanded(flex: 5, child: Text(r.name, style: Town.gothic(15))),
                   Expanded(
-                    flex: 4,
-                    child: Stack(
-                      alignment: Alignment.centerLeft,
-                      children: [
-                        Container(height: 1, color: Town.rule),
-                        FractionallySizedBox(
-                          widthFactor: r.ratio.clamp(0, 1),
-                          child: Container(height: 5, color: Town.ink),
-                        ),
-                      ],
-                    ),
+                    flex: 5,
+                    child: Text(r.name, style: const TextStyle(fontSize: 14, color: Palette.ink)),
                   ),
+                  Expanded(flex: 4, child: ProgressBar(value: r.ratio)),
                   SizedBox(
-                    width: 70,
+                    width: 62,
                     child: Text.rich(
                       textAlign: TextAlign.right,
                       TextSpan(
-                        style: ledgerNum(13, color: Town.inkSoft),
+                        style: Town.num(13, color: Palette.inkSoft, weight: FontWeight.w500),
                         children: [
-                          TextSpan(text: '${(r.questions * r.ratio).floor()}', style: ledgerNum(17)),
+                          TextSpan(text: '${(r.questions * r.ratio).floor()}', style: Town.num(15)),
                           TextSpan(text: ' / ${r.questions}'),
                         ],
                       ),
@@ -251,11 +210,17 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
               ),
             ),
           ),
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            '数字の出し方を読む',
-            style: Town.gothic(13, color: Town.inkSoft).copyWith(decoration: TextDecoration.underline),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            key: const ValueKey('town_score'),
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              foregroundColor: Palette.inkSoft,
+              textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, decoration: TextDecoration.underline),
+            ),
+            onPressed: () => _aboutScore(context),
+            child: const Text('数字の出し方を読む'),
           ),
         ),
       ],
@@ -265,7 +230,7 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
   void _aboutScore(BuildContext context) => showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
-    backgroundColor: Town.paper,
+    backgroundColor: Palette.paper,
     routeSettings: const RouteSettings(name: 'town_score'),
     builder: (c) => SafeArea(
       child: Padding(
@@ -274,7 +239,7 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('この数字の出し方', style: Town.mincho(18)),
+            Text('この数字の出し方', style: Town.maru(18)),
             const SizedBox(height: 10),
             Text(
               '科目ごとに「本試験の問題数 × 答えられた論点の割合」を足した目安です。復習の時期が来た論点は、答えられた数に入れていません。当てずっぽうで当たる分も入れていません。\n\n'
@@ -287,30 +252,85 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
     ),
   );
 
-  /// きょうの相談票。先生が紙の角からのぞく
+  /// きょうの相談。相談に来た人のひと言と、始めるボタン1つ
   Widget _ticket(BuildContext context, TownBuilding b, {required int steps, required bool done, required bool recall, required bool capped}) {
     final client = TownClient.of(b.chapter.id, b.name);
     final again = recall && !done;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Stack(
-          clipBehavior: Clip.none,
+    const title = TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Palette.ink, height: 1.3);
+    if (done) {
+      return HomeCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Ticket(label: 'きょうのご相談', note: done ? null : (steps > 0 ? '${TownDay.goal}問のうち $steps問' : '約${TownDay.minutes}分'), who: again ? '前に来たお客さんから、もう1件' : client.who, ask: again ? '「前の件で、もう1つ聞きたい」' : '「${client.ask}」', done: done),
-            if (!done) Positioned(right: 6, top: -34, child: IgnorePointer(child: Image.asset('assets/town/t_hello.webp', height: 66, excludeFromSemantics: true))),
+            Row(
+              children: [
+                const TeacherAvatar(mood: TeacherMood.joy, size: 52),
+                const SizedBox(width: 8),
+                const Hanamaru(size: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('きょうの相談 おわり', style: title),
+                      Text('$steps問に答えました', style: const TextStyle(fontSize: 14, color: Palette.inkSoft)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (capped) const CapNotice('今日話せる回数を使い切りました。明日の0時にまた話せます。', reason: 'home_cap') else StartButton(key: const ValueKey('town_start'), label: 'もう少し話す', onTap: () => openTownTalk(context), filled: false),
           ],
         ),
-        const SizedBox(height: 12),
-        if (capped)
-          const CapNotice('今日話せる回数を使い切りました。明日の0時にまた話せます。', reason: 'home_cap')
-        else
-          FilledButton(key: const ValueKey('town_start'), onPressed: () => openTownTalk(context), child: Text(done ? 'もう少し話す' : (steps > 0 ? 'つづきを聞く' : '相談を受ける'))),
-      ],
+      );
+    }
+    return HomeCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const Expanded(child: Text('きょうの相談', style: title)),
+              if (steps > 0)
+                Text(
+                  '$steps / ${TownDay.goal}',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.primary),
+                )
+              else
+                const Text('約${TownDay.minutes}分', style: TextStyle(fontSize: 14, color: Palette.inkSoft)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(again ? '前に来たお客さんから、もう1件' : client.who, style: const TextStyle(fontSize: 14, color: Palette.inkSoft)),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const TeacherAvatar(mood: TeacherMood.hello, size: 52),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                  decoration: BoxDecoration(color: Palette.highlightSoft, borderRadius: BorderRadius.circular(12)),
+                  child: Text(
+                    again ? '「前の件で、もう1つ聞きたい」' : '「${client.ask}」',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.55, color: Palette.ink),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (steps > 0) ...[const SizedBox(height: 12), ProgressBar(value: steps / TownDay.goal)],
+          const SizedBox(height: 14),
+          if (capped) const CapNotice('今日話せる回数を使い切りました。明日の0時にまた話せます。', reason: 'home_cap') else StartButton(key: const ValueKey('town_start'), label: steps > 0 ? 'つづきを聞く' : '相談を受ける', onTap: () => openTownTalk(context)),
+        ],
+      ),
     );
   }
 
-  /// 物件台帳。いまの章のテーマを、題が最後まで読める行で
+  /// いまの章のテーマ。題が最後まで読める行で
   Widget _book(BuildContext context, List<TownBuilding> town, TownBuilding b, int i) {
     final all = town.fold(0, (n, t) => n + t.windows.length), doneAll = town.fold(0, (n, t) => n + t.doneCount);
     return Column(
@@ -318,19 +338,26 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
       children: [
         Semantics(
           button: true,
-          label: '${b.name}の物件台帳を開く',
-          child: InkWell(
+          label: '${b.name}のテーマを開く',
+          child: GestureDetector(
             key: const ValueKey('town_shelf'),
+            behavior: HitTestBehavior.opaque,
             onTap: () => showBuilding(context, b, i),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                LedgerHead(
-                  '物件台帳　${b.name}',
-                  trailing: Text('成約 ${b.doneCount} / ${b.windows.length}', style: Town.mincho(13, color: Town.inkSoft)),
-                ),
-                for (final t in b.windows) TopicRow(t),
-              ],
+            child: HomeCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  CardHead(
+                    '第${b.chapter.order}章　${b.name}',
+                    trailing: Text(
+                      '${b.doneCount} / ${b.windows.length}',
+                      style: Town.num(14, color: Palette.inkSoft, weight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  for (final (n, t) in b.windows.indexed) TopicRow(t, last: n == b.windows.length - 1),
+                ],
+              ),
             ),
           ),
         ),
@@ -338,7 +365,7 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           children: [
-            TextButton(key: const ValueKey('town_map'), onPressed: () => _openMap(context), child: Text('すべての物件（成約 $doneAll / $all）')),
+            TextButton(key: const ValueKey('town_map'), onPressed: () => _openMap(context), child: Text('すべての章（花丸 $doneAll / $all）')),
             TextButton(key: const ValueKey('town_more'), onPressed: () => _more(context), child: const Text('ほかの学び方')),
           ],
         ),
@@ -370,7 +397,7 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      backgroundColor: Town.paper,
+      backgroundColor: Palette.paper,
       routeSettings: const RouteSettings(name: 'town_more'),
       builder: (c) => SafeArea(
         child: SingleChildScrollView(
@@ -387,9 +414,9 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
                 ListTile(
                   key: ValueKey('more_$key'),
                   minTileHeight: 60,
-                  leading: Icon(icon, color: Town.night),
+                  leading: Icon(icon, color: Palette.primary),
                   title: Text(title, style: Town.maru(16)),
-                  subtitle: Text(sub, style: const TextStyle(fontSize: 13, color: Town.inkSoft)),
+                  subtitle: Text(sub, style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
                   onTap: () => Navigator.pop(c, key),
                 ),
             ],
