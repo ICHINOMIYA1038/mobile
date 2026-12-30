@@ -81,7 +81,9 @@ void main() {
       await shot(t, '05b_resume');
       await t.tap(find.byIcon(Icons.close));
       await wait(t, 2000);
-      await t.tap(find.text('町を見る'));
+      await t.ensureVisible(find.byKey(const ValueKey('town_map')));
+      await t.pump();
+      await t.tap(find.byKey(const ValueKey('town_map')));
       await wait(t, 800);
       await shot(t, '06_map');
       await t.tap(find.byKey(const ValueKey('building_ch01')));
@@ -91,6 +93,8 @@ void main() {
       await wait(t, 600);
       await t.pageBack();
       await wait(t, 600);
+      await t.ensureVisible(find.byKey(const ValueKey('town_more')));
+      await t.pump();
       await t.tap(find.byKey(const ValueKey('town_more')));
       await wait(t, 800);
       await shot(t, '08_more');

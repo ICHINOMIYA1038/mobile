@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:takken_talk/api/client.dart';
 import 'package:takken_talk/daily_reminder.dart';
 import 'package:takken_talk/funnel.dart';
+import 'package:takken_talk/models/core.dart';
 import 'package:takken_talk/screens/home/town_invite.dart';
 import 'package:takken_talk/screens/town/town_data.dart';
 import 'package:takken_talk/screens/town/town_home.dart';
@@ -189,6 +190,8 @@ void main() {
   }
 
   Future<void> tap(WidgetTester t, Finder f) async {
+    await t.ensureVisible(f);
+    await t.pump();
     await t.tap(f);
     for (var i = 0; i < 12; i++) {
       // ストリームの終わりは、テストの時計の外で届く
@@ -228,8 +231,9 @@ void main() {
       'opening': true,
     });
     expect(find.text('正解'), findsOneWidget);
-    // 答えたあとに、本試験の文を見せる
-    expect(find.textContaining('自己の所有する建物'), findsOneWidget);
+    // 硬い試験の文は畳んであり、押すと読める
+    expect(find.textContaining('自己の所有する建物'), findsNothing);
+    expect(find.text('本試験ではどう聞かれる？'), findsOneWidget);
     await tap(t, find.text('いる'));
     expect(s.sent.last, {'chapterId': 'ch01', 'style': 'short', 'message': 'いる'});
   });
@@ -242,7 +246,9 @@ void main() {
     await tap(t, find.byTooltip('送る'));
     expect(s.sent.single['opening'], isTrue);
     expect(find.text('いらない'), findsOneWidget);
-    expect(find.text('わからない'), findsNothing, reason: '答える前は、最初の問いの2つだけ');
+    expect(find.text('わからない'), findsOneWidget, reason: '最初から「わからない」も選べる');
+    await tap(t, find.text('わからない'));
+    expect(s.sent.last, {'chapterId': 'ch01', 'style': 'short', 'message': 'わからない', 'opening': true}, reason: '答えにはせず、先生に聞く');
   });
 
   testWidgets('前にまちがえた1問がほかの章なら、返事のあと「つぎへ」でいまの章に移る', (t) async {
@@ -257,7 +263,7 @@ void main() {
     expect(s.sent.last, {'chapterId': 'ch01', 'style': 'short', 'start': true});
   });
 
-  testWidgets('6回答えると窓をつけられ、明るくなった窓と、あした聞くことが出る', (t) async {
+  testWidgets('6回答えると相談を終えられ、済の印と進んだ物件と、あした聞くことが出る', (t) async {
     final s = _Server();
     await pump(t, s, TownTalkScreen(chapterId: 'ch01', opening: _opening));
     await tap(t, find.text('いる')); // まちがい
@@ -267,8 +273,10 @@ void main() {
     }
     s.lit = 1;
     await tap(t, find.byKey(const ValueKey('town_finish')));
-    expect(find.text('窓が1つ明るくなりました'), findsOneWidget);
-    expect(find.textContaining('1問ずつ聞き直しますね'), findsOneWidget);
+    expect(find.text('「知らない人に次々と貸したい。免許はいる？」'), findsOneWidget);
+    expect(find.text('済'), findsOneWidget);
+    expect(find.text('進んだ物件'), findsOneWidget);
+    expect(find.textContaining('1問ずつ聞き直します'), findsOneWidget);
     await t.pump(const Duration(seconds: 2));
     await tap(t, find.text('もう少し話す'));
     expect(find.text('いらない'), findsOneWidget);
@@ -349,7 +357,13 @@ void main() {
     expect(find.text('きょうはここまで'), findsOneWidget);
   });
 
-  for (final (name, size, scale) in [('SE', const Size(320, 568), 1.0), ('SE・文字 1.35 倍', const Size(320, 568), 1.35), ('17 Pro', const Size(402, 874), 1.0), ('17 Pro・文字 2 倍', const Size(402, 874), 2.0), ('iPad', const Size(1024, 1366), 1.0)]) {
+  for (final (name, size, scale) in [
+    ('SE', const Size(320, 568), 1.0),
+    ('SE・文字 1.35 倍', const Size(320, 568), 1.35),
+    ('17 Pro', const Size(402, 874), 1.0),
+    ('17 Pro・文字 2 倍', const Size(402, 874), 2.0),
+    ('iPad', const Size(1024, 1366), 1.0),
+  ]) {
     testWidgets('$name: ホーム・町・建物・会話がはみ出さない', (t) async {
       final s = _Server();
       await pump(t, s, const TownHomeScreen(), size: size, scale: scale);
@@ -371,11 +385,23 @@ void main() {
     });
   }
 
+  test('答えられる見込み: 復習の時期が来た論点と、当てずっぽうの分は入れない', () {
+    final s = _Server()..lit = 3;
+    final town = TownBuilding.listFrom(s.home);
+    final score = TownScore.from([
+      const Subject(key: 'gyo', name: '宅建業法', examQuestions: 20, summary: '', chapterIds: ['ch01', 'ch02']),
+    ], town);
+    // ch01: 21論点のうち3、ch02: 15論点のうち10が灯り10が復習の時期 → 確かなのは 3/36
+    expect(score.total, 20);
+    expect(score.expected, (20 * 3 / 36).floor());
+    expect(town.first.doneCount, 1);
+  });
+
   test('通知: 町の画面では、まちがえた問題があるときだけ翌日にそれを言う', () {
     final now = DateTime(2026, 12, 30, 21);
     List<Reminder> p({bool recall = false}) => DailyReminder.plan(now: now, hour: 20, minute: 0, doneToday: true, size: 10, town: true, recall: recall);
     expect(p(recall: true).first.title, 'もう1回だけ、聞かせてください');
-    expect(p(recall: true)[1].title, '窓を1つ、つけませんか');
-    expect(p().first.title, '窓を1つ、つけませんか');
+    expect(p(recall: true)[1].title, 'きょうの相談が1件、来ています');
+    expect(p().first.title, 'きょうの相談が1件、来ています');
   });
 }

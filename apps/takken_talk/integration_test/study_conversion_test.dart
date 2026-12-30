@@ -16,11 +16,7 @@ void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('今日の問題から結果と学習プランの体験まで', (tester) async {
-    SharedPreferences.setMockInitialValues({
-      'ps_token': 'test_token',
-      'ps_user_id': 'test_user',
-      'onboarding_done': true,
-    });
+    SharedPreferences.setMockInitialValues({'ps_token': 'test_token', 'ps_user_id': 'test_user', 'onboarding_done': true});
     Funnel.log = (_, {parameters}) async {};
     final home = <String, dynamic>{
       'examDate': '2027-10-17',
@@ -49,20 +45,12 @@ void main() {
               'topic': '免許と宅建士',
               'statement': '説明の内容を確認する問題です。${i + 1}問目は正しいでしょうか。',
               'difficulty': 1,
-              'lesson': {
-                'title': '免許と宅建士の違い',
-                'text':
-                    'まずは、免許と宅建士の違いを整理してから、○×で確かめましょう。わからないところは、その場で AI に聞けます。',
-              },
+              'lesson': {'title': '免許と宅建士の違い', 'text': 'まずは、免許と宅建士の違いを整理してから、○×で確かめましょう。わからないところは、その場で AI に聞けます。'},
             },
         ],
       },
     };
-    http.Response ok(Object body) => http.Response.bytes(
-      utf8.encode(jsonEncode(body)),
-      200,
-      headers: {'content-type': 'application/json'},
-    );
+    http.Response ok(Object body) => http.Response.bytes(utf8.encode(jsonEncode(body)), 200, headers: {'content-type': 'application/json'});
     final answers = <String>[];
     final requests = <String>[];
     final fixtureErrors = <String>[];
@@ -76,28 +64,15 @@ void main() {
               final q = (jsonDecode(req.body) as Map)['questionId'] as String;
               answers.add(q);
               (home['progress'] as Map)['seen'] = answers.toSet().length;
-              (((home['progress'] as Map)['chapters'] as List).first
-                  as Map)['seen'] = answers
-                  .toSet()
-                  .length;
-              return ok({
-                'correct': q != 'test_q1',
-                'explanation': '説明に戻って、違いを確認しましょう。',
-                'reference': '',
-              });
+              (((home['progress'] as Map)['chapters'] as List).first as Map)['seen'] = answers.toSet().length;
+              return ok({'correct': q != 'test_q1', 'explanation': '説明に戻って、違いを確認しましょう。', 'reference': ''});
             case '/api/v1/takken/kakomon/ch01':
               expectSync(req.url.queryParameters['mode'], 'new');
               return ok({
                 'items': [
                   for (var i = 3; i < 10; i++)
                     {
-                      'question': {
-                        'id': 'test_q$i',
-                        'chapterId': 'ch01',
-                        'topic': '免許と宅建士',
-                        'statement': '追加で確認する問題です。${i + 1}問目は正しいでしょうか。',
-                        'difficulty': 1,
-                      },
+                      'question': {'id': 'test_q$i', 'chapterId': 'ch01', 'topic': '免許と宅建士', 'statement': '追加で確認する問題です。${i + 1}問目は正しいでしょうか。', 'difficulty': 1},
                       'state': {'answered': false},
                     },
                 ],
@@ -105,12 +80,7 @@ void main() {
             case '/api/v1/takken/pro/preview':
               expectSync(answers.toSet(), hasLength(10));
               return ok({
-                'createdAt': DateTime.utc(
-                  2026,
-                  11,
-                  10,
-                  15,
-                ).millisecondsSinceEpoch,
+                'createdAt': DateTime.utc(2026, 11, 10, 15).millisecondsSinceEpoch,
                 'report': {
                   'answered': 10,
                   'accuracy': 0.9,
@@ -123,18 +93,8 @@ void main() {
                   'week': [
                     {
                       'tasks': [
-                        {
-                          'type': 'learn',
-                          'text': '免許と宅建士の違いを先生と学ぶ',
-                          'chapterId': 'ch01',
-                          'pointId': 'test_point',
-                        },
-                        {
-                          'type': 'kakomon',
-                          'text': '免許と宅建士の問題を5問解く',
-                          'chapterId': 'ch01',
-                          'count': 5,
-                        },
+                        {'type': 'learn', 'text': '免許と宅建士の違いを先生と学ぶ', 'chapterId': 'ch01', 'pointId': 'test_point'},
+                        {'type': 'kakomon', 'text': '免許と宅建士の問題を5問解く', 'chapterId': 'ch01', 'count': 5},
                       ],
                     },
                   ],
@@ -193,15 +153,8 @@ void main() {
     for (var i = 3; i < 10; i++) {
       if (find.text('○ 正しい').evaluate().isEmpty) {
         await binding.takeScreenshot('practice_${i + 1}_missing');
-        final texts = tester
-            .widgetList<Text>(find.byType(Text))
-            .map((w) => w.data)
-            .whereType<String>()
-            .take(20)
-            .join(' / ');
-        fail(
-          '追加の${i + 1}問目を表示できませんでした。表示: $texts、通信: $requests、テスト用応答: $fixtureErrors',
-        );
+        final texts = tester.widgetList<Text>(find.byType(Text)).map((w) => w.data).whereType<String>().take(20).join(' / ');
+        fail('追加の${i + 1}問目を表示できませんでした。表示: $texts、通信: $requests、テスト用応答: $fixtureErrors');
       }
       await tester.ensureVisible(find.text('○ 正しい'));
       await tester.tap(find.text('○ 正しい'));

@@ -374,7 +374,7 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
     final more = await nav.push<bool>(
       MaterialPageRoute(
         settings: const RouteSettings(name: 'town_end'),
-        builder: (_) => TownEndScreen(day: day, first: widget.onLeave != null),
+        builder: (_) => TownEndScreen(day: day, chapterId: _place, first: widget.onLeave != null),
       ),
     );
     day.closed = true;
@@ -616,7 +616,7 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
     if (last?.error != null) return [FilledButton(onPressed: () => _retry(last!), child: const Text('もう一度送る'))];
     if (_leaveRecall) return [FilledButton(onPressed: () => _toChapter(_place), child: const Text('つぎへ'))];
     if (_atGoal) {
-      return [FilledButton.icon(key: const ValueKey('town_finish'), onPressed: _finish, icon: const Icon(Icons.lightbulb), label: const Text('きょうの分をおえる'))];
+      return [FilledButton.icon(key: const ValueKey('town_finish'), onPressed: _finish, icon: const Icon(Icons.lightbulb), label: const Text('きょうの相談をおえる'))];
     }
     final out = <Widget>[];
     // 先生が章を移すと言ったら、答えていない○×が残っていても移れる
@@ -629,7 +629,13 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
       );
     }
     if (_opening && _openingChoices.isNotEmpty) {
-      out.add(_pair([for (final c in _openingChoices) (c['label'] as String, () => _answer(c['answer'] == true, said: c['label'] as String))], wide));
+      // 最初から「わからない」も選べる（答えにはせず、先生に説明を頼む）
+      out.add(
+        _pair([
+          for (final c in _openingChoices) (c['label'] as String, () => _answer(c['answer'] == true, said: c['label'] as String)),
+          ('わからない', () => _send(const {'message': 'わからない'}, said: 'わからない')),
+        ], wide),
+      );
     } else if (choices != null) {
       out.add(
         _pair([
@@ -647,7 +653,7 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
     } else if (_moveTo == null) {
       final finished = _chapter!.points.isNotEmpty && _chapter!.points.every((p) => _taught.contains(p.id));
       out.add(FilledButton(onPressed: () => _send(const {'message': '次へ進みたい'}), child: const Text('つぎへ')));
-      if (finished && _next != null) out.add(OutlinedButton(onPressed: () => _toChapter(_next!.id), child: const Text('となりの建物へ')));
+      if (finished && _next != null) out.add(OutlinedButton(onPressed: () => _toChapter(_next!.id), child: const Text('次の章へ')));
     }
     return [
       for (final (i, w) in out.indexed) ...[if (i > 0) const SizedBox(height: 10), w],
@@ -887,8 +893,8 @@ class _ResultCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!folded) ...[Text(card.question.statement, style: const TextStyle(fontSize: 14, height: 1.65, color: Town.ink)), const SizedBox(height: 2)],
-            Text(folded ? '前の問題の解説を読む' : '答えは ${card.graded!.rightAnswer ? '○' : '×'}・解説を読む', style: Town.maru(13, color: Town.nightSoft)),
+            // 硬い試験の文は畳んでおく。先生の返事と次の問いを先に読めるように
+            Text(folded ? '前の問いは、本試験ではどう聞かれる？' : '本試験ではどう聞かれる？', style: Town.maru(13, color: Town.nightSoft)),
           ],
         ),
       ),

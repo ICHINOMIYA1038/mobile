@@ -163,12 +163,8 @@ Future<AppState> _start(WidgetTester tester, {bool onboarded = false, Future<voi
   return state;
 }
 
-Package _package({IntroductoryPrice? intro}) => Package(
-  r'$rc_monthly',
-  PackageType.monthly,
-  StoreProduct(AppConfig.proProductId, '', 'Pro', 3000, '¥3,000', 'JPY', introductoryPrice: intro),
-  const PresentedOfferingContext('default', null, null),
-);
+Package _package({IntroductoryPrice? intro}) =>
+    Package(r'$rc_monthly', PackageType.monthly, StoreProduct(AppConfig.proProductId, '', 'Pro', 3000, '¥3,000', 'JPY', introductoryPrice: intro), const PresentedOfferingContext('default', null, null));
 
 /// 今日の分を、まちがえるまで○で解き進める。まちがえたら止まる（true）
 Future<bool> _answerUntilWrong(WidgetTester tester, String job, {int max = 10}) async {
@@ -391,12 +387,15 @@ void main() {
   // 仕事 4: 前の版から来た人（もう何問か解いている）が、図解・過去問・苦手分析にたどり着く
   if (_run('old')) {
     testWidgets('old', (tester) async {
-      await _start(tester, before: (api) async {
-        final n = await api.nextStudy(null);
-        for (final q in ((n?['questions'] as List?) ?? const []).take(3)) {
-          await api.answer((q as Map)['id'] as String, true, via: 'kakomon');
-        }
-      });
+      await _start(
+        tester,
+        before: (api) async {
+          final n = await api.nextStudy(null);
+          for (final q in ((n?['questions'] as List?) ?? const []).take(3)) {
+            await api.answer((q as Map)['id'] as String, true, via: 'kakomon');
+          }
+        },
+      );
       await _shot(tester, 'j4_01_home');
       // 図解
       await _tap(tester, find.text('図解'), after: 3);

@@ -252,7 +252,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 valueListenable: UiModeStore.mode,
                 builder: (context, mode, _) => SegmentedButton<UiMode>(
                   segments: const [
-                    ButtonSegment(value: UiMode.town, icon: Icon(Icons.location_city), label: Text('町')),
+                    ButtonSegment(value: UiMode.town, icon: Icon(Icons.storefront), label: Text('相談')),
                     ButtonSegment(value: UiMode.classic, icon: Icon(Icons.forum_outlined), label: Text('これまで')),
                   ],
                   selected: {mode ?? UiMode.classic},

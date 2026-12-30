@@ -23,9 +23,7 @@ const _proUser = String.fromEnvironment('PRO_USER');
 const _todayKey = String.fromEnvironment('TODAY_KEY');
 const _mockKey = String.fromEnvironment('MOCK_KEY');
 
-Map<String, int> _parseKey(String s) => {
-  for (final p in s.split(',').where((p) => p.contains(':'))) p.substring(0, p.lastIndexOf(':')): int.parse(p.substring(p.lastIndexOf(':') + 1)),
-};
+Map<String, int> _parseKey(String s) => {for (final p in s.split(',').where((p) => p.contains(':'))) p.substring(0, p.lastIndexOf(':')): int.parse(p.substring(p.lastIndexOf(':') + 1))};
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -109,7 +107,12 @@ void main() {
         // 段の解説を見せてから「なぜ？」
         final why = find.byKey(const ValueKey('ask_why'));
         await wait(tester, 0.6);
-        await tester.scrollUntilVisible(why, 120, scrollable: find.descendant(of: find.byType(StudyScreen), matching: find.byType(Scrollable)).first, duration: const Duration(milliseconds: 120));
+        await tester.scrollUntilVisible(
+          why,
+          120,
+          scrollable: find.descendant(of: find.byType(StudyScreen), matching: find.byType(Scrollable)).first,
+          duration: const Duration(milliseconds: 120),
+        );
         await wait(tester, 1.6);
         await tapAt(tester, why, before: 0.8, after: 1.0);
         mark('skip', 'why_wait');
@@ -123,7 +126,11 @@ void main() {
       }
       final next = find.textContaining(RegExp('次の問題|今回の結果を見る'));
       // 解説が長いとボタンは画面の外（まだ組み立てられていない）にあるので、見えるまで下へ送る
-      await tester.scrollUntilVisible(next, 300, scrollable: find.descendant(of: find.byType(StudyScreen), matching: find.byType(Scrollable)).first);
+      await tester.scrollUntilVisible(
+        next,
+        300,
+        scrollable: find.descendant(of: find.byType(StudyScreen), matching: find.byType(Scrollable)).first,
+      );
       await tapAt(tester, next.first, before: fast ? 0.1 : 0.5, after: fast ? 0.3 : 0.5);
     }
     // 結果: 花丸・正解数の数え上げ・続けた日数
@@ -147,7 +154,12 @@ void main() {
       return right;
     }
 
-    nav.push(MaterialPageRoute<void>(builder: (_) => MockExamScreen(exam: exam), settings: const RouteSettings(name: 'pro_mock_exam')));
+    nav.push(
+      MaterialPageRoute<void>(
+        builder: (_) => MockExamScreen(exam: exam),
+        settings: const RouteSettings(name: 'pro_mock_exam'),
+      ),
+    );
     expect(await waitFor(tester, find.byKey(const ValueKey('mock_opt_1'))), isTrue);
     await wait(tester, 0.4);
     mark('keep', 'mock');

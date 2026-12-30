@@ -19,6 +19,9 @@ class TownWindow {
 
   /// 半分以上が復習の時期なら、窓を暗くなりかけに描く
   bool get isFading => isLit && fading * 2 >= lit;
+
+  /// 論点を全部答えられた（店頭の物件に「成約済」の印）
+  bool get isDone => points > 0 && lit >= points;
   double get glow => points == 0 ? 0 : (lit / points).clamp(0.0, 1.0);
 
   factory TownWindow.fromJson(Map<String, dynamic> j) =>
@@ -32,6 +35,7 @@ class TownBuilding {
   final List<TownWindow> windows;
   String get name => chapter.short.isNotEmpty ? chapter.short : chapter.title;
   int get litCount => windows.where((w) => w.isLit).length;
+  int get doneCount => windows.where((w) => w.isDone).length;
 
   static List<TownBuilding> listFrom(Map<String, dynamic>? home) {
     final progress = {for (final p in (((home?['progress'] as Map?)?['chapters'] as List?) ?? const []).whereType<Map>()) p['chapterId'] as String: (p['topics'] as List?) ?? const []};
@@ -125,4 +129,50 @@ class TownDay {
       await (await SharedPreferences.getInstance()).setString(_key(userId), jsonEncode({'day': day, 'steps': steps, 'before': before, 'wrong': wrong.toList(), 'closed': closed}));
     } catch (_) {}
   }
+}
+
+/// 相談に来る人。章ごとに1人。問いかけと礼の言葉だけで、法律の中身は書かない（中身は先生との会話と教材が受け持つ）
+class TownClient {
+  const TownClient(this.who, this.ask, this.thanks);
+  final String who;
+  final String ask;
+  final String thanks;
+
+  static const _all = {
+    'ch01': TownClient('アパートを10室持つ大家さん', '知らない人に次々と貸したい。免許はいる？', 'どこから免許がいるのか、線が見えてきたよ。'),
+    'ch02': TownClient('家を売りたいご夫婦', '仲介を頼むと、どんな書面をもらえるの？', '契約の前に何を聞けばいいか、分かってきました。'),
+    'ch03': TownClient('新築を買う会社員', '業者から買うとき、手付はいくらまで払うもの？', '買う側を守る決まりがあると知って、安心しました。'),
+    'ch04': TownClient('親の家を売りたい娘さん', '父の代わりに私が契約しても、大丈夫？', 'だれが契約できるのか、整理できました。'),
+    'ch05': TownClient('中古の家を買った人', '引き渡しのあとに雨もりが見つかった。どうなる？', '何を言えるのか、順番が分かりました。'),
+    'ch06': TownClient('土地を買う人', '登記をしないままだと、どうなるの？', '登記がなぜ大事か、やっと分かりました。'),
+    'ch07': TownClient('店を開きたい人', 'この場所に、店を建ててもいい？', '場所ごとに決まりが違うんですね。'),
+    'ch08': TownClient('家を建て替えたい人', '細い道にしか面していない。建て替えられる？', '道と建物の関係が見えてきました。'),
+    'ch09': TownClient('畑を持つ人', '畑を売って、家を建てたい。許可はいる？', '先に何を確かめるか、分かりました。'),
+    'ch10': TownClient('家を買ったばかりの人', '買ったあと、どんな税金がかかるの？', 'いつ何がかかるのか、見通しが立ちました。'),
+    'ch11': TownClient('土地の値段を知りたい人', 'この土地の値段は、何を見れば分かる？', '値段の物差しが、いくつもあるんですね。'),
+  };
+
+  static TownClient of(String chapterId, String chapterName) => _all[chapterId] ?? TownClient('$chapterNameの相談に来た人', '$chapterNameのことで、教えてほしい。', '相談してよかったです。');
+}
+
+/// 本試験50問のうち、いま答えられる見込みの数。
+/// 科目ごとに「本試験の問題数 ×（答えられた論点のうち復習の時期が来ていないものの割合）」を足す。当てずっぽうの分は入れない
+class TownScore {
+  const TownScore(this.rows);
+  final List<({String name, int questions, double ratio})> rows;
+
+  int get total => rows.fold(0, (n, r) => n + r.questions);
+  int get expected => rows.fold(0.0, (n, r) => n + r.questions * r.ratio).floor();
+
+  static TownScore from(List<Subject> subjects, List<TownBuilding> town) => TownScore([
+    for (final s in subjects)
+      () {
+        final ws = [
+          for (final b in town)
+            if (s.chapterIds.contains(b.chapter.id)) ...b.windows,
+        ];
+        final points = ws.fold(0, (n, w) => n + w.points), firm = ws.fold(0, (n, w) => n + (w.lit - w.fading).clamp(0, w.points));
+        return (name: s.name, questions: s.examQuestions, ratio: points == 0 ? 0.0 : firm / points);
+      }(),
+  ]);
 }

@@ -132,7 +132,12 @@ void main() {
     final key = {for (final p in _mockKey.split(',').where((s) => s.contains(':'))) p.split(':')[0]: int.parse(p.split(':')[1])};
     final exam = await state.api.startMock4();
     final qs = (exam['questions'] as List).map((q) => (q as Map)['id'] as String).toList();
-    nav.push(MaterialPageRoute<void>(builder: (_) => MockExamScreen(exam: exam), settings: const RouteSettings(name: 'pro_mock_exam')));
+    nav.push(
+      MaterialPageRoute<void>(
+        builder: (_) => MockExamScreen(exam: exam),
+        settings: const RouteSettings(name: 'pro_mock_exam'),
+      ),
+    );
     expect(await waitFor(tester, find.byKey(const ValueKey('mock_opt_1'))), isTrue);
     // 合格ラインを少し越える点に（権利関係で何問か落とす）
     var wrong = 0;

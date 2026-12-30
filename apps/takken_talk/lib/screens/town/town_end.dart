@@ -4,16 +4,18 @@ import 'package:flutter/material.dart';
 
 import '../../state/app_state.dart';
 import '../../today.dart';
-import '../../widgets/teacher.dart';
 import '../common/reminder_sheet.dart';
-import 'building.dart';
+import 'flyer.dart';
 import 'town_data.dart';
 import 'town_theme.dart';
 
 /// 1日の終わり。きょう灯った窓を見せて、あした聞くことを1つだけ約束する。「もう少し話す」で true を返す
 class TownEndScreen extends StatefulWidget {
-  const TownEndScreen({super.key, required this.day, this.first = false});
+  const TownEndScreen({super.key, required this.day, required this.chapterId, this.first = false});
   final TownDay day;
+
+  /// きょう相談を受けた章（相談に来た人を出す）
+  final String chapterId;
 
   /// 初回の会話の終わり。通知の案内は、試験日を決めたあとの日に回す
   final bool first;
@@ -54,18 +56,68 @@ class _TownEndScreenState extends State<TownEndScreen> {
         if (w.lit > (widget.day.before['${b.chapter.id}/${w.key}'] ?? 0)) (b, w),
   ];
 
+  /// 相談票に「済」の印
+  Widget _ticket(TownClient client) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: Town.night, width: 7)),
+          boxShadow: [BoxShadow(color: Color(0x14000000), offset: Offset(0, 3))],
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 12, 84, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('きょうの相談', style: Town.maru(14)),
+            const SizedBox(height: 8),
+            Text(client.who, style: const TextStyle(fontSize: 14, color: Town.inkSoft)),
+            Text('「${client.ask}」', style: Town.maru(18, height: 1.45)),
+          ],
+        ),
+      ),
+      Positioned(
+        right: 12,
+        bottom: 10,
+        child: PopIn(
+          child: Transform.rotate(
+            angle: -.2,
+            child: Container(
+              width: 62,
+              height: 62,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: .8),
+                border: Border.all(color: Town.red, width: 3),
+              ),
+              child: Semantics(
+                label: '済',
+                child: Text(
+                  '済',
+                  textScaler: TextScaler.noScaling,
+                  style: Town.maru(22, color: Town.red),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final risen = _risen;
-    final main = risen.firstOrNull;
+    final client = TownClient.of(widget.chapterId, _town?.where((b) => b.chapter.id == widget.chapterId).firstOrNull?.name ?? '');
     final wrong = widget.day.wrong.length;
     return Theme(
       data: Town.theme(context),
       child: Scaffold(
         body: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF3A75C), Color(0xFFFCDCAE), Town.cream]),
-          ),
+          decoration: const BoxDecoration(color: Town.cream),
           child: SafeArea(
             child: _town == null
                 ? const Center(child: CircularProgressIndicator(color: Town.night))
@@ -81,62 +133,63 @@ class _TownEndScreenState extends State<TownEndScreen> {
                               child: Center(
                                 child: SingleChildScrollView(
                                   child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      SizedBox(
-                                        height: 262,
-                                        child: Stack(
-                                          alignment: Alignment.topCenter,
+                                      _ticket(client),
+                                      const SizedBox(height: 14),
+                                      Container(
+                                        decoration: const BoxDecoration(
+                                          color: Colors.white,
+                                          border: Border(left: BorderSide(color: Color(0xFFC48A1A), width: 5)),
+                                        ),
+                                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            // 灯った窓が無い日に、灯った窓の絵は見せない
-                                            if (main != null) const PopIn(child: _BigWindow()),
-                                            const Positioned(bottom: 0, child: TownTeacher(mood: TeacherMood.joy, height: 128)),
+                                            Text('${client.who}から', style: const TextStyle(fontSize: 13, color: Town.inkSoft)),
+                                            Text('「${client.thanks}」', style: const TextStyle(fontSize: 16, height: 1.6, color: Town.ink)),
                                           ],
                                         ),
                                       ),
-                                      const SizedBox(height: 18),
-                                      Text(main == null ? 'きょうの分、おわり' : (risen.length == 1 ? '窓が1つ明るくなりました' : '窓が${risen.length}つ明るくなりました'), textAlign: TextAlign.center, style: Town.maru(26, height: 1.35)),
-                                      const SizedBox(height: 14),
-                                      for (final (b, w) in risen.take(3))
-                                        Padding(
-                                          padding: const EdgeInsets.only(bottom: 8),
-                                          child: Row(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                      const SizedBox(height: 16),
+                                      Text('きょうは${widget.day.steps}回答えました。', style: Town.maru(16)),
+                                      if (wrong > 0) Text('まちがえた$wrong問は、あした以降に1問ずつ聞き直します。', style: const TextStyle(fontSize: 15, height: 1.6, color: Town.ink)),
+                                      if (risen.isNotEmpty) ...[
+                                        const SizedBox(height: 16),
+                                        Text(risen.any((e) => e.$2.isDone) ? '成約した物件' : '進んだ物件', style: Town.maru(14, color: Town.inkSoft)),
+                                        const SizedBox(height: 8),
+                                        Wrap(
+                                          spacing: 10,
+                                          runSpacing: 10,
+                                          children: [
+                                            for (final (_, w) in risen.take(4))
+                                              SizedBox(
+                                                width: 84,
+                                                child: FlyerCard(window: w, color: FlyerCard.subjectColors[0], stamp: true),
+                                              ),
+                                          ],
+                                        ),
+                                      ],
+                                      const SizedBox(height: 16),
+                                      Container(
+                                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                                        decoration: BoxDecoration(border: Border.all(color: Town.ink, width: 1.5)),
+                                        child: Text.rich(
+                                          TextSpan(
+                                            style: const TextStyle(fontSize: 15, height: 1.6, color: Town.ink),
                                             children: [
-                                              const Padding(
-                                                padding: EdgeInsets.only(top: 3),
-                                                child: WindowMark(color: Town.lamp, glow: true),
-                                              ),
-                                              const SizedBox(width: 12),
-                                              Expanded(child: Text(w.title, style: Town.maru(16))),
-                                              const SizedBox(width: 8),
-                                              Text(
-                                                '${w.lit}/${w.points}',
-                                                semanticsLabel: '${b.name}、論点${w.points}のうち${w.lit}',
-                                                style: Town.maru(16, color: Town.inkSoft),
-                                              ),
+                                              TextSpan(text: 'あした　', style: Town.maru(15)),
+                                              TextSpan(text: wrong > 0 ? '同じお客さんから、もう1件来ます。' : '次の相談が来ます。'),
                                             ],
                                           ),
                                         ),
-                                      if (main == null)
-                                        Text(
-                                          '窓は、○×に正解すると灯ります。',
-                                          textAlign: TextAlign.center,
-                                          style: Town.maru(15, color: Town.inkSoft, height: 1.6),
-                                        ),
-                                      if (wrong > 0) ...[
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          'まちがえた問題は、あした以降に\n1問ずつ聞き直しますね。',
-                                          textAlign: TextAlign.center,
-                                          style: Town.maru(16, color: Town.inkSoft, height: 1.6),
-                                        ),
-                                      ],
+                                      ),
                                     ],
                                   ),
                                 ),
                               ),
                             ),
-                            FilledButton(key: const ValueKey('town_end_done'), onPressed: () => Navigator.of(context).pop(false), child: Text(widget.first ? 'つぎへ' : '町にもどる')),
+                            FilledButton(key: const ValueKey('town_end_done'), onPressed: () => Navigator.of(context).pop(false), child: Text(widget.first ? 'つぎへ' : '店にもどる')),
                             TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('もう少し話す')),
                           ],
                         ),
@@ -148,36 +201,4 @@ class _TownEndScreenState extends State<TownEndScreen> {
       ),
     );
   }
-}
-
-class _BigWindow extends StatelessWidget {
-  const _BigWindow();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 176,
-    height: 204,
-    margin: const EdgeInsets.only(top: 14),
-    decoration: BoxDecoration(
-      color: Town.lamp,
-      border: Border.all(color: Town.night, width: 14),
-      borderRadius: BorderRadius.circular(14),
-      boxShadow: const [BoxShadow(color: Color(0xFFFFD06A), blurRadius: 60, spreadRadius: 18)],
-    ),
-    child: const Stack(
-      alignment: Alignment.center,
-      children: [
-        SizedBox(
-          width: 10,
-          height: double.infinity,
-          child: ColoredBox(color: Town.night),
-        ),
-        SizedBox(
-          height: 10,
-          width: double.infinity,
-          child: ColoredBox(color: Town.night),
-        ),
-      ],
-    ),
-  );
 }

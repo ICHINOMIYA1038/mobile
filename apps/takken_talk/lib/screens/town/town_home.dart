@@ -12,7 +12,9 @@ import '../home/today_section.dart';
 import '../map_screen.dart';
 import '../pro/analysis_screen.dart';
 import '../pro/mock_screen.dart';
+import '../../models/core.dart';
 import 'building.dart';
+import 'flyer.dart';
 import 'town_data.dart';
 import 'town_map.dart';
 import 'town_talk.dart';
@@ -113,163 +115,311 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
     return Theme(
       data: Town.theme(context),
       child: Scaffold(
-        body: DecoratedBox(
-          // 遠くの町。会話の場面と同じ絵の具の絵を敷き、手前に建物を描く
-          decoration: const BoxDecoration(
-            color: Town.cream,
-            image: DecorationImage(image: AssetImage('assets/town/ch07.webp'), fit: BoxFit.fitWidth, alignment: Alignment.topCenter, opacity: .55),
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Town.skyTop, Town.sky, Town.cream], stops: [0, .35, .62]),
-          ),
-          child: b == null
-              ? Center(
-                  child: state.loading ? const CircularProgressIndicator(color: Town.night) : LoadError(error: state.error ?? '読み込めませんでした', onRetry: () => state.refresh()),
-                )
-              : LayoutBuilder(
-                  builder: (context, box) => Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
-                      child: Column(
-                        children: [
-                          SafeArea(bottom: false, child: _top(context, days)),
-                          Expanded(child: _street(town, i, box.maxWidth.clamp(0, 560))),
-                          // 文字を大きくしていても、下のボタンに届くように
-                          ConstrainedBox(
-                            constraints: BoxConstraints(maxHeight: box.maxHeight * .72),
-                            child: SingleChildScrollView(
-                              child: _dock(context, b, steps: steps, done: done, recall: recall, capped: capped),
+        backgroundColor: Town.cream,
+        body: b == null
+            ? Center(
+                child: state.loading ? const CircularProgressIndicator(color: Town.night) : LoadError(error: state.error ?? '読み込めませんでした', onRetry: () => state.refresh()),
+              )
+            : RefreshIndicator(
+                color: Town.night,
+                onRefresh: state.refreshQuietly,
+                child: ListView(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  children: [
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _front(context, days),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _score(context, TownScore.from(state.subjects, town)),
+                                  const SizedBox(height: 18),
+                                  _ticket(context, b, steps: steps, done: done, recall: recall, capped: capped),
+                                  const SizedBox(height: 22),
+                                  _shelf(context, town, b, i, state.subjects),
+                                  const SizedBox(height: 8),
+                                  TextButton(key: const ValueKey('town_more'), onPressed: () => _more(context), child: const Text('ほかの学び方')),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-        ),
+              ),
       ),
     );
   }
 
-  Widget _top(BuildContext context, int? days) => Padding(
-    padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-    child: SizedBox(
-      width: double.infinity,
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        spacing: 8,
-        runSpacing: 6,
-        children: [
-          if (days != null && days >= 0)
-            _Tag(
-              child: Text.rich(
-                TextSpan(
-                  style: Town.maru(14),
-                  children: [
-                    const TextSpan(text: '試験まで '),
-                    TextSpan(text: '$days', style: Town.maru(24, height: 1.1)),
-                    const TextSpan(text: ' 日'),
-                  ],
-                ),
-              ),
-            ),
-          _Tag(
-            child: TextButton.icon(
-              onPressed: () => _openMap(context),
-              icon: const Icon(Icons.location_city, size: 20),
-              label: const Text('町を見る'),
-              style: TextButton.styleFrom(foregroundColor: Town.ink, padding: EdgeInsets.zero, textStyle: Town.maru(15)),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-
-  /// いまの建物を真ん中に大きく、両どなりを端に少しだけ
-  Widget _street(List<TownBuilding> town, int i, double width) => LayoutBuilder(
+  /// 店先の絵。看板の文字はコードで重ねる（絵に文字は描いていない）
+  Widget _front(BuildContext context, int? days) => LayoutBuilder(
     builder: (context, box) {
-      final b = town[i];
-      double fit(TownBuilding b, double w, double h) => BuildingView.heightFor(b.windows.length, w) > h ? w * h / BuildingView.heightFor(b.windows.length, w) : w;
-      final w = fit(b, width * .6, box.maxHeight - 26);
-      final side = width * .36;
-      return ClipRect(
+      final w = box.maxWidth, imgH = w * 1.5, h = (w * .74).clamp(230.0, 400.0);
+      // 絵のうち、空・屋根・看板・窓のあたりを見せる（上の時計は空に重ねる）
+      final offset = imgH * .09;
+      return SizedBox(
+        height: h,
         child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.bottomCenter,
+          clipBehavior: Clip.hardEdge,
           children: [
-            if (i > 0)
-              Positioned(
-                left: -side * .62,
-                bottom: 22,
-                child: Opacity(
-                  opacity: .8,
-                  child: BuildingView(windows: town[i - 1].windows, index: i - 1, width: fit(town[i - 1], side, box.maxHeight * .7)),
-                ),
-              ),
-            if (i < town.length - 1)
-              Positioned(
-                right: -side * .62,
-                bottom: 22,
-                child: Opacity(
-                  opacity: .8,
-                  child: BuildingView(windows: town[i + 1].windows, index: i + 1, width: fit(town[i + 1], side, box.maxHeight * .7)),
-                ),
-              ),
             Positioned(
-              bottom: 12,
-              child: Semantics(
-                button: true,
-                label: '${b.name}。テーマの一覧を開く',
-                child: Pressable(
-                  onTap: () => showBuilding(context, b, i),
-                  child: BuildingView(windows: b.windows, index: i, width: w),
+              top: -offset,
+              left: 0,
+              width: w,
+              height: imgH,
+              child: Image.asset('assets/town/shop.webp', fit: BoxFit.fill, excludeFromSemantics: true),
+            ),
+            Positioned(
+              top: imgH * .396 - offset - w * .032,
+              left: 0,
+              right: 0,
+              child: Text(
+                'マドミミ不動産',
+                textAlign: TextAlign.center,
+                textScaler: TextScaler.noScaling,
+                style: Town.maru(w * .046, color: const Color(0xFF2A1C12), height: 1.3).copyWith(letterSpacing: w * .008),
+              ),
+            ),
+            const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 64,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00FDF0DA), Town.cream]),
                 ),
               ),
             ),
-            Positioned(bottom: 0, right: (width - w) / 2 - 58, child: Image.asset('assets/town/t_full.webp', height: 118, excludeFromSemantics: true)),
+            Positioned(right: 14, bottom: 0, child: Image.asset('assets/town/t_hello.webp', height: 92, excludeFromSemantics: true)),
+            if (days != null && days >= 0)
+              Positioned(
+                left: 14,
+                bottom: 6,
+                child: _Tag(
+                  child: Text.rich(
+                    TextSpan(
+                      style: Town.maru(14),
+                      children: [
+                        const TextSpan(text: '試験まで '),
+                        TextSpan(text: '$days', style: Town.maru(24, height: 1.1)),
+                        const TextSpan(text: ' 日'),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       );
     },
   );
 
-  Widget _dock(BuildContext context, TownBuilding b, {required int steps, required bool done, required bool recall, required bool capped}) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
-    decoration: const BoxDecoration(
-      color: Town.paper,
-      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(b.name, style: Town.maru(22, height: 1.3)),
-        const SizedBox(height: 4),
-        if (done)
-          Text('きょうの分は、おわりました', style: Town.maru(14, color: Town.inkSoft))
-        else if (steps > 0)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
+  /// いちばん気になる数字を先に。出し方は押すと読める
+  Widget _score(BuildContext context, TownScore score) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      InkWell(
+        key: const ValueKey('town_score'),
+        onTap: () => _aboutScore(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: 8,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text('いま答えられる見込み', style: Town.maru(14, color: Town.inkSoft)),
+              ),
+              Text.rich(
+                TextSpan(
+                  style: Town.maru(16),
+                  children: [
+                    TextSpan(text: '${score.expected}', style: Town.maru(44, height: 1.05)),
+                    TextSpan(text: ' / ${score.total} 問'),
+                  ],
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Icon(Icons.info_outline, size: 18, color: Town.inkSoft),
+              ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 4),
+      for (final r in score.rows)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Semantics(
+            label: '${r.name}、${r.questions}問のうち見込み${(r.questions * r.ratio).floor()}問',
+            excludeSemantics: true,
             child: Row(
               children: [
-                for (var k = 0; k < TownDay.goal; k++)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: WindowMark(color: k < steps ? Town.lamp : const Color(0xFFDCD6EC), glow: k < steps, size: 14, round: true),
+                SizedBox(
+                  width: 104,
+                  child: Text(
+                    r.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, color: Town.ink),
                   ),
+                ),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(9),
+                    child: LinearProgressIndicator(value: r.ratio, minHeight: 8, backgroundColor: const Color(0xFFE6DCC6), color: Town.night),
+                  ),
+                ),
+                SizedBox(
+                  width: 58,
+                  child: Text(
+                    '${(r.questions * r.ratio).floor()} / ${r.questions}',
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(fontSize: 13, color: Town.ink, fontFeatures: [FontFeature.tabularFigures()]),
+                  ),
+                ),
               ],
             ),
-          )
-        else
-          Text(recall ? '約${TownDay.minutes}分・はじめに、前にまちがえた1問' : '約${TownDay.minutes}分・${b.windows.length}の窓のうち${b.litCount}が灯っています', style: Town.maru(14, color: Town.inkSoft)),
-        const SizedBox(height: 14),
-        if (capped)
-          const CapNotice('今日話せる回数を使い切りました。明日の0時にまた話せます。', reason: 'home_cap')
-        else
-          FilledButton(key: const ValueKey('town_start'), onPressed: () => openTownTalk(context), child: Text(done ? 'もう少し話す' : (steps > 0 ? 'つづきを話す' : 'きょうの分を話す'))),
-        TextButton(key: const ValueKey('town_more'), onPressed: () => _more(context), child: const Text('ほかの学び方')),
-      ],
+          ),
+        ),
+    ],
+  );
+
+  void _aboutScore(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    backgroundColor: Town.paper,
+    routeSettings: const RouteSettings(name: 'town_score'),
+    builder: (c) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('この数字の出し方', style: Town.maru(18)),
+            const SizedBox(height: 10),
+            const Text(
+              '科目ごとに「本試験の問題数 × 答えられた論点の割合」を足した目安です。復習の時期が来た論点は、答えられた数に入れていません。当てずっぽうで当たる分も入れていません。\n\n'
+              '実際の得点を約束するものではありません。本試験の合格点は年によって変わり、ここ10年ほどは50問中31〜38点でした。仕上げは模擬試験で確かめてください。',
+              style: TextStyle(fontSize: 15, height: 1.75, color: Town.ink),
+            ),
+          ],
+        ),
+      ),
     ),
   );
+
+  /// きょうの相談票。開いたら、これを1件受けるだけ
+  Widget _ticket(BuildContext context, TownBuilding b, {required int steps, required bool done, required bool recall, required bool capped}) {
+    final client = TownClient.of(b.chapter.id, b.name);
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Town.night, width: 7)),
+        boxShadow: [BoxShadow(color: Color(0x14000000), offset: Offset(0, 3))],
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.only(bottom: 6),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Town.ink, width: 1.5)),
+            ),
+            child: Row(
+              children: [
+                Expanded(child: Text(done ? 'きょうの相談　済' : 'きょうの相談', style: Town.maru(14))),
+                if (!done && steps > 0)
+                  Semantics(
+                    label: '${TownDay.goal}のうち$steps',
+                    child: Row(
+                      children: [
+                        for (var k = 0; k < TownDay.goal; k++)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: WindowMark(color: k < steps ? Town.lamp : const Color(0xFFDCD6EC), size: 12, round: true),
+                          ),
+                      ],
+                    ),
+                  )
+                else if (!done)
+                  Text('約${TownDay.minutes}分', style: Town.maru(13, color: Town.inkSoft)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(recall && !done ? '前に来たお客さんから、もう1件' : client.who, style: const TextStyle(fontSize: 14, color: Town.inkSoft)),
+          const SizedBox(height: 2),
+          Text(recall && !done ? '「前の件で、もう1つ聞きたい」' : '「${client.ask}」', style: Town.maru(19, height: 1.45)),
+          const SizedBox(height: 14),
+          if (capped)
+            const CapNotice('今日話せる回数を使い切りました。明日の0時にまた話せます。', reason: 'home_cap')
+          else
+            FilledButton(key: const ValueKey('town_start'), onPressed: () => openTownTalk(context), child: Text(done ? 'もう少し話す' : (steps > 0 ? 'つづきを聞く' : '相談を受ける'))),
+        ],
+      ),
+    );
+  }
+
+  /// 店頭の物件。いまの章のテーマを貼り出す
+  Widget _shelf(BuildContext context, List<TownBuilding> town, TownBuilding b, int i, List<Subject> subjects) {
+    final si = subjects.indexWhere((s) => s.chapterIds.contains(b.chapter.id));
+    final color = FlyerCard.subjectColors[(si < 0 ? 0 : si) % FlyerCard.subjectColors.length];
+    final all = town.fold(0, (n, t) => n + t.windows.length), doneAll = town.fold(0, (n, t) => n + t.doneCount);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(child: Text('店頭の物件　${b.name}', style: Town.maru(16))),
+            Text('${b.doneCount} / ${b.windows.length} 件 成約', style: const TextStyle(fontSize: 13, color: Town.inkSoft)),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Semantics(
+          button: true,
+          label: '${b.name}の物件の一覧を開く',
+          child: Pressable(
+            key: const ValueKey('town_shelf'),
+            onTap: () => showBuilding(context, b, i),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final cols = box.maxWidth >= 480 ? 6 : 4;
+                final w = (box.maxWidth - (cols - 1) * 8) / cols;
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 10,
+                  children: [
+                    for (final t in b.windows)
+                      SizedBox(
+                        width: w,
+                        child: FlyerCard(window: t, color: color),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton(key: const ValueKey('town_map'), onPressed: () => _openMap(context), child: Text('すべての物件を見る（$doneAll / $all 件 成約）')),
+      ],
+    );
+  }
 
   void _openMap(BuildContext context) => Navigator.of(context).push<void>(
     MaterialPageRoute(
