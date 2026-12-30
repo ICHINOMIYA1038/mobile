@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:takken_talk/ads/ad_service.dart';
 
 /// 広告の約束を、実装が破れないように固定するテスト（takken_simple の no_ads_during_study_test と同じ考え方）。
-///   - 会話・AIに聞く・Pro の画面・設定・模擬試験には広告を置かない（学ぶ流れを広告で切らない）
-///   - バナーを置くのは一覧の画面（学ぶ・過去問・図解・復習）と、過去問を解く画面だけ
+///   - ホーム・会話・AIに聞く・Pro の画面・設定・模擬試験には広告を置かない（学ぶ流れを広告で切らない）
+///   - バナーを置くのは一覧の画面（過去問・図解・復習）と、過去問を解く画面だけ
 ///   - 全画面広告は過去問の「次の問題」だけ。リワード・起動時の広告は使わない
 /// テストの環境では AdMob の SDK が動かず「広告が出ない」が常に真になるので、どの画面が広告を参照しているかをソースで調べる。
 void main() {
@@ -15,10 +15,12 @@ void main() {
 
   group('広告を置かない画面', () {
     final noAds = [
+      'lib/screens/home_screen.dart',
       'lib/screens/learn_screen.dart',
       'lib/screens/kakomon/explain_sheet.dart',
       'lib/screens/pro_screen.dart',
       'lib/screens/settings_screen.dart',
+      ...dartFiles('lib/screens/home').map((f) => f.path),
       ...dartFiles('lib/screens/learn').map((f) => f.path),
       ...dartFiles('lib/screens/pro').map((f) => f.path),
     ];
@@ -29,7 +31,7 @@ void main() {
 
   test('バナーを置いてよいのは一覧の画面と過去問を解く画面だけ', () {
     final referencing = dartFiles('lib/screens').where((f) => f.readAsStringSync().contains('AdBanner(')).map((f) => f.path.replaceFirst('lib/screens/', '')).toList()..sort();
-    expect(referencing, ['figure_library_screen.dart', 'home_screen.dart', 'kakomon/set_screen.dart', 'kakomon_screen.dart', 'review_screen.dart']);
+    expect(referencing, ['figure_library_screen.dart', 'kakomon/set_screen.dart', 'kakomon_screen.dart', 'review_screen.dart']);
   });
 
   test('全画面広告を出すのは過去問を解く画面だけ', () {
