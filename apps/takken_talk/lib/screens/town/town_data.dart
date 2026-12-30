@@ -151,7 +151,7 @@ class TownClient {
     'ch11': TownClient('土地の値段を知りたい人', 'この土地の値段は、何を見れば分かる？', '値段の物差しが、いくつもあるんですね。'),
   };
 
-  static TownClient of(String chapterId, String chapterName) => _all[chapterId] ?? TownClient('$chapterNameの相談に来た人', '$chapterNameのことで、教えてほしい。', '相談してよかったです。');
+  static TownClient of(String chapterId, String chapterName) => _all[chapterId] ?? TownClient('$chapterNameで困っている人', '$chapterNameのことで、教えてほしい。', 'よく分かりました。');
 }
 
 /// 本試験50問のうち、いま答えられる見込みの数。

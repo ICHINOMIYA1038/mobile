@@ -99,7 +99,7 @@ class _TownEndScreenState extends State<TownEndScreen> {
                                             const PopIn(child: Hanamaru(size: 56)),
                                             const SizedBox(height: 8),
                                             const Text(
-                                              'きょうの相談 おわり',
+                                              'きょうのクイズ おわり',
                                               style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Palette.ink, height: 1.3),
                                             ),
                                             Text('${widget.day.steps}問に答えました', style: const TextStyle(fontSize: 15, color: Palette.inkSoft)),
@@ -151,7 +151,7 @@ class _TownEndScreenState extends State<TownEndScreen> {
                                           ),
                                         Padding(
                                           padding: const EdgeInsets.only(top: 10),
-                                          child: Text(wrong > 0 ? 'あしたは、聞き直しの1問から始めます。' : (chapterDone ? 'あしたは、次の相談が来ます。' : 'あしたは、この相談の続きからです。'), style: const TextStyle(fontSize: 15, height: 1.6, color: Palette.ink)),
+                                          child: Text(wrong > 0 ? 'あしたは、聞き直しの1問から始めます。' : (chapterDone ? 'あしたは、次の章に進みます。' : 'あしたは、この章の続きからです。'), style: const TextStyle(fontSize: 15, height: 1.6, color: Palette.ink)),
                                         ),
                                       ],
                                     ),

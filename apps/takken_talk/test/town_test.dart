@@ -277,7 +277,7 @@ void main() {
     }
     s.lit = 1;
     await tap(t, find.byKey(const ValueKey('town_finish')));
-    expect(find.text('きょうの相談 おわり'), findsOneWidget);
+    expect(find.text('きょうのクイズ おわり'), findsOneWidget);
     expect(find.text('「どこから免許がいるのか、線が見えてきました。」'), findsOneWidget);
     expect(find.textContaining('合格点'), findsOneWidget);
     expect(find.text('きょうの記録'), findsOneWidget);
@@ -445,7 +445,7 @@ void main() {
     final now = DateTime(2026, 12, 30, 21);
     List<Reminder> p({bool recall = false}) => DailyReminder.plan(now: now, hour: 20, minute: 0, doneToday: true, size: 10, town: true, recall: recall);
     expect(p(recall: true).first.title, 'もう1回だけ、聞かせてください');
-    expect(p(recall: true)[1].title, 'きょうの相談が1件、来ています');
-    expect(p().first.title, 'きょうの相談が1件、来ています');
+    expect(p(recall: true)[1].title, 'きょうのクイズ、6問です');
+    expect(p().first.title, 'きょうのクイズ、6問です');
   });
 }

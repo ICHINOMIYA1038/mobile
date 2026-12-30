@@ -253,7 +253,7 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('きょうの相談 おわり', style: title),
+                      const Text('きょうのクイズ おわり', style: title),
                       Text('$steps問に答えました', style: sub),
                     ],
                   ),
@@ -278,7 +278,7 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('きょうの相談', style: title),
+                    const Text('きょうのクイズ', style: title),
                     Text(steps > 0 ? '${TownDay.goal}問のうち $steps問まで' : '先生と話しながら ${TownDay.goal}問', style: sub),
                   ],
                 ),
@@ -306,7 +306,7 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
           ),
           if (steps > 0) ...[const SizedBox(height: 12), ProgressBar(value: steps / TownDay.goal)],
           const SizedBox(height: 14),
-          if (capped) const CapNotice('今日話せる回数を使い切りました。明日の0時にまた話せます。', reason: 'home_cap') else FilledButton(key: const ValueKey('town_start'), onPressed: () => openTownTalk(context), child: Text(steps > 0 ? 'つづきを聞く' : '相談を受ける')),
+          if (capped) const CapNotice('今日話せる回数を使い切りました。明日の0時にまた話せます。', reason: 'home_cap') else FilledButton(key: const ValueKey('town_start'), onPressed: () => openTownTalk(context), child: Text(steps > 0 ? 'つづきから' : 'はじめる')),
         ],
       ),
     );

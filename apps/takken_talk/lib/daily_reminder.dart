@@ -148,7 +148,7 @@ class DailyReminder {
       final lead = left == null ? '' : '試験まであと$left日。';
       if (town) {
         // まちがえた問題がある日だけ、そのことを先に言う。休みが続いても責めない
-        out.add(recall && o <= 1 ? Reminder(at, 'もう1回だけ、聞かせてください', '前にまちがえた1問から。きょうは6問です。') : Reminder(at, 'きょうの相談が1件、来ています', '$lead先生と話しながら6問です。'));
+        out.add(recall && o <= 1 ? Reminder(at, 'もう1回だけ、聞かせてください', '前にまちがえた1問から。きょうは6問です。') : Reminder(at, 'きょうのクイズ、6問です', '$lead先生と話しながら答えます。'));
         continue;
       }
       out.add(Reminder(at, '今日の$size問、約$minutes分です', o > 3 ? '$leadまた少しずつ。' : (lead.isEmpty ? '花丸をつなげましょう。' : lead)));

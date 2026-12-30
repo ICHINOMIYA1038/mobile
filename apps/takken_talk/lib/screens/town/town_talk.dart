@@ -668,7 +668,7 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
     if (last?.error != null) return [FilledButton(onPressed: () => _retry(last!), child: const Text('もう一度送る'))];
     if (_leaveRecall) return [FilledButton(onPressed: () => _toChapter(_place), child: const Text('つぎへ'))];
     if (_atGoal) {
-      return [FilledButton(key: const ValueKey('town_finish'), onPressed: _finish, child: const Text('きょうの相談をおえる'))];
+      return [FilledButton(key: const ValueKey('town_finish'), onPressed: _finish, child: const Text('きょうのクイズをおえる'))];
     }
     final out = <Widget>[];
     // 先生が章を移すと言ったら、答えていない○×が残っていても移れる

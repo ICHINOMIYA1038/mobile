@@ -164,7 +164,7 @@ Future<void> showBuilding(BuildContext context, TownBuilding b, int index) async
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    FilledButton(key: const ValueKey('building_talk'), onPressed: () => Navigator.pop(c, 'talk'), child: const Text('この章の相談を受ける')),
+                    FilledButton(key: const ValueKey('building_talk'), onPressed: () => Navigator.pop(c, 'talk'), child: const Text('この章のクイズをはじめる')),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
