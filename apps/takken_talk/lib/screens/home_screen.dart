@@ -8,6 +8,7 @@ import '../widgets/cap_notice.dart';
 import '../widgets/readable.dart';
 import '../widgets/teacher.dart';
 import 'common/parts.dart';
+import 'home/town_invite.dart';
 import 'map_screen.dart';
 import 'pro/analysis_screen.dart';
 import 'pro/mock_screen.dart';
@@ -46,6 +47,7 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const TownInvite(),
                   _Teacher(resume: (home['resume'] as Map?)?.cast<String, dynamic>()),
                   const SizedBox(height: 24),
                   const TodaySection(),

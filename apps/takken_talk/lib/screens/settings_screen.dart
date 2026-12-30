@@ -8,6 +8,7 @@ import '../config.dart';
 import '../daily_reminder.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import '../ui_mode.dart';
 import '../widgets/readable.dart';
 import 'common/parts.dart';
 import 'common/reminder_sheet.dart';
@@ -246,6 +247,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const _Heading('ホームの画面'),
+              ValueListenableBuilder(
+                valueListenable: UiModeStore.mode,
+                builder: (context, mode, _) => SegmentedButton<UiMode>(
+                  segments: const [
+                    ButtonSegment(value: UiMode.town, icon: Icon(Icons.location_city), label: Text('町')),
+                    ButtonSegment(value: UiMode.classic, icon: Icon(Icons.forum_outlined), label: Text('これまで')),
+                  ],
+                  selected: {mode ?? UiMode.classic},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (s) => UiModeStore.set(s.first, from: 'settings'),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+                child: Text('学習の記録は同じです。いつでも切り替えられます。', style: small),
+              ),
               const _Heading('試験日'),
               Card(
                 child: ListTile(

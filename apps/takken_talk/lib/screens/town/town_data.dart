@@ -1,0 +1,109 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../models/core.dart';
+
+/// 窓1つ = テーマ1つ。明るさは、そのテーマの論点のうち直前に正しく答えられたものの割合
+class TownWindow {
+  const TownWindow({required this.key, required this.title, required this.points, required this.lit, required this.fading});
+  final String key;
+  final String title;
+  final int points;
+  final int lit;
+
+  /// 灯りのうち、まちがえたまま・復習の時期のもの
+  final int fading;
+
+  bool get isLit => lit > 0;
+
+  /// 半分以上が復習の時期なら、窓を暗くなりかけに描く
+  bool get isFading => isLit && fading * 2 >= lit;
+  double get glow => points == 0 ? 0 : (lit / points).clamp(0.0, 1.0);
+
+  factory TownWindow.fromJson(Map<String, dynamic> j) =>
+      TownWindow(key: j['key'] as String? ?? '', title: j['title'] as String? ?? '', points: (j['points'] as num?)?.toInt() ?? 0, lit: (j['pointsLit'] as num?)?.toInt() ?? 0, fading: (j['pointsFading'] as num?)?.toInt() ?? 0);
+}
+
+/// 建物1つ = 章1つ
+class TownBuilding {
+  const TownBuilding({required this.chapter, required this.windows});
+  final ChapterSummary chapter;
+  final List<TownWindow> windows;
+  String get name => chapter.short.isNotEmpty ? chapter.short : chapter.title;
+  int get litCount => windows.where((w) => w.isLit).length;
+
+  static List<TownBuilding> listFrom(Map<String, dynamic>? home) {
+    final progress = {for (final p in (((home?['progress'] as Map?)?['chapters'] as List?) ?? const []).whereType<Map>()) p['chapterId'] as String: (p['topics'] as List?) ?? const []};
+    return [
+      for (final c in ((home?['chapters'] as List?) ?? const []).cast<Map<String, dynamic>>().map(ChapterSummary.fromJson))
+        TownBuilding(
+          chapter: c,
+          windows: [
+            for (final t in (progress[c.id] ?? const []).whereType<Map>()) TownWindow.fromJson(t.cast<String, dynamic>()),
+            // 進み具合が無いときも、窓の数はそろえる
+            if ((progress[c.id] ?? const []).isEmpty)
+              for (final t in c.topics) TownWindow(key: t.key, title: t.title, points: t.pointCount, lit: 0, fading: 0),
+          ],
+        ),
+    ];
+  }
+
+  /// テーマごとの灯りの数。1日の終わりに、始めたときとの差を見せるため
+  static Map<String, int> litByTopic(List<TownBuilding> town) => {
+    for (final b in town)
+      for (final w in b.windows) '${b.chapter.id}/${w.key}': w.lit,
+  };
+}
+
+/// きょうの会話の進み。アプリを閉じても、その日のうちは続きから
+class TownDay {
+  TownDay({required this.day, this.steps = 0, Map<String, int>? before, Set<String>? wrong, this.closed = false}) : before = before ?? {}, wrong = wrong ?? {};
+
+  /// 1日の目安。答えた数（選ぶ問い・○×）で数える。1つ30秒ほどで3分
+  static const goal = 6;
+  static const minutes = 3;
+
+  final String day;
+  int steps;
+
+  /// 始めたときの灯り
+  final Map<String, int> before;
+
+  /// きょうまちがえて、まだ正解していない問題
+  final Set<String> wrong;
+
+  /// 1日の終わりの画面を見た
+  bool closed;
+
+  bool get done => steps >= goal;
+
+  static String _key(String userId) => 'town_day_$userId';
+
+  static Future<TownDay> load(String userId, String day, Map<String, int> litNow) async {
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(_key(userId));
+      if (raw != null) {
+        final j = jsonDecode(raw) as Map<String, dynamic>;
+        if (j['day'] == day) {
+          return TownDay(
+            day: day,
+            steps: (j['steps'] as num?)?.toInt() ?? 0,
+            before: ((j['before'] as Map?) ?? const {}).map((k, v) => MapEntry(k as String, (v as num).toInt())),
+            wrong: ((j['wrong'] as List?) ?? const []).cast<String>().toSet(),
+            closed: j['closed'] == true,
+          );
+        }
+      }
+    } catch (_) {
+      // 読めなければ、きょうの分を最初から数える
+    }
+    return TownDay(day: day, before: litNow);
+  }
+
+  Future<void> save(String userId) async {
+    try {
+      await (await SharedPreferences.getInstance()).setString(_key(userId), jsonEncode({'day': day, 'steps': steps, 'before': before, 'wrong': wrong.toList(), 'closed': closed}));
+    } catch (_) {}
+  }
+}

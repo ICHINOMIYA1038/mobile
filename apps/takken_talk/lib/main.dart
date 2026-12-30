@@ -1,6 +1,8 @@
 import 'package:app_insights/app_insights.dart';
 import 'package:app_polish/app_polish.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'ads/ad_service.dart';
 import 'api/client.dart';
@@ -14,9 +16,12 @@ import 'screens/onboarding_screen.dart';
 import 'screens/kakomon_screen.dart';
 import 'screens/review_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/town/town_home.dart';
+import 'screens/town/town_theme.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
 import 'today.dart';
+import 'ui_mode.dart';
 import 'widgets/refresh_on_resume.dart';
 
 Future<void> main() async {
@@ -29,6 +34,9 @@ Future<void> main() async {
   ReviewPrompter.instance.markLaunch();
   // 毎日の通知を押して起動したかを、最初の画面より先に知る
   await DailyReminder.instance.init();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const ['Zen Maru Gothic'], await rootBundle.loadString('assets/fonts/OFL.txt'));
+  });
   final state = AppState(ApiClient());
   runApp(AppScope(state: state, child: const App()));
   state.init();
@@ -76,6 +84,8 @@ class _RootState extends State<_Root> {
       show = fresh && !await Today.onboarded();
       if (!fresh) await Today.markOnboarded();
     } catch (_) {}
+    // 新しい画面で始まるのは、初めて開いた人だけ。前からの人は元の画面のまま
+    await UiModeStore.decide(newcomer: show);
     if (mounted) {
       setState(() {
         _onboarding = show;
@@ -183,6 +193,7 @@ class _ShellState extends State<Shell> {
     Navigator.of(context).popUntil((r) => r.isFirst);
     if (_tab != 0) select(0);
     final state = AppScope.read(context);
+    if (UiModeStore.isTown) return openTownTalk(context);
     final d = await Today.load(state.api, state.home).catchError((_) => null);
     if (d == null || !mounted) return;
     await openToday(context, d);
@@ -196,21 +207,30 @@ class _ShellState extends State<Shell> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: UiModeStore.mode,
+    builder: (context, mode, _) => _shell(context, mode == UiMode.town),
+  );
+
+  /// どちらの画面でも、変わるのは1つ目のタブだけ。ほかの4つは同じもの
+  Widget _shell(BuildContext context, bool town) {
     return Scaffold(
       body: IndexedStack(
         index: _tab,
-        children: const [HomeScreen(), KakomonScreen(), ReviewScreen(), FigureLibraryScreen(), SettingsScreen()],
+        children: [town ? const TownHomeScreen() : const HomeScreen(), const KakomonScreen(), const ReviewScreen(), const FigureLibraryScreen(), const SettingsScreen()],
       ),
       bottomNavigationBar: NavigationBar(
+        indicatorColor: town ? Town.sky : null,
         selectedIndex: _tab,
         onDestinationSelected: select,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.forum_outlined), selectedIcon: Icon(Icons.forum), label: '学ぶ'),
-          NavigationDestination(icon: Icon(Icons.fact_check_outlined), selectedIcon: Icon(Icons.fact_check), label: '過去問'),
-          NavigationDestination(icon: Icon(Icons.replay_outlined), selectedIcon: Icon(Icons.replay), label: '復習'),
-          NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: '図解'),
-          NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: '設定'),
+        destinations: [
+          town
+              ? const NavigationDestination(icon: Icon(Icons.location_city_outlined), selectedIcon: Icon(Icons.location_city), label: '町')
+              : const NavigationDestination(icon: Icon(Icons.forum_outlined), selectedIcon: Icon(Icons.forum), label: '学ぶ'),
+          const NavigationDestination(icon: Icon(Icons.fact_check_outlined), selectedIcon: Icon(Icons.fact_check), label: '過去問'),
+          const NavigationDestination(icon: Icon(Icons.replay_outlined), selectedIcon: Icon(Icons.replay), label: '復習'),
+          const NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: '図解'),
+          const NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: '設定'),
         ],
       ),
     );

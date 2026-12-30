@@ -1,0 +1,109 @@
+// 2.0 の町の画面を、初めて開いた人として通しで触って撮る（tool/first_lesson_shots.sh に TEST=town_test）。
+// 本物の返答で見るために本番へつなぐ。作るのは匿名の学習者1人だけで、最後に学習データごと消す。
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:takken_talk/ads/ad_service.dart';
+import 'package:takken_talk/api/client.dart';
+import 'package:takken_talk/main.dart';
+import 'package:takken_talk/screens/town/town_data.dart';
+import 'package:takken_talk/state/app_state.dart';
+import 'package:takken_talk/ui_mode.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<void> wait(WidgetTester t, int ms) async {
+    for (var i = 0; i < ms ~/ 100; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> shot(WidgetTester t, String name) async {
+    await wait(t, 900);
+    debugPrint('SHOT $name');
+    await Future<void>.delayed(const Duration(milliseconds: 2500));
+  }
+
+  Future<void> until(WidgetTester t, bool Function() ok, {int seconds = 60}) async {
+    for (var i = 0; i < seconds * 5; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+      if (ok()) return;
+    }
+    await shot(t, 'failed');
+    fail('待っても出なかった');
+  }
+
+  bool has(Finder f) => f.evaluate().isNotEmpty;
+
+  testWidgets('町: 最初の問い → 6回 → 窓がつく → 試験日 → 町', (t) async {
+    await (await SharedPreferences.getInstance()).clear();
+    AdService.instance.markLaunched();
+    final api = ApiClient();
+    await api.forgetUser();
+    final state = AppState(api);
+    await t.pumpWidget(AppScope(state: state, child: const App()));
+    state.init();
+    try {
+      await until(t, () => has(find.text('いらない')));
+      await shot(t, '01_first');
+      await t.tap(find.text('いらない'));
+      await wait(t, 300);
+      final finish = find.byKey(const ValueKey('town_finish'));
+      for (var i = 1; i <= TownDay.goal; i++) {
+        await until(t, () => !has(find.text('考えています')) && (has(find.text('わからない')) || has(find.text('○ 正しい')) || has(find.text('つぎへ')) || has(finish)));
+        await shot(t, '02_talk$i');
+        if (has(finish)) break;
+        if (has(find.text('○ 正しい'))) {
+          await t.tap(find.text(i.isEven ? '○ 正しい' : '× 誤り'));
+        } else if (has(find.text('わからない'))) {
+          // 「わからない」の1つ前（最後の選択肢）を選ぶ
+          final all = t.widgetList<Text>(find.byType(Text)).map((w) => w.data).toList();
+          await t.tap(find.text(all[all.indexOf('わからない') - 1]!).last);
+        } else {
+          await t.tap(find.text('つぎへ'));
+        }
+        await wait(t, 300);
+      }
+      await t.tap(finish);
+      await until(t, () => has(find.byKey(const ValueKey('town_end_done'))));
+      await shot(t, '03_end');
+      await t.tap(find.byKey(const ValueKey('town_end_done')));
+      await wait(t, 800);
+      await shot(t, '04_date');
+      await t.tap(find.text('次へ'));
+      await until(t, () => has(find.byKey(const ValueKey('town_start'))));
+      await wait(t, 1500);
+      await shot(t, '05_home');
+      await t.tap(find.byKey(const ValueKey('town_start')));
+      await wait(t, 3500);
+      await shot(t, '05b_resume');
+      await t.tap(find.byIcon(Icons.close));
+      await wait(t, 2000);
+      await t.tap(find.text('町を見る'));
+      await wait(t, 800);
+      await shot(t, '06_map');
+      await t.tap(find.byKey(const ValueKey('building_ch01')));
+      await wait(t, 800);
+      await shot(t, '07_building');
+      await t.tapAt(const Offset(180, 90));
+      await wait(t, 600);
+      await t.pageBack();
+      await wait(t, 600);
+      await t.tap(find.byKey(const ValueKey('town_more')));
+      await wait(t, 800);
+      await shot(t, '08_more');
+      await t.tap(find.byKey(const ValueKey('more_classic')));
+      await wait(t, 1500);
+      expect(UiModeStore.isTown, isFalse);
+      await shot(t, '09_classic');
+      await t.tap(find.text('設定'));
+      await wait(t, 2500);
+      await shot(t, '10_settings');
+    } finally {
+      await api.deleteMe();
+      debugPrint('DELETED');
+    }
+  }, timeout: const Timeout(Duration(minutes: 12)));
+}

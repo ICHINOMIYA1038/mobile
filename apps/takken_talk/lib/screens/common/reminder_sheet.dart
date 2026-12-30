@@ -8,6 +8,8 @@ import '../../state/app_state.dart';
 import '../../study_draft.dart';
 import '../../theme.dart';
 import '../../today.dart';
+import '../../ui_mode.dart';
+import '../town/town_data.dart';
 
 String hhmm(int h, int m) => '$h:${m.toString().padLeft(2, '0')}';
 
@@ -23,7 +25,9 @@ Future<void> syncReminder(AppState state, {DateTime? examDate}) async {
       final d = await StudyDraft.load(userId, {'day': day, 'kind': 'today', 'questions': const []}, storageKey: Today.storageKey(userId), maxQuestions: Today.sizes.last);
       done = d.complete;
     }
-    await DailyReminder.instance.sync(doneToday: done, size: await Today.size(), examDate: examDate ?? DateTime.tryParse(home?['examDate'] as String? ?? ''));
+    final town = UiModeStore.isTown ? await TownDay.load(userId, day, const {}) : null;
+    final recall = (home?['study'] as Map?)?['recall'] != null || (town?.wrong.isNotEmpty ?? false);
+    await DailyReminder.instance.sync(town: town != null, recall: recall, doneToday: done, size: await Today.size(), examDate: examDate ?? DateTime.tryParse(home?['examDate'] as String? ?? ''));
   } catch (_) {
     // 通知が無くても学習はできる
   }

@@ -1,0 +1,226 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:takken_talk/api/client.dart';
+import 'package:takken_talk/daily_reminder.dart';
+import 'package:takken_talk/funnel.dart';
+import 'package:takken_talk/screens/home/town_invite.dart';
+import 'package:takken_talk/screens/town/town_data.dart';
+import 'package:takken_talk/screens/town/town_home.dart';
+import 'package:takken_talk/screens/town/town_map.dart';
+import 'package:takken_talk/screens/town/town_talk.dart';
+import 'package:takken_talk/state/app_state.dart';
+import 'package:takken_talk/ui_mode.dart';
+
+http.StreamedResponse _json(Object data) => http.StreamedResponse(Stream.value(utf8.encode(jsonEncode(data))), 200, headers: {'content-type': 'application/json'});
+
+Map<String, dynamic> _q(String id, String ch) => {'id': id, 'chapterId': ch, 'topic': '定義', 'statement': '自己の所有する建物を自ら賃貸する行為を業として行う場合、宅地建物取引業の免許を受ける必要はない。', 'difficulty': 1};
+
+/// 会話だけを持つ偽のサーバー。1回目からずっと、短い文と2択を返す
+class _Server {
+  final sent = <Map<String, dynamic>>[];
+  int lit = 0;
+  Map<String, dynamic>? recall;
+  int? failNext;
+
+  Map<String, dynamic> chapter(String id, int order, int topics) => {
+    'id': id, 'order': order, 'subject': 'gyo', 'title': '宅建業の免許と宅建士 $order', 'short': '免許と宅建士$order', 'goal': '', 'examWeight': '', 'questionCount': 9, 'figureCount': 0, 'pointCount': 9,
+    'topics': [for (var i = 0; i < topics; i++) {'key': 't$i', 'title': '宅建業とは何か（定義と免許が要らない人）$i', 'questionCount': 3, 'figureCount': 0, 'pointCount': 3}],
+  };
+
+  Map<String, dynamic> get home => {
+    'daysToExam': 291, 'usedToday': 0, 'capToday': 60,
+    'subjects': [{'key': 'gyo', 'name': '宅建業法', 'examQuestions': 20, 'summary': '', 'chapterIds': ['ch01', 'ch02']}],
+    'chapters': [chapter('ch01', 1, 7), chapter('ch02', 2, 5)],
+    'resume': {'chapterId': 'ch01', 'order': 1, 'title': '免許'},
+    'progress': {'seen': 1, 'totalQuestions': 18, 'chapters': [
+      {'chapterId': 'ch01', 'topics': [for (var i = 0; i < 7; i++) {'key': 't$i', 'title': '宅建業とは何か（定義と免許が要らない人）$i', 'points': 3, 'pointsLit': i == 0 ? lit : 0, 'pointsFading': 0}]},
+      {'chapterId': 'ch02', 'topics': [for (var i = 0; i < 5; i++) {'key': 't$i', 'title': '35条書面$i', 'points': 3, 'pointsLit': 2, 'pointsFading': 2}]},
+    ]},
+    'study': {'day': '2026-12-30', 'kind': 'daily', 'questions': [], 'recall': ?recall},
+  };
+
+  late final client = MockClient.streaming((req, body) async {
+    final p = req.url.path;
+    if (p.endsWith('/home')) return _json(home);
+    if (p.endsWith('/me')) return _json({'pro': false});
+    if (p.endsWith('/review')) return _json({'bookmarked': []});
+    if (p.endsWith('/figure-bookmarks')) return _json({'ids': []});
+    if (p.contains('/learn/')) {
+      return _json({
+        'chapter': {'id': p.split('/').last, 'order': 1, 'title': '免許', 'topics': [{'key': 't0', 'title': '定義', 'points': [{'id': 'p1', 'title': '業とは', 'questionIds': ['q1']}]}]},
+        'messages': [], 'neighbors': {}, 'glossary': [],
+      });
+    }
+    if (p.endsWith('/chat')) {
+      final b = jsonDecode(await body.bytesToString()) as Map<String, dynamic>;
+      sent.add(b);
+      if (failNext case final code?) {
+        failNext = null;
+        return http.StreamedResponse(Stream.value(utf8.encode(jsonEncode({'error': 'user_cap', 'message': '今日はここまでです。'}))), code, headers: {'content-type': 'application/json'});
+      }
+      final a = b['answer'] as Map?;
+      final events = [
+        if (a != null) {'type': 'graded', 'questionId': a['questionId'], 'answer': a['answer'], 'correct': a['answer'] == true, 'explanation': '自ら貸借は取引ではない。', 'reference': '2条2号'},
+        {'type': 'text', 'delta': '自分の部屋を自分で貸すのは**取引**にあたらないので、何室持っていても免許は不要です。貸すのが自分の物件かどうかがポイントでした。返事${sent.length}'},
+        {'type': 'choices', 'question': '大家さんに頼まれ、借り手を探して紹介する仕事をくり返すなら、免許は？', 'choices': ['いる', 'いらない', 'わからない']},
+        {'type': 'done', 'messageId': 'm${sent.length}'},
+      ];
+      return http.StreamedResponse(Stream.value(utf8.encode(events.map((e) => 'data: ${jsonEncode(e)}\n\n').join())), 200);
+    }
+    return http.StreamedResponse(const Stream.empty(), 404);
+  });
+}
+
+final _opening = {
+  'chapterId': 'ch01', 'text': '前の聞き方', 'ask': 'はじめまして、マドミミです。\n\nアパートを10室持っていて、知らない人に次々と貸します。==不動産屋さんの免許、いると思う？==',
+  'askChoices': [{'label': 'いる', 'answer': false}, {'label': 'いらない', 'answer': true}],
+  'question': _q('q1', 'ch01'),
+};
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({'ps_token': 't', 'ps_user_id': 'u1'});
+    Funnel.log = (name, {parameters}) async {};
+    UiModeStore.mode.value = null;
+  });
+
+  Future<AppState> pump(WidgetTester t, _Server s, Widget child, {Size size = const Size(390, 844), double scale = 1}) async {
+    t.view.physicalSize = size * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final state = AppState(ApiClient(baseUrl: 'http://test', client: s.client));
+    await state.init();
+    await t.pumpWidget(AppScope(state: state, child: MaterialApp(key: UniqueKey(), builder: (c, w) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: w!), home: child)));
+    for (var i = 0; i < 12; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    return state;
+  }
+
+  Future<void> tap(WidgetTester t, Finder f) async {
+    await t.tap(f);
+    for (var i = 0; i < 12; i++) {
+      // ストリームの終わりは、テストの時計の外で届く
+      if (i < 3) await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  group('どちらの画面で始まるか', () {
+    test('初めての人は町、前からの人は元の画面。選んだあとは変わらない', () async {
+      expect(await UiModeStore.decide(newcomer: false), UiMode.classic);
+      expect(await UiModeStore.decide(newcomer: true), UiMode.classic, reason: '一度決めたら、判定が変わっても動かさない');
+      await UiModeStore.set(UiMode.town, from: 'test');
+      expect(await UiModeStore.decide(newcomer: false), UiMode.town);
+      SharedPreferences.setMockInitialValues({});
+      expect(await UiModeStore.decide(newcomer: true), UiMode.town);
+    });
+
+    testWidgets('案内から切り替えられ、閉じたら出ない', (t) async {
+      await UiModeStore.decide(newcomer: false);
+      await pump(t, _Server(), const Scaffold(body: TownInvite()));
+      await tap(t, find.byKey(const ValueKey('town_invite')));
+      expect(UiModeStore.isTown, isTrue);
+      expect(await UiModeStore.inviteClosed(), isTrue);
+    });
+  });
+
+  testWidgets('最初の問いは「いる・いらない」で答え、○×として送る', (t) async {
+    final s = _Server();
+    await pump(t, s, TownTalkScreen(chapterId: 'ch01', opening: _opening, onLeave: () {}));
+    expect(find.text('○ 正しい'), findsNothing);
+    await tap(t, find.text('いらない'));
+    expect(s.sent.single, {'chapterId': 'ch01', 'style': 'short', 'answer': {'questionId': 'q1', 'answer': true}, 'opening': true});
+    expect(find.text('正解'), findsOneWidget);
+    // 答えたあとに、本試験の文を見せる
+    expect(find.textContaining('自己の所有する建物'), findsOneWidget);
+    await tap(t, find.text('いる'));
+    expect(s.sent.last, {'chapterId': 'ch01', 'style': 'short', 'message': 'いる'});
+  });
+
+  testWidgets('言葉で聞いたあとも、最初の問いに答えられる', (t) async {
+    final s = _Server();
+    await pump(t, s, TownTalkScreen(chapterId: 'ch01', opening: _opening, onLeave: () {}));
+    await t.enterText(find.byType(TextField), '何の免許？');
+    await t.pump();
+    await tap(t, find.byTooltip('送る'));
+    expect(s.sent.single['opening'], isTrue);
+    expect(find.text('いらない'), findsOneWidget);
+    expect(find.text('わからない'), findsNothing, reason: '答える前は、最初の問いの2つだけ');
+  });
+
+  testWidgets('前にまちがえた1問がほかの章なら、返事のあと「つぎへ」でいまの章に移る', (t) async {
+    final s = _Server()..recall = {'chapterId': 'ch02', 'text': '前にまちがえた1問です。', 'question': _q('q9', 'ch02'), 'count': 1};
+    await pump(t, s, TownTalkScreen(chapterId: 'ch01', recall: s.recall));
+    await tap(t, find.text('× 誤り'));
+    expect(s.sent.single['chapterId'], 'ch02');
+    expect(s.sent.single['recall'], 'q9');
+    expect(find.text('答えは ○'), findsOneWidget);
+    expect(find.text('いる'), findsNothing);
+    await tap(t, find.text('つぎへ'));
+    expect(s.sent.last, {'chapterId': 'ch01', 'style': 'short', 'start': true});
+  });
+
+  testWidgets('6回答えると窓をつけられ、明るくなった窓と、あした聞くことが出る', (t) async {
+    final s = _Server();
+    await pump(t, s, TownTalkScreen(chapterId: 'ch01', opening: _opening));
+    await tap(t, find.text('いる')); // まちがい
+    for (var i = 1; i < TownDay.goal; i++) {
+      expect(find.byKey(const ValueKey('town_finish')), findsNothing);
+      await tap(t, find.text('いらない'));
+    }
+    s.lit = 1;
+    await tap(t, find.byKey(const ValueKey('town_finish')));
+    expect(find.text('窓が1つ明るくなりました'), findsOneWidget);
+    expect(find.textContaining('あしたもう1回だけ聞きますね'), findsOneWidget);
+    await t.pump(const Duration(seconds: 2));
+    await tap(t, find.text('もう少し話す'));
+    expect(find.text('いらない'), findsOneWidget);
+    expect(find.byKey(const ValueKey('town_finish')), findsNothing);
+    // 開き直しても、その日の数は残る
+    final d = await TownDay.load('u1', '2026-12-30', const {});
+    expect((d.steps, d.wrong.single, d.closed), (6, 'q1', true));
+    expect((await TownDay.load('u1', '2026-12-31', const {})).steps, 0);
+  });
+
+  testWidgets('上限で止まると、書いた文は消えず、先生は眠る', (t) async {
+    final s = _Server();
+    await pump(t, s, TownTalkScreen(chapterId: 'ch01', opening: _opening));
+    s.failNext = 429;
+    await t.enterText(find.byType(TextField), '業とは？');
+    await t.pump();
+    await tap(t, find.byTooltip('送る'));
+    expect(find.text('今日はここまでです。'), findsOneWidget);
+    expect(find.text('業とは？'), findsOneWidget);
+    expect(find.text('きょうはここまで'), findsOneWidget);
+  });
+
+  for (final (name, size, scale) in [('SE', const Size(320, 568), 1.0), ('SE・文字 1.35 倍', const Size(320, 568), 1.35), ('17 Pro', const Size(402, 874), 1.0), ('iPad', const Size(1024, 1366), 1.0)]) {
+    testWidgets('$name: ホーム・町・建物・会話がはみ出さない', (t) async {
+      final s = _Server();
+      await pump(t, s, const TownHomeScreen(), size: size, scale: scale);
+      expect(find.byKey(const ValueKey('town_start')), findsOneWidget);
+      await tap(t, find.byKey(const ValueKey('town_more')));
+      await tap(t, find.byKey(const ValueKey('more_map')).evaluate().isEmpty ? find.byType(ListTile).last : find.byType(ListTile).first);
+      await pump(t, s, const TownMapScreen(), size: size, scale: scale);
+      await tap(t, find.byKey(const ValueKey('building_ch01')));
+      expect(find.byKey(const ValueKey('building_talk')), findsOneWidget);
+      await pump(t, s, TownTalkScreen(key: UniqueKey(), chapterId: 'ch01', opening: _opening), size: size, scale: scale);
+      await tap(t, find.text('いらない'));
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  test('通知: 町の画面では、まちがえた問題があるときだけ翌日にそれを言う', () {
+    final now = DateTime(2026, 12, 30, 21);
+    List<Reminder> p({bool recall = false}) => DailyReminder.plan(now: now, hour: 20, minute: 0, doneToday: true, size: 10, town: true, recall: recall);
+    expect(p(recall: true).first.title, 'もう1回だけ、聞かせてください');
+    expect(p(recall: true)[1].title, '窓を1つ、つけませんか');
+    expect(p().first.title, '窓を1つ、つけませんか');
+  });
+}

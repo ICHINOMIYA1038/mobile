@@ -364,7 +364,7 @@ class _FakeReminder extends DailyReminder {
   Future<bool> setOn(bool v) async => on = v;
 
   @override
-  Future<void> sync({required bool doneToday, required int size, DateTime? examDate}) async => synced.add(doneToday);
+  Future<void> sync({required bool doneToday, required int size, DateTime? examDate, bool town = false, bool recall = false}) async => synced.add(doneToday);
 }
 
 class _CountingPrompter extends ReviewPrompter {
