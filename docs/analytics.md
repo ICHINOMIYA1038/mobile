@@ -59,7 +59,7 @@ Firebase の iOS SDK は **iOS 15.0 以上**を要求する。`flutter create` �
 
 `google-services.json` と `GoogleService-Info.plist` はリポジトリに入れる。中身の
 API キーは Bundle ID で用途が制限されたクライアント用の値で、配信済みのアプリから
-誰でも取り出せるため秘密ではない。gitignore すると CI でビルドできなくなる。
+誰でも取り出せるため秘密ではない。gitignore すると、リポジトリを取り出しただけではビルドできなくなる。
 
 秘密なのは署名鍵（`android/key.properties`）とサービスアカウント JSON のほうで、
 そちらは従来どおり入れないこと。
@@ -77,7 +77,7 @@ flutterfire configure --project=ichinomiya-apps --platforms=android,ios \
 除外を足す（Firebase を入れると `build/` 配下に依存パッケージのソースが展開され、
 `flutter analyze` が大量の指摘を出すため）。
 
-導入済み: `takken_simple`
+入れていないアプリは `scripts/insights-exempt.txt` に理由つきで書いてある物だけ（2026-12-31 時点で doremi_scan・korokoro_slope）。
 
 ## イベントの書き方
 
@@ -127,7 +127,7 @@ MaterialPageRoute(
 
 `python3 scripts/check_insights.py` が、全アプリで `AppInsights.initialize` と
 `navigatorObservers` を入れているか、名前の無い `MaterialPageRoute` / `CupertinoPageRoute`
-が無いかを確かめる。CI（`.github/workflows/insights-check.yml`）でも PR ごとに走る。
+が無いかを確かめる。マージの前に手元で流す（GitHub Actions には頼らない。[`AGENTS.md`](../AGENTS.md)「構成」）。
 計測を入れないと決めたアプリだけ `scripts/insights-exempt.txt` に理由つきで書く。
 
 ## デバッグビルドは計測しない
@@ -158,26 +158,11 @@ adb shell setprop debug.firebase.analytics.app <bundle_id>
 
 ## ストアのプライバシー申告
 
-手順（どこを押して何を選ぶか）は [console-runbook.md](console-runbook.md) にある。
-
 **計測を入れたアプリは、申告とプライバシーポリシーの両方を必ず更新する。**
 実装と記載がずれている状態がいちばん危険で、審査で落ちる。
 
-App Store Connect →「App のプライバシー」:
-
-| データ | 用途 | トラッキング |
-| --- | --- | --- |
-| 識別子 → デバイスID | 分析、App の機能 | いいえ |
-| 使用状況データ → 製品操作 | 分析 | いいえ |
-| 診断 → クラッシュデータ、パフォーマンスデータ | 分析 | いいえ |
-
-Google Play Console →「データセーフティ」:
-
-| データ | 収集 | 共有 | 用途 |
-| --- | --- | --- | --- |
-| アプリのアクティビティ → アプリの操作 | はい | いいえ | 分析 |
-| アプリの情報とパフォーマンス → クラッシュログ、診断 | はい | いいえ | 分析 |
-| デバイスまたはその他のID | はい | いいえ | 分析 |
+何を申告するか（App Store の「App のプライバシー」、Google Play の「データセーフティ」）と、どこを押すかは
+[console-runbook.md](console-runbook.md) の 2・3 にある。
 
 ### ATT（iOS）との関係
 
@@ -185,11 +170,11 @@ Firebase Analytics は IDFA なしでも動く。DAU・継続率・イベント�
 取れるので、**計測のために ATT の許諾を求める必要はない**。ATT が要るのは
 広告のパーソナライズなど、アプリをまたいだトラッキングをする場合だけ。
 
-「トラッキング」に該当しない申告（上表の「トラッキング: いいえ」）を維持する
+「トラッキング」に該当しない申告（「トラッキング目的で使用するか: いいえ」）を維持する
 ため、`AppInsights.setUserProperty` に個人を特定できる値を入れないこと。
 
 ## AdMob との連携
 
 広告を出しているアプリは、AdMob コンソールでアプリを Firebase にリンクすると
 広告収益が GA4 に流れ込み、「1ユーザーあたりいくら稼いでいるか」まで見える。
-AdMob コンソール → アプリ → アプリ設定 → Firebase にリンク（手作業）。
+手順と今の状態は [console-runbook.md](console-runbook.md) の 4。

@@ -1,6 +1,6 @@
 # mobile（Flutter アプリ群）
 
-このリポジトリで作業するすべてのエージェント（hermes・Claude Code など）向けの指示書。**このファイルが正本**で、`CLAUDE.md` はこのファイルを読み込むだけ。アプリの所在・鍵（App Store Connect の API キーなど）・事業全体の方針は台帳（Mac mini `~/ledger`、skill `app-ledger`）にある。iOS のリリース手順と落とし穴は `.claude/skills/ios-release/SKILL.md`（Claude Code 以外のエージェントも、このファイルを手順書として読んでよい）。
+このリポジトリで作業するすべてのエージェント（hermes・Claude Code など）向けの指示書。**このファイルが正本**で、`CLAUDE.md` はこのファイルを読み込むだけ。アプリの所在・鍵（App Store Connect の API キーなど）・事業全体の方針は台帳（`~/ledger`、skill `app-ledger`。このリポジトリは `apps/mobile.md`）にある。iOS のリリース手順と落とし穴は `.claude/skills/ios-release/SKILL.md`（Claude Code 以外のエージェントも、このファイルを手順書として読んでよい）。
 
 個人の Flutter アプリ群のモノレポ（GitHub `ICHINOMIYA1038/mobile`、default branch `main`）。
 セットアップ・構成の詳細は [README.md](README.md)、共通資料の一覧は [docs/README.md](docs/README.md)。
@@ -9,12 +9,16 @@
 
 - `apps/<app>/` — 1アプリ1ディレクトリの独立した Flutter プロジェクト。依存解決はルートの
   pub workspace（melos）で1本。`melos bootstrap` はルートで、`flutter run` / `flutter test` はアプリごと
-- `packages/` — 2本以上で実際に使うコードだけ（今は `app_insights` = Analytics / Crashlytics）。先回りで共通化しない
+- `packages/` — 2本以上で実際に使うコードだけ（今は `app_insights` = Analytics / Crashlytics、`app_polish` = レビュー依頼と動きの部品、
+  `gikyoku_catalog` = 戯曲の作品カタログ）。先回りで共通化しない
 - `scripts/create_app.sh` 新規アプリ作成 / `scripts/check_all.sh` 全アプリの analyze + test /
   `scripts/asc/` App Store Connect API（`asc.py` 状態一覧、`attach_submit.py` 添付〜審査提出、`search_rank.py` 検索順位）
-- 関連する別リポジトリ: `~/private/takken-talk-api`（takken_talk のサーバー）、`~/private/doremi-omr`（doremi_scan の OMR サーバー）、
-  `~/private/nullstead/web`（nullstead.com の LP・プライバシーページ。`git push origin main` で GitHub Actions がデプロイ。
-  アプリ一覧データは `apps/homepage/src/lib/data/apps.ts`）
+- 関連する別リポジトリ: `~/pairof-shikaku`（takken_talk・fp1_talk の裏側。shikaku.pairof.jp）、
+  `~/gikyoku_tosyokan`（gikyoku_library・theater_log・tomoshibi の API と DB）、
+  `~/nullstead/web`（nullstead.com の LP・プライバシーページ。アプリ一覧データは `apps/homepage/src/lib/data/apps.ts`）。
+  出し方はそれぞれの台帳（`~/ledger/apps/<名前>.md`）に従う。doremi_scan の OMR サーバー（doremi-omr）は Mac Studio に置いていない
+- GitHub Actions は検査にもデプロイにも使わない（台帳 `policies.md`「手動デプロイと並行PR」）。マージの前に、手元で
+  `./scripts/check_all.sh` と `python3 scripts/check_insights.py` を流す
 
 ## スコープ: iOS 優先
 
@@ -34,13 +38,14 @@
   （計測項目は [docs/analytics.md](docs/analytics.md)）
 - **iPad のスクリーンショットは必須**: `TARGETED_DEVICE_FAMILY` に iPad が含まれる限り ASC が要求する。
   iPhone 専用にするのでなければ iPhone / iPad 両方を撮る。作り方は [docs/screenshot-guidelines.md](docs/screenshot-guidelines.md)
-  （`tool/screenshots.sh` → fastlane `frameit`）
+  （`tool/screenshots.sh` → `scripts/store_compose/compose.mjs`。`tool/store_compose/` の無いアプリは fastlane `frameit`）
 
 ## 計測（全アプリ共通）
 
-- 計測は `packages/app_insights` だけを通す（Firebase を直接触らない）。新規アプリは `create_app.sh` が入れる
+- 計測は `packages/app_insights` だけを通す（Firebase を直接触らない）。新規アプリは `create_app.sh` が入れる。
+  入れていないのは `scripts/insights-exempt.txt` に理由つきで書いたアプリだけ
 - 画面遷移には必ず `RouteSettings(name: ...)` を付ける。タブなど遷移しない切り替えは `AppInsights.logScreen`
-- `python3 scripts/check_insights.py` が入れ忘れを見つける（CI でも走る）。詳細は [docs/analytics.md](docs/analytics.md)
+- `python3 scripts/check_insights.py` が入れ忘れを見つける（マージの前に手元で流す）。詳細は [docs/analytics.md](docs/analytics.md)
 - debug ビルドと iOS シミュレータは計測を送らない。撮影や動作確認の数字が DAU・継続率に混ざらないようにするため
 
 ## 各アプリの資料
@@ -53,11 +58,15 @@
 
 ## リリース・審査提出
 
-- ビルド番号更新 → ビルド → アップロード → 審査提出 → 承認後の配信確認は `ios-release` skill（`.claude/skills/ios-release/SKILL.md`）の手順で
+- ビルド番号更新 → ビルド → アップロード → 審査提出 → 承認後の配信確認は `ios-release` skill（`.claude/skills/ios-release/SKILL.md`）の手順で。
+  鍵・署名・API の呼び方は [ios-app-review-submission.md](ios-app-review-submission.md)。却下の型と通し方・提出の前に確かめること
+  （どのアプリにも当てはまる分）は、台帳の skill `app-store-review`
 - アップロード・`fastlane ios upload_metadata` / `submit_review`・`attach_submit.py`・`asc.send()` での書き込みは
-  App Store Connect に実際に反映される。ユーザーが頼んだ範囲を超えて実行しない
-- API キー・パスワード・署名鍵の値をリポジトリに書かない。置き場所は `~/.appstoreconnect/private_keys/` と
-  `~/.secrets/<用途>/`（Key ID / Issuer ID は `scripts/asc/asc.py` 参照）
+  App Store Connect に実際に反映される。ユーザーが頼んだ範囲を超えて実行しない。審査への提出と、課金・契約の変更は、
+  そのつどオーナーに確かめる（台帳 `policies.md`）
+- 書き出しの署名は手動（ExportOptions に証明書とプロファイルの名前を書く）。Xcode プロジェクトの設定は Automatic のままでよい
+- API キー・パスワード・署名鍵の値をリポジトリに書かない。鍵は Bitwarden にあり、台帳の `bin/bws-run` を通して使う。
+  ファイルが要る道具のときだけ戻し、使い終わったら消す（Key ID / Issuer ID は `scripts/asc/asc.py` 参照）
 
 ## ASO の原則（2026-08 の全アプリ監査から）
 
@@ -67,6 +76,5 @@
 - スクリーンショットは広告として作る: 全枚に太字のベネフィット見出し、色帯・バッジ、具体的な数字、
   アイコンと同じ背景色（詳細は docs/screenshot-guidelines.md）
 - 名前・サブタイトル・キーワードの変更は新バージョンが要る。プロモーションテキストは配信中でも即時に変えられる
-- スクショやメタデータに「無料」「第1章は無料」と書かない（ガイドライン 2.3.7 の価格表記として却下された）
-- 騒音計・記録系など同種アプリが量産されているジャンルは 4.3(a)（スパム）で却下されやすい。
-  コンセプト単位で差別化する（Sound Shield は「部屋の防音診断」に転換して通過）
+- スクショやメタデータに「無料」と書かない（2.3.7）。同種のアプリが多いジャンルで作るときは 4.3(a) の前例を見る。却下の事例と
+  通し方は、台帳の skill `app-store-review`（`~/ledger/skills/app-store-review/SKILL.md`）「却下の型」

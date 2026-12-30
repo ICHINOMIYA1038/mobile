@@ -11,37 +11,38 @@ python3 scripts/asc/search_rank.py  # 主要キーワードの検索順位（KW 
 ./scripts/check_all.sh              # 全アプリの analyze + test
 ```
 
+`scripts/asc/` に鍵を渡す方法は [`ios-app-review-submission.md`](../ios-app-review-submission.md)「鍵」。
+
 確認すること:
 
 - 前回提出したバージョンが `READY_FOR_DISTRIBUTION` になっているか。`REJECTED` /
-  `UNRESOLVED_ISSUES` なら App Store Connect の Resolution Center を読む（API では読めない）
+  `UNRESOLVED_ISSUES` なら、台帳の skill `app-store-review`（`~/ledger/skills/app-store-review/SKILL.md`）「却下されたら」
 - 公開済みのアプリが **iTunes Lookup で見つかるか**（`search_rank.py` の先頭で確認）。
-  見つからなければ配信地域の未設定（`appAvailabilityV2` が 404）を疑う。ネタガチャ（2026-08-27）と
-  Sound Shield（2026-09-24）で発生
+  見つからなければ、同じ skill の「承認のあとに確かめること」
 - 評価・レビューが付いていれば内容を読む（`GET /v1/apps/{id}/customerReviews`）
 
 ## 2. 監査（アプリごと）
 
 - 読み取り専用のエージェントに「バグ・欠陥を重大度順に file:line 付きで列挙、テストの穴、ASO の問題」を
-  出させる。プロンプトの雛形は 2026-09-24 のセッションで使ったもの（各アプリの
-  `docs/app-store-submission.md` の追記に何を直したかがあるので、同じ観点で見る）
+  出させる。各アプリの `docs/app-store-submission.md` の追記に何を直したかがあるので、同じ観点で見る
 - 見る観点: 通知（7日分の個別予約になっていないか）、タイマー（ティック数を数えていないか）、
   `RichText` の textScaler、`flutter_localizations`、縦画面固定、SKAdNetwork の件数、UMP の
   タイムアウト範囲、バナー広告の幅、PopScope、setState after dispose、ストア文言と実装のずれ
 
 ## 3. 修正 → 提出
 
-各アプリの `docs/app-store-submission.md` の手順で。共通部分は
-[`ios-app-review-submission.md`](../ios-app-review-submission.md)「App Store Connect API だけで提出する」。
+各アプリの `docs/app-store-submission.md` を読んでから、`.claude/skills/ios-release/SKILL.md` の順番で出す
+（版を上げる → `flutter build ipa` → `xcrun altool --upload-app` → `scripts/asc/attach_submit.py`）。
+API の呼び方と鍵・署名は [`ios-app-review-submission.md`](../ios-app-review-submission.md)。
 
-- `pubspec.yaml` のバージョンを上げる
-- `flutter build ipa` → `xcrun altool --upload-app` → `python3 scripts/asc/attach_submit.py`
 - リリースノート・キーワード・プロモーション文は `asc.send()` で（各アプリの `docs/store-listing.md` に控え）
+- 審査への提出は、そのつどオーナーに確かめる（[`AGENTS.md`](../AGENTS.md)「リリース・審査提出」）
 
 ## 4. 季節要因
 
 - **宅建**: 試験は毎年10月第3日曜。9月中に最後の更新を提出し、試験後〜翌春は需要が落ちる。
-  試験日が過ぎたらプロモーション文の「2026年10月18日の本試験へ」を翌年向けに書き換える
+  試験日が過ぎたら、プロモーション文の試験日を翌年向けに書き換える（takken_simple の控え
+  `apps/takken_simple/docs/store-listing.md` は、2026-12-31 時点で「2026年10月18日の本試験へ」のまま）
 - **猫化学**: 定期テスト前（6月・11月・2月）と共通テスト前（12〜1月）
 - **エチュード / ネタガチャ / ネタメーカー**: 季節性は薄い。新学期（4月・9月）に演劇部・配信の
   流入がやや増える
@@ -52,32 +53,13 @@ python3 scripts/asc/search_rank.py  # 主要キーワードの検索順位（KW 
   新規アプリは `scripts/create_app.sh` が設定する。古いブランチや `flutter create` 直後は要確認
 - `ITMS-91053 Missing API declaration`: `PrivacyInfo.xcprivacy` の不足。今のところ未発生
 
-## 6. 話して受かる宅建（takken_talk）だけの確認
+## 6. 裏側のあるアプリ（takken_talk・fp1_talk）
 
-サーバー（`~/private/takken-talk-api`、Cloudflare Workers + D1 + Claude）があるので、アプリ本体に加えて月1回:
+裏側は pAIrOf 資格（shikaku.pairof.jp、リポジトリ `~/pairof-shikaku`）。AI の原価と回数の上限は
+そのリポジトリの `docs/handoff.md`、教材の法改正は `docs/law-update.md`、課金の通知と費用は台帳 `~/ledger/apps/pairof-shikaku.md` で見る。アプリ側で月1回見るのは 1〜3 と同じ。
 
-- **原価**: 次の1行で日ごとのターン数・推定USD・ユーザー数が出る。
-  ```sh
-  cd ~/private && bws-run --app TAKKEN_TALK_API_PROD shared -- sh -c 'curl -s -H "Authorization: Bearer $ADMIN_TOKEN" \
-    "https://takken-talk-api.ichiryo108.workers.dev/admin/stats?days=31"' | python3 -m json.tool | head -40
-  ```
-  見るところ: `est_usd` の合計が月の見込みを超えていないか、`turns` が急に跳ねていないか
-  （跳ねていたら1人が延々と回している可能性。`users` と突き合わせる）。
-  Anthropic Console の Usage と突き合わせ、月の Spend limit（Console 側で設定）を超えそうなら
-  `wrangler.toml` の `GLOBAL_DAILY_TURN_CAP` を下げる（既定 3000/日 ≒ ¥6,000/日）。
-- **課金の整合**: RevenueCat の Overview（アクティブサブスク数）と `SELECT COUNT(*) FROM users WHERE plan='pro'` が近いか。
-  ずれていれば Webhook の失敗（RevenueCat → Webhooks → 履歴）を見る。
-- **モデル**: `MODEL = "claude-sonnet-5"` が非推奨予告されていないか（Anthropic の deprecation 一覧）。
-  変えるときは `output_config.effort` / `thinking` の対応も確認（`src/chat.ts` は 400 なら thinking なしで再試行する）。
-- **法改正**: 4月・10月施行の宅建関連改正を `content/chapters/*.md` に反映して `npm run build:content` → push。
-  問題データ（`content/questions.json`）は takken_simple と共通なので、そちらを直したらコピーし直す。
-- **D1 のサイズ**: `messages` は要約で圧縮されるが、`turn_ledger` は増え続ける。年1回、13か月より古い行を削除してよい。
-- **死活**: `curl -s https://takken-talk-api.ichiryo108.workers.dev/health` が
-  `{"ok":true,...,"live":true}` を返すこと。`live:false` なら ANTHROPIC_API_KEY が外れていて、
-  アプリは定型文のモック応答になっている（気づきにくいので必ず見る）。
-- **課金の審査用スクリーンショット**: 初回提出時のものは、商品がまだ未完成で価格が取れず
-  「価格を読み込めませんでした」が写っている。シミュレータは StoreKit に繋がらないので、
-  実機＋Sandbox アカウントで撮り直して差し替えること。
+課金の審査用スクリーンショットの撮り方は台帳の skill `app-store-review`「課金商品・サブスク」、差し替えの API は
+[`ios-app-review-submission.md`](../ios-app-review-submission.md)「課金商品を審査に出す」。
 
 ## 7. 広告を出すアプリの SKAdNetwork
 
@@ -95,15 +77,31 @@ done
 
 足りないアプリがあれば、揃っているアプリの `SKAdNetworkItems` ブロックをそのまま移せばよい。
 
-## 8. 配布用の署名（証明書がキーチェーンから消えたとき）
+## 8. 配布用の署名
 
-2026-09-26 に「No signing certificate "iOS Distribution" found」でアーカイブの書き出しが止まった。
-Xcode にアカウントがサインインしておらず、配布証明書の秘密鍵も手元に無い状態だった。
-Xcode にサインインし直す代わりに、以下の手順で秘密鍵ごと作り直した（パスワード入力が要らない）。
+書き出しは手動署名（理由と ExportOptions の書き方は [`ios-app-review-submission.md`](../ios-app-review-submission.md)「署名」）。
+Mac Studio の配布証明書（2026-12-26 発行、2027-12-25 まで）は専用キーチェーン `appstore-dist.keychain-db` にある。
+p12 と各パスワードは Bitwarden Secrets Manager（プロジェクト `laptop`、名前の頭 `APPLE_SIGNING__STUDIO_`）にあり、
+平文のファイルは置かない（名前の一覧は台帳 `~/ledger/secrets.md`「Apple 配布署名（Mac Studio）」）。
 
 ```sh
-# 1. 秘密鍵と CSR を作る
-mkdir -p ~/.secrets/apple-signing && cd ~/.secrets/apple-signing
+# 専用キーチェーンを開ける（ファイルに戻さずに使う）
+bws-run --app APPLE_SIGNING laptop -- sh -c 'security unlock-keychain -p "$STUDIO_KEYCHAIN_PASSWORD" appstore-dist.keychain-db'
+# キーチェーンを作り直すときは、p12 を一時ファイルに戻して入れ、終わったら消す
+W=$(mktemp -d)
+bws-run --app APPLE_SIGNING --write-file STUDIO_DIST_P12_BASE64 "$W/dist.p12" --base64 laptop
+bws-run --app APPLE_SIGNING laptop -- sh -c 'security import "$0" -k appstore-dist.keychain-db -P "$STUDIO_P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security -A' "$W/dist.p12"
+rm -r "$W"
+```
+
+### 証明書を作り直すとき（期限切れ、「No signing certificate "iOS Distribution" found」）
+
+Xcode にサインインし直さず、秘密鍵ごと作り直す（パスワード入力が要らない。2026-09-26 にこの手順で作った）。
+作った秘密鍵・p12・パスワードは Bitwarden に入れ、作業用のファイルは消す。
+
+```sh
+# 1. 秘密鍵と CSR を作る（作業用の一時フォルダで）
+cd "$(mktemp -d)"
 openssl req -new -newkey rsa:2048 -nodes -keyout dist.key -out dist.csr \
   -subj "/emailAddress=<メール>/CN=<氏名（ローマ字）>/C=JP"
 
@@ -118,36 +116,20 @@ openssl pkcs12 -export -legacy -inkey dist.key -in dist.pem -out dist.p12 -passo
 # 4. 専用キーチェーンに入れる。login キーチェーンだと codesign が GUI の許可待ちで
 #    無言のまま固まる（49分待っても進まなかった）。専用キーチェーンなら自分で
 #    パスワードを決められるので set-key-partition-list が通る。
-security create-keychain -p "$KP" takken.keychain
-security set-keychain-settings -lut 21600 takken.keychain
-security unlock-keychain -p "$KP" takken.keychain
-security import dist.p12 -k takken.keychain -P "$PW" -T /usr/bin/codesign -T /usr/bin/security -A
-security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KP" takken.keychain
-security list-keychains -d user -s takken.keychain ~/Library/Keychains/login.keychain-db
+security create-keychain -p "$KP" appstore-dist.keychain
+security set-keychain-settings -lut 21600 appstore-dist.keychain
+security unlock-keychain -p "$KP" appstore-dist.keychain
+security import dist.p12 -k appstore-dist.keychain -P "$PW" -T /usr/bin/codesign -T /usr/bin/security -A
+security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KP" appstore-dist.keychain
+security list-keychains -d user -s appstore-dist.keychain ~/Library/Keychains/login.keychain-db
 
 # 5. プロビジョニングプロファイルは ASC API で作れる（POST /v1/profiles, IOS_APP_STORE）。
 #    profileContent を base64 デコードして ~/Library/MobileDevice/Provisioning Profiles/<uuid>.mobileprovision へ。
+#    プロファイルは証明書ごとに要るので、証明書を作り直したら、出すアプリの分を作り直す。
 
 # 6. ExportOptions.plist は signingStyle=manual にして、証明書名とプロファイル名を明記する。
-#    アーカイブは API キーで通る:
+#    アーカイブは API キーで通る（鍵のファイルの戻し方は ios-app-review-submission.md「鍵」）:
 #    xcodebuild ... archive -allowProvisioningUpdates \
-#      -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_3URMU94JK9.p8 \
-#      -authenticationKeyID 3URMU94JK9 -authenticationKeyIssuerID <issuer>
-#    ただし書き出し(-exportArchive)のクラウド署名は App Manager 権限のキーでは通らない
-#    （"Cloud signing permission error"）。だから手動署名にしている。
-```
-
-秘密鍵・p12・各パスワードは Bitwarden Secrets Manager（個人の組織、プロジェクト `laptop`、名前の頭 `APPLE_SIGNING__`）にある。
-`~/.secrets/apple-signing/` の平文のファイルは 2026-11-14 に消した。使うときは `~/private` で次のように戻し、使い終わったら消す
-（`bws-run` は台帳 `~/private/ledger/bin/bws-run`。詳しくは台帳 `docs/bitwarden-migration.md`）。
-
-```sh
-cd ~/private
-# 専用キーチェーンを開ける（ファイルに戻さずに使う）
-bws-run --app APPLE_SIGNING laptop -- sh -c 'security unlock-keychain -p "$KEYCHAIN_PASSWORD" takken.keychain'
-# キーチェーンを作り直すときは、p12 と秘密鍵をファイルに戻す（元とバイト単位で同じになる）
-bws-run --app APPLE_SIGNING --write-file DIST_P12_BASE64 ~/.secrets/apple-signing/dist.p12 --base64 laptop
-bws-run --app APPLE_SIGNING --write-file DIST_KEY ~/.secrets/apple-signing/dist.key laptop
-bws-run --app APPLE_SIGNING laptop -- sh -c 'security import ~/.secrets/apple-signing/dist.p12 -k takken.keychain -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security -A'
-rm ~/.secrets/apple-signing/dist.p12 ~/.secrets/apple-signing/dist.key
+#      -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8 \
+#      -authenticationKeyID <KEY_ID> -authenticationKeyIssuerID <ISSUER_ID>
 ```

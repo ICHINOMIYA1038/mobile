@@ -22,8 +22,8 @@
 - `etude_generator`: アプリ内デザイン（ホーム画面）自体は凝っているが、それは外付けの
   訴求コピーではなく、5枚を通じたベネフィット訴求にはなっていない
 
-UIの出来不出来ではなく、**「1枚ごとに何が嬉しいアプリかを一言で言い切っているか」**が
-ダウンロードされるアプリとされないアプリの分水嶺になっている。
+この見比べ（3 カテゴリの上位 1 本ずつと、自分たちの 3 本）で違っていたのは、UIの出来不出来ではなく、
+**「1枚ごとに何が嬉しいアプリかを一言で言い切っているか」**だった。
 
 ## 売れているアプリに共通する4要素
 
@@ -37,16 +37,28 @@ UIの出来不出来ではなく、**「1枚ごとに何が嬉しいアプリか
    最初から使える
 4. **アイコンと同じ配色でスクショの背景を統一** — ブランドの一貫性が一目でわかる
 
-## 実装方法: fastlane `frameit`（2026-08-21〜、旧`tool/store_previews.sh`から移行）
+## 実装方法
 
-以前はアプリごとに`tool/store_previews.sh`（ImageMagickでベゼルなしの背景+見出し合成）
-を持っていたが、実機ベゼル付きスタイルに統一するため fastlane `frameit` に置き換えた。
-**新しいアプリのスクショもこの方式で作ること。**`tool/store_previews.sh`自体は各アプリの
-`tool/`から削除済み（撮影用の`tool/screenshots.sh`はそのまま残す）。
+撮影はどのアプリも `tool/screenshots.sh`（シミュレータ）。見出しの合成の道具は 2 つある。
+
+### `scripts/store_compose/compose.mjs`（2026-10-24〜。`tool/store_compose/` のあるアプリ）
+
+実機の画面 + 見出し + CSS で描いた端末の枠 + 同じ画面の拡大パネルを組み立てる。全アプリ共通の道具で、
+配色と見出しはアプリごとの `apps/<app>/tool/store_compose/slots.mjs`（`theme` と `slots`）に書く。
+
+```sh
+node scripts/store_compose/compose.mjs apps/<app> [--only 01_home,03_result] [--device iphone|ipad] [--out <dir>]
+```
+
+- 素材は `apps/<app>/screenshots/*.png`（iPhone）と `apps/<app>/screenshots_ipad/*.png`（iPad）
+- 出力の既定は `ios/fastlane/screenshots/ja/`（iPhone 1320×2868、iPad 2048×2732）
+- Chrome（headless）と ImageMagick が要る
+
+### fastlane `frameit`（`tool/store_compose/` の無いアプリ）
 
 仕組み:
 
-- `tool/screenshots.sh`（変更なし）でシミュレータの生スクリーンショットを撮る
+- `tool/screenshots.sh`でシミュレータの生スクリーンショットを撮る
 - 生スクショを `ios/fastlane/screenshots/ja/` に配置する（iPhone・iPad両方を同じ
   フォルダに置いてよい。frameitが解像度からデバイス種別を自動判定する。iPadは
   ファイル名に`_ipad`サフィックスを付けて、iPhone版と同じ`filter`にマッチさせる）
@@ -59,7 +71,7 @@ UIの出来不出来ではなく、**「1枚ごとに何が嬉しいアプリか
   実行すると、実機ベゼル＋見出し・サブ見出しを合成した `*_framed.png` が
   `ios/fastlane/screenshots/ja/` に生成される
 
-新しいアプリで使う手順:
+frameit で作る手順:
 
 1. `scripts/create_app.sh` で新規アプリを作った時点で `ios/Gemfile` /
    `ios/fastlane/{Appfile,Fastfile}` は自動生成済み。`ios/fastlane/frame_assets/`
@@ -74,7 +86,7 @@ UIの出来不出来ではなく、**「1枚ごとに何が嬉しいアプリか
 6. できあがった `*_framed.png` を目視確認し、`bundle exec fastlane ios upload_metadata`
    でApp Store Connectへアップロードする（メタデータ・スクショのみ。ビルド・価格帯・
    輸出コンプライアンスは触れない設定にしてある）。**このコマンドは実際にApp Store
-   Connectへ反映されるため、実行前に必ずユーザーへ確認すること**
+   Connectへ反映される**（してよい範囲は [`AGENTS.md`](../AGENTS.md)「リリース・審査提出」）
 
 既知の制約（2026-08-21時点のfastlane 2.238.0）:
 
@@ -88,13 +100,7 @@ UIの出来不出来ではなく、**「1枚ごとに何が嬉しいアプリか
   Flutter対応を"not planned"でクローズ済み）。撮影は引き続き`tool/screenshots.sh`
   （シミュレータのmarker-file pollingでのスクショ撮影）を使う
 
-## まだやれていないこと（次の改善候補）
+## 優先すること
 
-- バッジ・リボン風の装飾（今は実機ベゼル+テキストのみで、円形バッジや帯の背景色分けはない）
-- 具体的な数字の強調表示（大きいフォント・色分けで数字だけ目立たせる、等）
-- `neko_chemistry` / `tomoshibi` / `korokoro_slope` / `sound_shield` はまだ
-  `ios/fastlane/screenshots/`の中身（Framefile.json・生スクショ）が無い
-  （Gemfile/Fastfileのひな形のみ配線済み）。審査提出が近づいたアプリから順に作ること
-
-これらは審査提出をブロックする話ではないので、余裕があれば試す程度でよい。
-まずは全スクリーンショットに見出しを入れることを優先する。
+まずは全スクリーンショットに見出しを入れることを優先する。バッジ・リボン風の装飾や数字の強調は、
+審査提出をブロックする話ではないので、余裕があれば試す程度でよい。
