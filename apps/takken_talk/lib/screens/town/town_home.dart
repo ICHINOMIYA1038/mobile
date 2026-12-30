@@ -253,7 +253,12 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('きょうのクイズ おわり', style: title),
+                      // 幅のせまい端末でも1行に収める
+                      const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text('きょうのクイズ おわり', style: title),
+                      ),
                       Text('$steps問に答えました', style: sub),
                     ],
                   ),
