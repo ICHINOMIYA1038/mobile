@@ -44,11 +44,15 @@ class _TownEndScreenState extends State<TownEndScreen> {
     setState(() => _town = TownBuilding.listFrom(state.home));
     AppInsights.logEvent('town_day_end', parameters: {'wrong': widget.day.wrong.length, 'lit': _risen.length});
     await syncReminder(state);
-    if (widget.day.wrong.isEmpty) {
-      if (mounted && !MediaQuery.disableAnimationsOf(context)) Celebration.burst(context, colors: const [Palette.hanamaru, Palette.highlight, Palette.primary]);
-      ReviewPrompter.instance.recordWin();
+    if (widget.day.wrong.isEmpty && mounted && !MediaQuery.disableAnimationsOf(context)) Celebration.burst(context, colors: const [Palette.hanamaru, Palette.highlight, Palette.primary]);
+    // きょうのクイズを終えて花丸が付いた直後。まちがいが少なかった日だけ、評価をお願いする（1回目から）
+    var asked = false;
+    if (widget.day.wrong.length <= 1) {
+      await Future<void>.delayed(const Duration(milliseconds: 1400));
+      asked = await ReviewPrompter.instance.recordWin(threshold: 1);
     }
-    if (!widget.first && mounted) {
+    // 評価のお願いを出した日は、通知の案内を重ねない（案内は次の日に回る）
+    if (!widget.first && !asked && mounted) {
       await Future<void>.delayed(const Duration(milliseconds: 1600));
       if (mounted) await offerReminderOnce(context);
     }

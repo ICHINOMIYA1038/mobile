@@ -29,6 +29,8 @@ Future<void> main() async {
   // 起動してすぐは全画面広告を出さないため、時刻だけ覚える（広告の SDK は最初の広告まで起動しない）
   AdService.instance.markLaunched();
   // レビュー依頼の「初回から2日」を数える起点
+  // 1日で離れる人が多いので、入れてからの日数は待たない。出すのは、うまくいった場面の直後だけ（回数は場面ごとに決める）
+  ReviewPrompter.instance = ReviewPrompter(minInstallAge: Duration.zero);
   ReviewPrompter.instance.markLaunch();
   // 毎日の通知を押して起動したかを、最初の画面より先に知る
   await DailyReminder.instance.init();
