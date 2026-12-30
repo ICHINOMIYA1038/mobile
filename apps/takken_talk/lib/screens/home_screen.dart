@@ -1,7 +1,6 @@
 import 'package:app_insights/app_insights.dart';
 import 'package:flutter/material.dart';
 
-import '../ads/ad_banner.dart';
 import '../models/core.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -26,8 +25,6 @@ class HomeScreen extends StatelessWidget {
     final progress = (home['progress'] as Map?)?.cast<String, dynamic>() ?? const {};
     final byId = {for (final p in (progress['chapters'] as List? ?? const [])) (p as Map)['chapterId'] as String: p.cast<String, dynamic>()};
     return Scaffold(
-      // Pro でない人にだけ、一覧の下にバナー（下のタブの上）
-      bottomNavigationBar: const AdBanner(),
       appBar: AppBar(
         title: const Text('pAIrOf 宅建', style: TextStyle(fontWeight: FontWeight.w700)),
         actions: [
