@@ -92,5 +92,9 @@ App Store Connect（ASC）への書き込み（アップロード・バージョ
    - IAP・価格の作成 API はこのキーでは 403。審査用スクリーンショットの差し替えは API でできる（`ios-app-review-submission.md`「課金商品を審査に出す」）
    - 年齢制限を API でコピーするときは `ageRatingOverride` を落とす（`ageRatingOverrideV2` と衝突して 409）
 6. **スクショ起因の却下**（「無料」の文言、iPad のスクリーンショット）: skill `app-store-review`「提出の前に確かめること」の「ストアの掲載」。
+8. **評価のリセットは API に無い**（`/v1/resetRatingsRequests` は 404。2026-12-31 takken_talk 2.0.0）。版のページの「評価をリセット」を
+   ASC Web で選んで保存する。リセットすると決まっている版は、提出の前に Chrome の ASC がサインイン済みかを確かめる。
+   入れられないまま提出するときは、公開方法を `MANUAL` にして、リセットを画面で確かめてから公開する
+   （リセットせずに公開すると、次の版まで選び直せない）
 7. **ASC Web をブラウザで操作するとき**: フォームは React なので、実際のタイピングか native setter + input/change イベントで値を入れ、
    ダイアログ自身の「保存」を押す。プログラムからの `.click()` だけでは選択が反映されないことがある。
