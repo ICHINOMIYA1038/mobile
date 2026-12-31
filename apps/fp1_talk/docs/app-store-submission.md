@@ -1,18 +1,22 @@
 # FP1級の App Store 提出・配信記録
 
-2026-12-31 更新。1.1.0・ビルド7 が配信中（`READY_FOR_DISTRIBUTION`、2026-12-31 に確認）。2.0.0・ビルド8 を準備中。
+2026-12-31 更新。1.1.0・ビルド7 が配信中（`READY_FOR_DISTRIBUTION`、2026-12-31 に確認）。2.0.0・ビルド8 を TestFlight に上げた（審査には未提出）。
 
-App Store Connect のアプリ ID: `6825911478`。Pro 月額 `jp.pairof.fp1.talk.pro.monthly`（月額3,000円）。
+App Store Connect のアプリ ID: `6825911478`。Pro 月額 `jp.pairof.fp1.talk.pro.monthly`（2027-01-01 から月額980円。それまでは3,000円）。
 
-## 2.0.0・ビルド8（2026-12-31 に中身を作り終えた。TestFlight・App Store Connect には未投入）
+## 2.0.0・ビルド8（2026-12-31 に TestFlight へアップロード。審査には未提出）
 
-宅建 2.0 と同じ新しい画面「きょうのクイズ」を入れる版。オーナーの了承（ストアの案・TestFlight・Pro の価格）を待っている。確認ページ: https://claude.ai/artifact/VVe2MgEhsCf3ddMDYPg4es
+宅建 2.0 と同じ新しい画面「きょうのクイズ」を入れる版。2026-12-31 オーナー「1 ok 2 ok」（Pro を月額980円に／ストアの案で進めて TestFlight に上げる）。確認ページ: https://claude.ai/artifact/VVe2MgEhsCf3ddMDYPg4es
 
+- **審査への提出は、実機の確かめのあと、最後の内容を見せて了承を得てから。**
+- 版の下書き `f6883eaf-d7ae-49f9-8403-bc2c5d960ec4`（`PREPARE_FOR_SUBMISSION`、公開方法 `AFTER_APPROVAL`）。名前 `FP1級 過去問と一問一答 AI先生 - pAIrOf`、サブタイトル `応用編の計算は電卓つき 先生と会話で覚える学科対策`、キーワード（98 字、`docs/store-listing.md`）、新機能の文、説明文（料金を月額980円に）、プロモーション用テキスト、審査メモ（先頭を 2.0 の説明に替えた。3,245 字）を入れた
+- 画像: iPhone 10 枚は入れ替え済み（`20_quiz`・`21_reply`・`22_home`・`05_calc`・`06_kakomon`・`03_redpen`・`02_why`・`08_figure`・`09_forecast`・`10_mock`）。**iPad は 1.1.0 の 9 枚のまま**。先頭 3 枚を撮り直して入れ替える（2027-01-01 の予定。`20_quiz_ipad`・`21_reply_ipad`・`22_home_ipad`・`05_calc_ipad`・`06_kakomon_ipad`・`03_redpen_ipad`・`02_why_ipad`・`09_forecast_ipad`・`10_mock_ipad` の 9 枚にする）
+- 価格: Pro 月額（`jp.pairof.fp1.talk.pro.monthly`）を、日本で **2027-01-01 から 980円**（それまで 3,000円）。API の `POST /v1/subscriptionPrices`（日本の価格の点、`startDate` 2027-01-01）で入れた。配信は日本だけなので、ほかの地域は変えていない。7 日の無料体験はそのまま。配信中の 1.1.0 の説明文は「月額3,000円」のままなので、プロモーション用テキストの末尾に「2027年1月から、Pro は月額980円になりました。」を足した（審査なしで即時）
+- ビルド: main `739d3de`（#154）＋説明文の料金の直し。`flutter build ios --release --config-only --no-tree-shake-icons` → `xcodebuild archive` → 配布用キーチェーンを開ける → `-exportArchive`（手動署名、プロファイル「FP1 Talk App Store Studio」、2027-12-25 まで。この日に API で作った）→ altool で検証・アップロード（Delivery UUID `09c49a57-2809-4630-b018-e8bc643a917e`）。IPA で 2.0.0・8、最低 iOS 15.0、接続先が本番であることを確かめた
 - 入れた物: 新しいホームと短い会話（`lib/screens/town/`）、初回の流れ（最初の1問 → 試験日 → ホーム）、画面の切り替え（初めての人だけ新しい画面。設定とホームの案内で切り替え）、通知の文、これまでのホームのバナー広告を外す、大きい文字でのはみ出しの直し。サーバーは pairof-shikaku #38・#39・#40（本番に反映済み）
 - 確かめ: `flutter test` 141 件。本番の先生との通し（`TEST=town_test tool/first_lesson_shots.sh <UDID> <出力先>`。匿名の学習者を作って終わりに消す）を iPhone 6.9 インチ・iPhone SE の最大文字・iPad 13 インチで。別の目のレビューの 8 点を直した
 - 通しは 1 回で先生と 7〜10 回話す。同じ回線からは 1 日 120 回まで（`IP_DAILY_TURN_CAP`）なので、1 日に流せるのは 10 回ほど。超えると会話の画面に「この回線からの今日の利用が上限に達しました」が出て、テストは「待っても出なかった」で止まる
-- 残り: iPad の画像 3 枚の撮り直し（目安のカードの文を直す前の画面で組んである）、署名つきのビルドとアップロード、説明文の料金の行（価格の答えに合わせる）
-- 配信中の 1.1.0 の説明文の控えは `docs/store/1.1.0-description.txt`、2.0 の案は `docs/store/2.0-description.txt`・`2.0-whatsnew.txt`、名前・キーワード・画像の並びは `docs/store-listing.md` の「2.0 の案」
+- 配信中の 1.1.0 の説明文の控えは `docs/store/1.1.0-description.txt`、2.0 の文は `docs/store/2.0-description.txt`・`2.0-whatsnew.txt`
 
 ## 1.1.0・ビルド7（2026-12-08 に審査へ提出）
 
