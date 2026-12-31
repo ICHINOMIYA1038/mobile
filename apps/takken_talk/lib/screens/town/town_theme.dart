@@ -164,6 +164,23 @@ class TopicRow extends StatelessWidget {
   }
 }
 
+/// 新しい画面の包み。色とボタンの形（Town.theme）をそろえ、文字の拡大は 2 倍までにする。
+/// それより大きいと、小さい iPhone で題や数字が 1 字ずつ折れて読めなくなる（iPhone SE のいちばん大きい設定で確かめた）
+class TownFrame extends StatelessWidget {
+  const TownFrame({super.key, required this.child});
+  final Widget child;
+
+  static const maxTextScale = 2.0;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: maxTextScale,
+    child: Builder(
+      builder: (context) => Theme(data: Town.theme(context), child: child),
+    ),
+  );
+}
+
 /// 本試験50問のうち、いま答えられる見込み。合格の目安（31〜38問）を黄色の帯で重ねる
 class PassBar extends StatelessWidget {
   const PassBar({super.key, required this.score});

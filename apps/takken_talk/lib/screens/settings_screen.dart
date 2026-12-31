@@ -250,14 +250,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const _Heading('ホームの画面'),
               ValueListenableBuilder(
                 valueListenable: UiModeStore.mode,
-                builder: (context, mode, _) => SegmentedButton<UiMode>(
-                  segments: const [
-                    ButtonSegment(value: UiMode.town, icon: Icon(Icons.chat_bubble_outline), label: Text('短い会話')),
-                    ButtonSegment(value: UiMode.classic, icon: Icon(Icons.forum_outlined), label: Text('これまで')),
-                  ],
-                  selected: {mode ?? UiMode.classic},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (s) => UiModeStore.set(s.first, from: 'settings'),
+                // 横に2つ並ぶ切り替えなので、文字は 1.5 倍までにする（それ以上は小さい iPhone で右にはみ出す）
+                builder: (context, mode, _) => MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.5,
+                  child: SegmentedButton<UiMode>(
+                    segments: const [
+                      ButtonSegment(value: UiMode.town, icon: Icon(Icons.chat_bubble_outline), label: Text('短い会話')),
+                      ButtonSegment(value: UiMode.classic, icon: Icon(Icons.forum_outlined), label: Text('これまで')),
+                    ],
+                    selected: {mode ?? UiMode.classic},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (s) => UiModeStore.set(s.first, from: 'settings'),
+                  ),
                 ),
               ),
               Padding(

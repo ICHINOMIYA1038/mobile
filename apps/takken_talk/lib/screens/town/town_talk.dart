@@ -415,8 +415,7 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: Town.theme(context),
+  Widget build(BuildContext context) => TownFrame(
     child: Scaffold(
       body: LayoutBuilder(
         builder: (context, box) {
@@ -436,7 +435,11 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
                     left: 0,
                     right: 0,
                     height: h,
-                    child: _Scene(chapterId: _chapterId, name: _chapter == null ? '' : (_chapter!.short.isNotEmpty ? _chapter!.short : _chapter!.title), small: typing || figure, recall: _recallId != null || _leaveRecall),
+                    // 場面は高さを決めてあるので、文字は 1.6 倍までにする（それ以上だと欠ける）。問いと答えは下の本文で、設定どおりの大きさで読める
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.6,
+                      child: _Scene(chapterId: _chapterId, name: _chapter == null ? '' : (_chapter!.short.isNotEmpty ? _chapter!.short : _chapter!.title), small: typing || figure, recall: _recallId != null || _leaveRecall),
+                    ),
                   ),
                   Positioned.fill(
                     child: Column(
@@ -545,7 +548,39 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
     final pending = _pending;
     final choices = _choices;
     final result = _answered?.graded;
-    final wide = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final wide = scale > 1.3;
+    // 文字がとても大きいときは、返答と答えるボタンを1つの続きにする。上下に分けたままだと、どちらも1〜2行しか見えず、ボタンが入力欄と注意書きの陰に隠れる
+    final one = scale > 1.6;
+    final panel = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 問いはボタンのすぐ上に固定する（図が長くても、何に答えるのかが隠れない）
+        if (!_busy && choices != null && !_leaveRecall && !_atGoal && _limitMessage == null && last?.error == null)
+          Container(
+            margin: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+            padding: const EdgeInsets.only(top: 12),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: Palette.line)),
+            ),
+            child: Text(
+              choices.question,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 1.5, color: Palette.ink),
+            ),
+          ),
+        if (!_busy) ..._actions(last, pending, choices, wide),
+        const SizedBox(height: 8),
+        _ask(),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            _footnote(),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, height: 1.4, color: Palette.inkSoft),
+          ),
+        ),
+      ],
+    );
     return LayoutBuilder(
       builder: (context, box) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -617,47 +652,17 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
                       ),
                     ),
                   if (_limitMessage != null) CapNotice(_limitMessage!, reason: 'cap', onPro: () => setState(() => _limitMessage = null)),
+                  if (one) Padding(padding: const EdgeInsets.only(top: 8), child: panel),
                 ],
               ),
             ),
           ),
           // 小さい画面で文字を大きくしていても、返答を読む場所を残す
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: box.maxHeight * .72),
-            child: SingleChildScrollView(
-              reverse: true,
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 問いはボタンのすぐ上に固定する（図が長くても、何に答えるのかが隠れない）
-                  if (!_busy && choices != null && !_leaveRecall && !_atGoal && _limitMessage == null && last?.error == null)
-                    Container(
-                      margin: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-                      padding: const EdgeInsets.only(top: 12),
-                      decoration: const BoxDecoration(
-                        border: Border(top: BorderSide(color: Palette.line)),
-                      ),
-                      child: Text(
-                        choices.question,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 1.5, color: Palette.ink),
-                      ),
-                    ),
-                  if (!_busy) ..._actions(last, pending, choices, wide),
-                  const SizedBox(height: 8),
-                  _ask(),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      _footnote(),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 13, height: 1.4, color: Palette.inkSoft),
-                    ),
-                  ),
-                ],
-              ),
+          if (!one)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: box.maxHeight * .72),
+              child: SingleChildScrollView(reverse: true, padding: const EdgeInsets.fromLTRB(16, 4, 16, 8), child: panel),
             ),
-          ),
         ],
       ),
     );
@@ -832,11 +837,18 @@ class _Scene extends StatelessWidget {
                   ),
                   if (!small)
                     Flexible(
-                      child: Text(
-                        recall ? 'もう一度、聞きます。' : '「${client.ask}」',
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.45, color: Palette.primaryStrong),
+                      // 入る行数だけ出す（高さが足りないと、行の途中で欠ける）
+                      child: LayoutBuilder(
+                        builder: (context, c) {
+                          final lines = c.maxHeight.isFinite ? (c.maxHeight / (MediaQuery.textScalerOf(context).scale(16) * 1.45)).floor().clamp(0, 3) : 3;
+                          if (lines == 0) return const SizedBox.shrink();
+                          return Text(
+                            recall ? 'もう一度、聞きます。' : '「${client.ask}」',
+                            maxLines: lines,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.45, color: Palette.primaryStrong),
+                          );
+                        },
                       ),
                     ),
                 ],

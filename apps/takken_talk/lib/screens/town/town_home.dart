@@ -114,8 +114,7 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
     final done = _day?.done ?? false;
     final capped = !state.unlimited && state.capToday > 0 && state.usedToday >= state.capToday;
     final score = TownScore.from(state.subjects, town);
-    return Theme(
-      data: Town.theme(context),
+    return TownFrame(
       child: Scaffold(
         body: b == null
             ? Center(
@@ -177,56 +176,58 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
       isScrollControlled: true,
       backgroundColor: Palette.paper,
       routeSettings: const RouteSettings(name: 'town_score'),
-      builder: (c) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * .85),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('科目ごとの数', style: Town.maru(18)),
-                const SizedBox(height: 6),
-                for (final (i, r) in score.rows.indexed)
-                  Semantics(
-                    label: '${r.name}、${r.questions}問のうち${parts[i]}問',
-                    excludeSemantics: true,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            flex: 5,
-                            child: Text(r.name, style: const TextStyle(fontSize: 14, color: Palette.ink)),
-                          ),
-                          Expanded(flex: 4, child: ProgressBar(value: r.questions == 0 ? 0 : parts[i] / r.questions)),
-                          SizedBox(
-                            width: 62,
-                            child: Text.rich(
-                              textAlign: TextAlign.right,
-                              TextSpan(
-                                style: Town.num(13, color: Palette.inkSoft, weight: FontWeight.w500),
-                                children: [
-                                  TextSpan(text: '${parts[i]}', style: Town.num(15)),
-                                  TextSpan(text: ' / ${r.questions}'),
-                                ],
+      builder: (c) => TownFrame(
+        child: SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * .85),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('科目ごとの数', style: Town.maru(18)),
+                  const SizedBox(height: 6),
+                  for (final (i, r) in score.rows.indexed)
+                    Semantics(
+                      label: '${r.name}、${r.questions}問のうち${parts[i]}問',
+                      excludeSemantics: true,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: Text(r.name, style: const TextStyle(fontSize: 14, color: Palette.ink)),
+                            ),
+                            Expanded(flex: 4, child: ProgressBar(value: r.questions == 0 ? 0 : parts[i] / r.questions)),
+                            SizedBox(
+                              width: 62,
+                              child: Text.rich(
+                                textAlign: TextAlign.right,
+                                TextSpan(
+                                  style: Town.num(13, color: Palette.inkSoft, weight: FontWeight.w500),
+                                  children: [
+                                    TextSpan(text: '${parts[i]}', style: Town.num(15)),
+                                    TextSpan(text: ' / ${r.questions}'),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
+                  const SizedBox(height: 16),
+                  Text('この数字の出し方', style: Town.maru(18)),
+                  const SizedBox(height: 10),
+                  Text(
+                    '科目ごとに「本試験の問題数 × 答えられた論点の割合」を足した目安です。復習の時期が来た論点は、答えられた数に入れていません。そのため、日がたつと数字が下がることがあります。当てずっぽうで当たる分も入れていません。\n\n'
+                    '実際の得点を約束するものではありません。本試験の合格点は年によって変わり、ここ10年ほどは50問中31〜38点でした。仕上げは模擬試験で確かめてください。',
+                    style: Town.gothic(15, height: 1.75),
                   ),
-                const SizedBox(height: 16),
-                Text('この数字の出し方', style: Town.maru(18)),
-                const SizedBox(height: 10),
-                Text(
-                  '科目ごとに「本試験の問題数 × 答えられた論点の割合」を足した目安です。復習の時期が来た論点は、答えられた数に入れていません。そのため、日がたつと数字が下がることがあります。当てずっぽうで当たる分も入れていません。\n\n'
-                  '実際の得点を約束するものではありません。本試験の合格点は年によって変わり、ここ10年ほどは50問中31〜38点でした。仕上げは模擬試験で確かめてください。',
-                  style: Town.gothic(15, height: 1.75),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -377,27 +378,29 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
       isScrollControlled: true,
       backgroundColor: Palette.paper,
       routeSettings: const RouteSettings(name: 'town_more'),
-      builder: (c) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final (key, icon, title, sub) in [
-                ('today', Icons.checklist, '今日の$size問', '○×だけをまとめて解く'),
-                ('mock', Icons.edit_note, '模擬試験', state.me?['pro'] == true ? '4択・50問・2時間' : '4択・50問・2時間（1回無料）'),
-                ('analysis', Icons.insights, '苦手分析と学習プラン', 'Pro の機能'),
-                ('map', Icons.map_outlined, '学習の地図', '論点の一覧と進み具合'),
-                ('classic', Icons.swap_horiz, 'これまでの画面に切り替える', 'いつでも設定から戻せます'),
-              ])
-                ListTile(
-                  key: ValueKey('more_$key'),
-                  minTileHeight: 60,
-                  leading: Icon(icon, color: Palette.primary),
-                  title: Text(title, style: Town.maru(16)),
-                  subtitle: Text(sub, style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
-                  onTap: () => Navigator.pop(c, key),
-                ),
-            ],
+      builder: (c) => TownFrame(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (key, icon, title, sub) in [
+                  ('today', Icons.checklist, '今日の$size問', '○×だけをまとめて解く'),
+                  ('mock', Icons.edit_note, '模擬試験', state.me?['pro'] == true ? '4択・50問・2時間' : '4択・50問・2時間（1回無料）'),
+                  ('analysis', Icons.insights, '苦手分析と学習プラン', 'Pro の機能'),
+                  ('map', Icons.map_outlined, '学習の地図', '論点の一覧と進み具合'),
+                  ('classic', Icons.swap_horiz, 'これまでの画面に切り替える', 'いつでも設定から戻せます'),
+                ])
+                  ListTile(
+                    key: ValueKey('more_$key'),
+                    minTileHeight: 60,
+                    leading: Icon(icon, color: Palette.primary),
+                    title: Text(title, style: Town.maru(16)),
+                    subtitle: Text(sub, style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
+                    onTap: () => Navigator.pop(c, key),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

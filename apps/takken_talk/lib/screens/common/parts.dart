@@ -88,7 +88,8 @@ class LoadError extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  // 小さい画面で文字を大きくしていても、「再試行」まで届くように動かせるようにする
+  Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.all(32),
     child: Column(
       mainAxisSize: MainAxisSize.min,

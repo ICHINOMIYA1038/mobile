@@ -37,6 +37,13 @@ void main() {
 
   bool has(Finder f) => f.evaluate().isNotEmpty;
 
+  /// 画面の外にあれば寄せてから押す（文字を大きくした設定では、答えるボタンが下に回る）
+  Future<void> press(WidgetTester t, Finder f) async {
+    await t.ensureVisible(f.first);
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(f.first);
+  }
+
   testWidgets('町: 最初の問い → 6回 → 窓がつく → 試験日 → 町', (t) async {
     await (await SharedPreferences.getInstance()).clear();
     AdService.instance.markLaunched();
@@ -48,7 +55,7 @@ void main() {
     try {
       await until(t, () => has(find.text('いらない')));
       await shot(t, '01_first');
-      await t.tap(find.text('いらない'));
+      await press(t, find.text('いらない'));
       await wait(t, 300);
       final finish = find.byKey(const ValueKey('town_finish'));
       for (var i = 1; i <= TownDay.goal; i++) {
@@ -56,37 +63,37 @@ void main() {
         await shot(t, '02_talk$i');
         if (has(finish)) break;
         if (has(find.text('○ 正しい'))) {
-          await t.tap(find.text(i.isEven ? '○ 正しい' : '× 誤り'));
+          await press(t, find.text(i.isEven ? '○ 正しい' : '× 誤り'));
         } else if (has(find.text('わからない'))) {
           // 「わからない」の1つ前（最後の選択肢）を選ぶ
           final all = t.widgetList<Text>(find.byType(Text)).map((w) => w.data).toList();
-          await t.tap(find.text(all[all.indexOf('わからない') - 1]!).last);
+          await press(t, find.text(all[all.indexOf('わからない') - 1]!).last);
         } else {
-          await t.tap(find.text('つぎへ'));
+          await press(t, find.text('つぎへ'));
         }
         await wait(t, 300);
       }
-      await t.tap(finish);
+      await press(t, finish);
       await until(t, () => has(find.byKey(const ValueKey('town_end_done'))));
       await shot(t, '03_end');
-      await t.tap(find.byKey(const ValueKey('town_end_done')));
+      await press(t, find.byKey(const ValueKey('town_end_done')));
       await wait(t, 800);
       await shot(t, '04_date');
-      await t.tap(find.text('次へ'));
+      await press(t, find.text('次へ'));
       await until(t, () => has(find.byKey(const ValueKey('town_start'))));
       await wait(t, 1500);
       await shot(t, '05_home');
-      await t.tap(find.byKey(const ValueKey('town_start')));
+      await press(t, find.byKey(const ValueKey('town_start')));
       await wait(t, 3500);
       await shot(t, '05b_resume');
-      await t.tap(find.byIcon(Icons.close));
+      await press(t, find.byIcon(Icons.close));
       await wait(t, 2000);
       await t.ensureVisible(find.byKey(const ValueKey('town_map')));
       await t.pump();
-      await t.tap(find.byKey(const ValueKey('town_map')));
+      await press(t, find.byKey(const ValueKey('town_map')));
       await wait(t, 800);
       await shot(t, '06_map');
-      await t.tap(find.byKey(const ValueKey('building_ch01')));
+      await press(t, find.byKey(const ValueKey('building_ch01')));
       await wait(t, 800);
       await shot(t, '07_building');
       await t.tapAt(const Offset(180, 90));
@@ -95,14 +102,14 @@ void main() {
       await wait(t, 600);
       await t.ensureVisible(find.byKey(const ValueKey('town_more')));
       await t.pump();
-      await t.tap(find.byKey(const ValueKey('town_more')));
+      await press(t, find.byKey(const ValueKey('town_more')));
       await wait(t, 800);
       await shot(t, '08_more');
-      await t.tap(find.byKey(const ValueKey('more_classic')));
+      await press(t, find.byKey(const ValueKey('more_classic')));
       await wait(t, 1500);
       expect(UiModeStore.isTown, isFalse);
       await shot(t, '09_classic');
-      await t.tap(find.text('設定'));
+      await press(t, find.text('設定'));
       await wait(t, 2500);
       await shot(t, '10_settings');
     } finally {

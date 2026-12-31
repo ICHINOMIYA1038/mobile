@@ -96,8 +96,7 @@ class _TownEndScreenState extends State<TownEndScreen> {
     final chapterDone = _town?.where((b) => b.chapter.id == widget.chapterId).firstOrNull?.windows.every((w) => w.isDone) ?? false;
     final state = AppScope.of(context);
     final score = TownScore.from(state.subjects, _town ?? const []);
-    return Theme(
-      data: Town.theme(context),
+    return TownFrame(
       child: Scaffold(
         body: SafeArea(
           child: _town == null

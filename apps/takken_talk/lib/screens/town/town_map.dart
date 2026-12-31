@@ -18,8 +18,7 @@ class TownMapScreen extends StatelessWidget {
     final state = AppScope.of(context);
     final town = TownBuilding.listFrom(state.home);
     final total = town.fold(0, (n, b) => n + b.windows.length), lit = town.fold(0, (n, b) => n + b.doneCount);
-    return Theme(
-      data: Town.theme(context),
+    return TownFrame(
       child: Scaffold(
         appBar: AppBar(title: const Text('すべての章')),
         body: ListView(
@@ -134,8 +133,7 @@ Future<void> showBuilding(BuildContext context, TownBuilding b, int index) async
     isScrollControlled: true,
     backgroundColor: Palette.paper,
     routeSettings: RouteSettings(name: 'town_building_${b.chapter.id}'),
-    builder: (c) => Theme(
-      data: Town.theme(c),
+    builder: (c) => TownFrame(
       child: DraggableScrollableSheet(
         expand: false,
         initialChildSize: .72,

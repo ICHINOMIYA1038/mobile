@@ -10,6 +10,7 @@ import 'package:takken_talk/daily_reminder.dart';
 import 'package:takken_talk/funnel.dart';
 import 'package:takken_talk/models/core.dart';
 import 'package:takken_talk/screens/home/town_invite.dart';
+import 'package:takken_talk/screens/settings_screen.dart';
 import 'package:takken_talk/screens/town/town_data.dart';
 import 'package:takken_talk/screens/town/town_home.dart';
 import 'package:takken_talk/screens/town/town_map.dart';
@@ -96,6 +97,7 @@ class _Server {
     final p = req.url.path;
     if (p.endsWith('/home')) return failHome ? http.StreamedResponse(const Stream.empty(), 500) : _json(home);
     if (p.endsWith('/me')) return _json({'pro': false});
+    if (p.endsWith('/settings')) return _json({'nickname': '', 'pace': 'standard'});
     if (p.endsWith('/review')) return _json({'bookmarked': []});
     if (p.endsWith('/figure-bookmarks')) return _json({'ids': []});
     if (p.contains('/learn/')) {
@@ -431,6 +433,8 @@ void main() {
     ('17 Pro', const Size(402, 874), 1.0),
     ('17 Pro・文字 2 倍', const Size(402, 874), 2.0),
     ('iPad', const Size(1024, 1366), 1.0),
+    ('SE 第3世代・いちばん大きい文字（3.1 倍）', const Size(375, 667), 3.1),
+    ('SE・いちばん大きい文字（3.1 倍）', const Size(320, 568), 3.1),
   ]) {
     testWidgets('$name: ホーム・町・建物・会話がはみ出さない', (t) async {
       final s = _Server();
@@ -454,7 +458,7 @@ void main() {
   }
 
   // 小さい画面・大きい文字で、まちがえたあとの会話と終わりの画面（通信の知らせ入り）まで通す。読み上げの名前と押す所の大きさも見る
-  for (final (name, size, scale) in [('SE・文字 1.35 倍', const Size(320, 568), 1.35), ('17 Pro・文字 2 倍', const Size(402, 874), 2.0)]) {
+  for (final (name, size, scale) in [('SE・文字 1.35 倍', const Size(320, 568), 1.35), ('17 Pro・文字 2 倍', const Size(402, 874), 2.0), ('SE 第3世代・いちばん大きい文字（3.1 倍）', const Size(375, 667), 3.1)]) {
     testWidgets('$name: まちがえたあとの会話と終わりの画面がはみ出さず、押す所に名前と大きさがある', (t) async {
       final handle = t.ensureSemantics();
       final s = _Server();
@@ -487,6 +491,26 @@ void main() {
       handle.dispose();
     });
   }
+
+  testWidgets('設定の「ホームの画面」の切り替えは、小さい画面のいちばん大きい文字でも右にはみ出さない', (t) async {
+    final s = _Server();
+    await pump(t, s, const SettingsScreen(), size: const Size(320, 568), scale: 3.1);
+    expect(find.text('短い会話'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('読み込みの失敗の知らせは、小さい画面のいちばん大きい文字でもはみ出さない', (t) async {
+    final s = _Server()..failLearn = true;
+    await pump(
+      t,
+      s,
+      TownTalkScreen(key: UniqueKey(), chapterId: 'ch01', opening: _opening),
+      size: const Size(320, 568),
+      scale: 3.1,
+    );
+    expect(find.text('再試行'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 
   test('答えられる見込み: 復習の時期が来た論点と、当てずっぽうの分は入れない', () {
     final s = _Server()..lit = 3;
