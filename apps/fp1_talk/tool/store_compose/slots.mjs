@@ -22,7 +22,7 @@ export const slots = [
     bg: 'navy',
     head: ['答えたら、', '[すぐ]理由がわかる'],
     sub: '先生が短く返してくれる',
-    iphone: { raw: 'town_reply.png', zoom: { x: 'center', y: 1540, w: 1200, crop: [40, 770, 1240, 480] } }, // 先生の顔にかぶせない
+    iphone: { raw: 'town_reply.png', zoom: { x: 'center', y: 1672, w: 1200, crop: [40, 1055, 1240, 205] } }, // 先生の返事の文だけを大きくする
     ipad: { raw: 'town_reply.png', zoom: { x: 'auto', y: 1420, crop: [372, 575, 1320, 265] } },
   },
   {
