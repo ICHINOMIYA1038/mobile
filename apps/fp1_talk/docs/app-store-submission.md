@@ -1,16 +1,16 @@
 # FP1級の App Store 提出・配信記録
 
-2026-12-31 更新。1.1.0・ビルド7 が配信中（`READY_FOR_DISTRIBUTION`、2026-12-31 に確認）。2.0.0・ビルド8 を TestFlight に上げた（審査には未提出）。
+2026-12-31 更新。1.1.0・ビルド7 が配信中（`READY_FOR_DISTRIBUTION`、2026-12-31 に確認）。2.0.0・ビルド8 を 2026-12-31 18:27 JST に審査へ提出した（`WAITING_FOR_REVIEW`、公開方法 `AFTER_APPROVAL`＝承認されたら自動で公開）。
 
 App Store Connect のアプリ ID: `6825911478`。Pro 月額 `jp.pairof.fp1.talk.pro.monthly`（2027-01-01 から月額980円。それまでは3,000円）。
 
-## 2.0.0・ビルド8（2026-12-31 に TestFlight へアップロード。審査には未提出）
+## 2.0.0・ビルド8（2026-12-31 18:27 JST に審査へ提出）
 
 宅建 2.0 と同じ新しい画面「きょうのクイズ」を入れる版。2026-12-31 オーナー「1 ok 2 ok」（Pro を月額980円に／ストアの案で進めて TestFlight に上げる）。確認ページ: https://claude.ai/artifact/VVe2MgEhsCf3ddMDYPg4es
 
-- **審査への提出は、実機の確かめのあと、最後の内容を見せて了承を得てから。**
+- 提出: 2026-12-31 オーナー「OK出して」。`scripts/asc/attach_submit.py 6825911478 f6883eaf-d7ae-49f9-8403-bc2c5d960ec4 8`。提出 `2dbe8eb4-4282-4a76-99c8-c6f0c236d856`、`WAITING_FOR_REVIEW`。評価は 0 件なので、リセットは関係しない
 - 版の下書き `f6883eaf-d7ae-49f9-8403-bc2c5d960ec4`（`PREPARE_FOR_SUBMISSION`、公開方法 `AFTER_APPROVAL`）。名前 `FP1級 過去問と一問一答 AI先生 - pAIrOf`、サブタイトル `応用編の計算は電卓つき 先生と会話で覚える学科対策`、キーワード（98 字、`docs/store-listing.md`）、新機能の文、説明文（料金を月額980円に）、プロモーション用テキスト、審査メモ（先頭を 2.0 の説明に替えた。3,245 字）を入れた
-- 画像: iPhone 10 枚は入れ替え済み（`20_quiz`・`21_reply`・`22_home`・`05_calc`・`06_kakomon`・`03_redpen`・`02_why`・`08_figure`・`09_forecast`・`10_mock`）。**iPad は 1.1.0 の 9 枚のまま**。先頭 3 枚を撮り直して入れ替える（2027-01-01 の予定。`20_quiz_ipad`・`21_reply_ipad`・`22_home_ipad`・`05_calc_ipad`・`06_kakomon_ipad`・`03_redpen_ipad`・`02_why_ipad`・`09_forecast_ipad`・`10_mock_ipad` の 9 枚にする）
+- 画像: iPhone 10 枚（`20_quiz`・`21_reply`・`22_home`・`05_calc`・`06_kakomon`・`03_redpen`・`02_why`・`08_figure`・`09_forecast`・`10_mock`）、iPad 9 枚（同じ並びで `08_figure` なし）。iPad の先頭 3 枚の元の画面は、続きの問いの文を直す（pairof-shikaku #39）前の日に撮った物で、問いの言い回しがいまと少し違う。次に画像を触るときに撮り直す
 - 価格: Pro 月額（`jp.pairof.fp1.talk.pro.monthly`）を、日本で **2027-01-01 から 980円**（それまで 3,000円）。API の `POST /v1/subscriptionPrices`（日本の価格の点、`startDate` 2027-01-01）で入れた。配信は日本だけなので、ほかの地域は変えていない。7 日の無料体験はそのまま。配信中の 1.1.0 の説明文は「月額3,000円」のままなので、プロモーション用テキストの末尾に「2027年1月から、Pro は月額980円になりました。」を足した（審査なしで即時）
 - ビルド: main `739d3de`（#154）＋説明文の料金の直し。`flutter build ios --release --config-only --no-tree-shake-icons` → `xcodebuild archive` → 配布用キーチェーンを開ける → `-exportArchive`（手動署名、プロファイル「FP1 Talk App Store Studio」、2027-12-25 まで。この日に API で作った）→ altool で検証・アップロード（Delivery UUID `09c49a57-2809-4630-b018-e8bc643a917e`）。IPA で 2.0.0・8、最低 iOS 15.0、接続先が本番であることを確かめた
 - 入れた物: 新しいホームと短い会話（`lib/screens/town/`）、初回の流れ（最初の1問 → 試験日 → ホーム）、画面の切り替え（初めての人だけ新しい画面。設定とホームの案内で切り替え）、通知の文、これまでのホームのバナー広告を外す、大きい文字でのはみ出しの直し。サーバーは pairof-shikaku #38・#39・#40（本番に反映済み）
