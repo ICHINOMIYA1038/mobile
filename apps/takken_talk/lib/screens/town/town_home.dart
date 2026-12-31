@@ -20,8 +20,27 @@ import 'town_theme.dart';
 
 /// 会話を開く。chapterId が無ければ、前にまちがえた1問（あれば）→ いまの章の続き
 Future<void> openTownTalk(BuildContext context, {String? chapterId, String? pointId}) async {
+  // 開く前の取り直しを待つ間に、もう一度押されても 2 枚重ねない
+  if (_openingTalk) return;
+  _openingTalk = true;
   final state = AppScope.read(context);
   final nav = Navigator.of(context);
+  final Future<void> closed;
+  try {
+    (closed,) = await _pushTownTalk(state, nav, chapterId: chapterId, pointId: pointId);
+  } finally {
+    _openingTalk = false;
+  }
+  await closed;
+  await state.refreshQuietly();
+  // 復習に答えた・終えたあとの状態で、通知を予約し直す
+  await syncReminder(state);
+}
+
+bool _openingTalk = false;
+
+/// 会話の画面を出し、閉じるのを待つ Future を返す（async の中で Future をそのまま返すと待ってしまうので、包んで返す）
+Future<(Future<void>,)> _pushTownTalk(AppState state, NavigatorState nav, {String? chapterId, String? pointId}) async {
   // 裏に残ったまま日付が変わっていたら、きょうの状態（復習の1問・回数）を取り直してから開く
   if (((state.home?['study'] as Map?)?['day'] as String?) != jstDay()) await state.refreshQuietly();
   final place = state.api.userId == null ? null : await TownPlace.get(state.api.userId!);
@@ -30,15 +49,13 @@ Future<void> openTownTalk(BuildContext context, {String? chapterId, String? poin
   final main = chapterId ?? (state.chapters.any((c) => c.id == place) ? place : null) ?? (home['resume'] as Map?)?['chapterId'] as String? ?? state.chapters.firstOrNull?.id ?? 'ch01';
   final recall = chapterId == null ? (study?['recall'] as Map?)?.cast<String, dynamic>() : null;
   AppInsights.logEvent('town_talk_open', parameters: {'recall': recall == null ? 0 : 1, 'from': chapterId == null ? 'home' : 'map'});
-  await nav.push<void>(
+  final closed = nav.push<void>(
     MaterialPageRoute(
       settings: RouteSettings(name: 'town_talk_$main'),
       builder: (_) => TownTalkScreen(chapterId: main, startPointId: pointId, recall: recall, opening: (study?['opening'] as Map?)?.cast<String, dynamic>()),
     ),
   );
-  await state.refreshQuietly();
-  // 復習に答えた・終えたあとの状態で、通知を予約し直す
-  await syncReminder(state);
+  return (closed,);
 }
 
 /// 新しいホーム。きょうの相談と、合格の目安までの距離
@@ -73,7 +90,18 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
   }
 
   @override
+  void initState() {
+    super.initState();
+    TownDay.changed.addListener(_onDaySaved);
+  }
+
+  void _onDaySaved() {
+    if (mounted) _load();
+  }
+
+  @override
   void dispose() {
+    TownDay.changed.removeListener(_onDaySaved);
     todayRouteObserver.unsubscribe(this);
     super.dispose();
   }

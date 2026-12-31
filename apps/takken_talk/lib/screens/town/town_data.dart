@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/core.dart';
@@ -102,6 +103,9 @@ class TownDay {
 
   static String _key(String userId) => 'town_day_$userId';
 
+  /// 保存のたびに進む。会話を閉じたあとに届いた答えも、ホームの「○問まで」に出すため
+  static final changed = ValueNotifier<int>(0);
+
   static Future<TownDay> load(String userId, String day, Map<String, int> litNow) async {
     try {
       final raw = (await SharedPreferences.getInstance()).getString(_key(userId));
@@ -126,6 +130,7 @@ class TownDay {
   Future<void> save(String userId) async {
     try {
       await (await SharedPreferences.getInstance()).setString(_key(userId), jsonEncode({'day': day, 'steps': steps, 'before': before, 'wrong': wrong.toList(), 'closed': closed}));
+      changed.value++;
     } catch (_) {}
   }
 }

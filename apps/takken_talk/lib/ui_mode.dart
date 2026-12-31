@@ -39,7 +39,10 @@ class UiModeStore {
   static Future<void> set(UiMode m, {required String from}) async {
     if (mode.value == m || (off && m == UiMode.town)) return;
     AppInsights.logEvent('ui_mode', parameters: {'mode': m.name, 'from': from});
-    await (await SharedPreferences.getInstance()).setString(_pref, m.name);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_pref, m.name);
+    // 自分で切り替えた人は新しい画面を知っているので、元のホームの案内はもう出さない
+    await prefs.setBool(_prefInvite, true);
     mode.value = m;
   }
 

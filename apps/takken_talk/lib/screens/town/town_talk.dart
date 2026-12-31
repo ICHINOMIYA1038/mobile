@@ -256,7 +256,14 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
       if (!mounted) return;
       reply.error = '通信が切れました。';
     }
-    if (mounted) setState(() => _busy = false);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    // 上限で止まったときは、理由と Pro の案内が見える所まで送る（上に前の返答が残り、下へ送らないと見えなかった）
+    if (_limitMessage != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _panel.hasClients) _panel.jumpTo(_panel.position.maxScrollExtent);
+      });
+    }
   }
 
   /// 開いたまま日付が変わったら、きょうの分を数え直す（きのうの記録に足さない）

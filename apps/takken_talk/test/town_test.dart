@@ -415,6 +415,44 @@ void main() {
     expect(await UiModeStore.decide(newcomer: false), UiMode.town);
   });
 
+  test('自分で画面を切り替えた人には、元のホームの案内をもう出さない', () async {
+    SharedPreferences.setMockInitialValues({});
+    expect(await UiModeStore.decide(newcomer: true), UiMode.town);
+    expect(await UiModeStore.inviteClosed(), isFalse);
+    await UiModeStore.set(UiMode.classic, from: 'settings');
+    expect(await UiModeStore.inviteClosed(), isTrue);
+  });
+
+  testWidgets('会話を閉じたあとに届いた答えも、ホームの「○問まで」に入る', (t) async {
+    final s = _Server();
+    final state = await pump(t, s, const TownHomeScreen());
+    expect(find.textContaining('問まで'), findsNothing);
+    final day = ((state.home?['study'] as Map?)?['day'] as String?) ?? '';
+    await TownDay(day: day, steps: 5).save(state.api.userId!);
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('${TownDay.goal}問のうち 5問まで'), findsOneWidget);
+  });
+
+  testWidgets('小さい画面で上限に当たっても、理由の文が見える所に出る', (t) async {
+    final s = _Server();
+    await pump(
+      t,
+      s,
+      TownTalkScreen(chapterId: 'ch01', opening: _opening),
+      size: const Size(320, 568),
+    );
+    s.failNext = 429;
+    await t.enterText(find.byType(TextField), '業とは？');
+    await t.pump();
+    await tap(t, find.byTooltip('送る'));
+    await t.pump();
+    final r = t.getRect(find.text('今日はここまでです。'));
+    expect(r.top >= 0 && r.bottom <= 568, isTrue, reason: '画面の中にある: $r');
+    expect(find.text('今日はここまでです。').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('上限で止まると、書いた文は消えず、先生は眠る', (t) async {
     final s = _Server();
     await pump(t, s, TownTalkScreen(chapterId: 'ch01', opening: _opening));
