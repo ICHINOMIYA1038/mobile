@@ -5,7 +5,8 @@
 ## 2.0.0・ビルド20（2026-12-31 14:33 JST に TestFlight へアップロード。審査には未提出）
 
 - オーナー「この案で進める（TestFlight に上げて実機で確かめる）」。中身は `feat/takken-town` の `1753526`（PR #151、main には未マージ）
-- App Store Connect に 2.0 の版はまだ作っていない（名前・サブタイトル・キーワード・画像・新機能の文は未入力。案は docs/store-listing.md）。**審査への提出は、実機の確かめのあと、最後の内容を見せて了承を得てから**
+- App Store Connect に 2.0.0 の版の下書きを作った（版 `357661ee-d672-43ec-9f0e-58af4a87a8fe`、`PREPARE_FOR_SUBMISSION`、公開方法 `AFTER_APPROVAL`）。名前 `宅建 2027 AIと一問一答・過去問対策 - pAIrOf`、サブタイトル `AI先生マドミミと会話で覚える宅建士の独学アプリ`、キーワード・新機能の文・説明文（料金を月額980円に）・審査メモ・画像（iPhone 10 枚、iPad 8 枚。先頭 3 枚が `20_quiz`・`21_reply`・`22_home`）を入れた。**ビルドは添付していない。審査への提出は、実機の確かめのあと、最後の内容を見せて了承を得てから**
+- TestFlight: ビルド20 は `VALID`、内部テスト（グループ「開発」）で `IN_BETA_TESTING`
 - 提出前の確かめ: 自動テスト 171 件、通しの撮影（iPhone SE のいちばん大きい文字・6.9 インチ iPhone・13 インチ iPad・iPhone 17）、差分のレビュー（確かな不具合なし。軽い 5 点を直した）
 - 署名: 手動署名、プロファイル「Takken Talk App Store Studio」。作り方は 1.2.0 と同じ（`--config-only --no-tree-shake-icons` → `xcodebuild archive` → `-exportArchive`）
 - つまずき: 書き出しが `errSecInternalComponent` で止まった。配布用キーチェーンが Bitwarden のパスワードで開かなくなっていた（原因不明）。docs/maintenance.md「8. 配布用の署名」のとおり、Bitwarden の p12 から作り直して通った（台帳 secrets.md に記録）。キーチェーンを開けるコマンドは、`bws-run … -- sh -c '長い文'` だと引用が崩れることがあるので、手順ファイルにして渡す
