@@ -1,7 +1,6 @@
 import 'package:app_insights/app_insights.dart';
 import 'package:flutter/material.dart';
 
-import '../ads/ad_banner.dart';
 import '../config.dart';
 import '../models/core.dart';
 import '../state/app_state.dart';
@@ -14,6 +13,7 @@ import 'map_screen.dart';
 import 'pro/analysis_screen.dart';
 import 'pro/mock_screen.dart';
 import 'pro_screen.dart';
+import 'home/town_invite.dart';
 
 /// 「学ぶ」タブ。上は宅建アプリの案 A と同じ（試験までの日数 → 今週の花丸 → 今日の10問 → 基礎編の1周目）、下に Pro の道具・前回の続き・カリキュラム。
 /// データは AppState.home（タブを開くたびに main.dart が取り直す）。
@@ -27,8 +27,6 @@ class HomeScreen extends StatelessWidget {
     final progress = (home['progress'] as Map?)?.cast<String, dynamic>() ?? const {};
     final byId = {for (final p in (progress['chapters'] as List? ?? const [])) (p as Map)['chapterId'] as String: p.cast<String, dynamic>()};
     return Scaffold(
-      // Pro でない人にだけ、一覧の下にバナー（下のタブの上）
-      bottomNavigationBar: const AdBanner(),
       appBar: AppBar(
         title: const Text('pAIrOf FP1級', style: TextStyle(fontWeight: FontWeight.w700)),
         actions: [
@@ -50,6 +48,7 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const TownInvite(),
                   const TodaySection(),
                   if (!state.unlimited && state.capToday > 0 && state.usedToday >= state.capToday)
                     const Padding(

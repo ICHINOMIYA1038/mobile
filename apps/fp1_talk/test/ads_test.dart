@@ -31,7 +31,7 @@ void main() {
 
   test('バナーを置いてよいのは一覧の画面と過去問を解く画面だけ', () {
     final referencing = dartFiles('lib/screens').where((f) => f.readAsStringSync().contains('AdBanner(')).map((f) => f.path.replaceFirst('lib/screens/', '')).toList()..sort();
-    expect(referencing, ['figure_library_screen.dart', 'home_screen.dart', 'items_screen.dart', 'kakomon/set_screen.dart', 'review_screen.dart']);
+    expect(referencing, ['figure_library_screen.dart', 'items_screen.dart', 'kakomon/set_screen.dart', 'review_screen.dart']);
   });
 
   test('全画面広告を出すのは過去問を解く画面だけ', () {

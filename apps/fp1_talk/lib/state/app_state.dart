@@ -78,6 +78,18 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 裏で取り直す（アプリに戻ったときなど）。失敗しても今の表示のままにする。取り直せたら true
+  Future<bool> refreshQuietly() async {
+    final before = error;
+    try {
+      await refresh(quiet: true);
+      return true;
+    } catch (_) {
+      error = before;
+      return false;
+    }
+  }
+
   /// 会話・AIに聞くの返答の最後（done）で届く今日の回数を映す
   void applyTurn(Map<String, dynamic>? turn) {
     final h = home;

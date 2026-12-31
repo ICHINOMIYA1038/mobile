@@ -63,7 +63,16 @@ class AssistantItem extends Item {
   /// 失敗したときに同じ頼みをもう一度送るためのもの
   Map<String, Object?>? body;
   String? shown;
+
+  /// きょうの答えの数に入れる頼みだったか（もう一度送るときも同じに扱う）
+  bool counts = false;
   bool reported = false;
+
+  /// この返答が○×の答えへの反応なら、その正誤（先生の表情に使う）
+  bool? reactedCorrect;
+
+  /// 続けて3問目（6問目…）の正解。とっておきの笑顔を見せる
+  bool onARoll = false;
 
   void appendText(String delta) {
     final last = segments.isEmpty ? null : segments.last;

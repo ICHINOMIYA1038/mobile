@@ -171,9 +171,9 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FadeSlideIn(index: 0, child: _ExamDays(days: (home['daysToExam'] as num?)?.toInt(), date: home['examDate'] as String?)),
+        FadeSlideIn(index: 0, child: ExamDays(days: (home['daysToExam'] as num?)?.toInt(), date: home['examDate'] as String?)),
         SizedBox(height: short ? 6 : 12),
-        FadeSlideIn(index: 1, child: _Week(today: today, done: _done, popToday: _justDone)),
+        FadeSlideIn(index: 1, child: WeekRow(today: today, done: _done, popToday: _justDone)),
         SizedBox(height: short ? 8 : 16),
         FadeSlideIn(index: 2, child: _todayCard(context, state)),
         const SizedBox(height: 16),
@@ -188,7 +188,7 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
   Widget _todayCard(BuildContext context, AppState state) {
     final d = _session;
     if (d == null) {
-      return _Card(
+      return HomeCard(
         child: _failed
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -214,7 +214,7 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
     final where = chapter == null ? '' : '第${chapter.order}章 ${chapter.short.isNotEmpty ? chapter.short : chapter.title}';
     const title = TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Palette.ink, height: 1.3);
     if (d.complete) {
-      return _Card(
+      return HomeCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -234,12 +234,12 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
               ],
             ),
             const SizedBox(height: 14),
-            _StartButton(label: 'もう少し解く', onTap: _more, filled: false),
+            StartButton(label: 'もう少し解く', onTap: _more, filled: false),
           ],
         ),
       );
     }
-    return _Card(
+    return HomeCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -270,15 +270,15 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
             ),
           ],
           SizedBox(height: MediaQuery.sizeOf(context).height < 700 ? 10 : 14),
-          _StartButton(key: const Key('today-start'), label: answered > 0 ? '続きを解く' : '解き始める', onTap: _opening ? null : _start),
+          StartButton(key: const Key('today-start'), label: answered > 0 ? '続きを解く' : '解き始める', onTap: _opening ? null : _start),
         ],
       ),
     );
   }
 }
 
-class _Card extends StatelessWidget {
-  const _Card({required this.child});
+class HomeCard extends StatelessWidget {
+  const HomeCard({super.key, required this.child});
   final Widget child;
 
   @override
@@ -295,8 +295,8 @@ class _Card extends StatelessWidget {
 }
 
 /// 強いボタン（押すと縮む）。ホームのボタンはこれ1つ
-class _StartButton extends StatelessWidget {
-  const _StartButton({super.key, required this.label, required this.onTap, this.filled = true});
+class StartButton extends StatelessWidget {
+  const StartButton({super.key, required this.label, required this.onTap, this.filled = true});
   final String label;
   final VoidCallback? onTap;
   final bool filled;
@@ -322,8 +322,8 @@ class _StartButton extends StatelessWidget {
 }
 
 /// 試験まで あと N 日（大きく）。試験日が無ければ決める入口
-class _ExamDays extends StatelessWidget {
-  const _ExamDays({required this.days, required this.date});
+class ExamDays extends StatelessWidget {
+  const ExamDays({super.key, required this.days, required this.date});
   final int? days;
   final String? date;
 
@@ -392,8 +392,8 @@ class _ExamDays extends StatelessWidget {
 }
 
 /// 今週の月〜日。今日の分を終えた日に赤ペンの花丸。休んだ日を責める印は付けない
-class _Week extends StatelessWidget {
-  const _Week({required this.today, required this.done, required this.popToday});
+class WeekRow extends StatelessWidget {
+  const WeekRow({super.key, required this.today, required this.done, this.popToday = false});
   final String today;
   final List<String> done;
   final bool popToday;

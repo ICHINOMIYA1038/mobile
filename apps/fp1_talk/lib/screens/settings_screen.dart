@@ -14,6 +14,7 @@ import 'common/parts.dart';
 import 'common/reminder_sheet.dart';
 import 'kakomon/explain_sheet.dart';
 import 'pro_screen.dart';
+import '../ui_mode.dart';
 
 /// 設定（サイトの /fp1/settings）: 試験日・呼び名・進め方・アカウント・学習データ。
 /// App Store の決まり（3.1.1）で、アプリの外での買い方や料金には触れない。
@@ -225,6 +226,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const _Heading('ホームの画面'),
+              ValueListenableBuilder(
+                valueListenable: UiModeStore.mode,
+                // 横に2つ並ぶ切り替えなので、文字は 1.5 倍までにする（それ以上は小さい iPhone で右にはみ出す）
+                builder: (context, mode, _) => MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.5,
+                  child: SegmentedButton<UiMode>(
+                    segments: const [
+                      ButtonSegment(value: UiMode.town, icon: Icon(Icons.chat_bubble_outline), label: Text('短い会話')),
+                      ButtonSegment(value: UiMode.classic, icon: Icon(Icons.forum_outlined), label: Text('これまで')),
+                    ],
+                    selected: {mode ?? UiMode.classic},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (s) => UiModeStore.set(s.first, from: 'settings'),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+                child: Text('学習の記録は同じです。いつでも切り替えられます。', style: small),
+              ),
               const _Heading('試験日'),
               Card(
                 child: ListTile(
