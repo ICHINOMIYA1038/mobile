@@ -277,12 +277,16 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
           if (review > 0 && answered == 0) ...[
             const SizedBox(height: 8),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Icon(Icons.replay, size: 16, color: Palette.warning),
                 const SizedBox(width: 4),
-                Text(
-                  '復習の$review問を含みます',
-                  style: const TextStyle(fontSize: 13, color: Palette.warning, fontWeight: FontWeight.w600),
+                // 文字を大きくしていると 1 行に入らないので、折り返す
+                Expanded(
+                  child: Text(
+                    '復習の$review問を含みます',
+                    style: const TextStyle(fontSize: 13, color: Palette.warning, fontWeight: FontWeight.w600),
+                  ),
                 ),
               ],
             ),
