@@ -7,6 +7,8 @@ import '../../daily_reminder.dart';
 import '../../state/app_state.dart';
 import '../../theme.dart';
 import '../../today.dart';
+import '../../ui_mode.dart';
+import '../town/town_data.dart';
 
 String hhmm(int h, int m) => '$h:${m.toString().padLeft(2, '0')}';
 
@@ -16,10 +18,16 @@ Future<void> syncReminder(AppState state, {DateTime? examDate}) async {
   if (userId == null) return;
   try {
     final home = state.home;
-    final day = jstDay();
+    // 裏に残って日付が変わった直後は、ホームの値がきのうのまま。きのうの「終えた」で今日の通知を消さない
+    final today = jstDay();
+    final served = (home?['study'] as Map?)?['day'] as String?;
+    final day = served != null && served.compareTo(today) > 0 ? served : today;
     var done = (await Today.doneDays(userId)).contains(day);
     if (!done) done = (await TodaySession.stored(userId, day))?.complete ?? false;
-    await DailyReminder.instance.sync(doneToday: done, size: await Today.size(), examDate: examDate ?? DateTime.tryParse(home?['examDate'] as String? ?? ''));
+    final town = UiModeStore.isTown ? await TownDay.load(userId, day, const {}) : null;
+    // 聞き直すのは次の日から。きょうまちがえた分は、あしたの通知だけに映す
+    final recall = served == day && (home?['study'] as Map?)?['recall'] != null;
+    await DailyReminder.instance.sync(town: town != null, recall: recall, recallTomorrow: town?.wrong.isNotEmpty ?? false, doneToday: done, size: await Today.size(), examDate: examDate ?? DateTime.tryParse(home?['examDate'] as String? ?? ''));
   } catch (_) {
     // 通知が無くても学習はできる
   }

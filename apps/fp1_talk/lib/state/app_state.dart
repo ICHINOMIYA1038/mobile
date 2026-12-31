@@ -58,8 +58,17 @@ class AppState extends ChangeNotifier {
   }
 
   /// 自分・ホーム・あとで復習・お気に入りを取り直す
-  Future<void> refresh({bool quiet = false}) async {
+  Future<void> refresh({bool quiet = false, bool light = false}) async {
     try {
+      if (light) {
+        // 会話のあとに変わるのは回数とホームだけ。復習・お気に入り・本試験形式の一覧は読み直さない
+        final r = await Future.wait([api.me(), api.home()]);
+        me = r[0];
+        home = r[1];
+        error = null;
+        notifyListeners();
+        return;
+      }
       final results = await Future.wait([api.me(), api.home(), api.review(), api.figureBookmarks(), api.itemIndex().then<Map<String, dynamic>?>((v) => v, onError: (_) => items)]);
       me = results[0] as Map<String, dynamic>;
       home = results[1] as Map<String, dynamic>;
@@ -76,6 +85,19 @@ class AppState extends ChangeNotifier {
       if (quiet) rethrow;
     }
     notifyListeners();
+  }
+
+  /// 裏で取り直す（アプリに戻ったときなど）。失敗しても今の表示のままにする。取り直せたら true
+  /// light は、自分とホームだけ（会話のあと）
+  Future<bool> refreshQuietly({bool light = false}) async {
+    final before = error;
+    try {
+      await refresh(quiet: true, light: light);
+      return true;
+    } catch (_) {
+      error = before;
+      return false;
+    }
   }
 
   /// 会話・AIに聞くの返答の最後（done）で届く今日の回数を映す

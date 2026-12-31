@@ -109,7 +109,9 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
     await _load();
     final d = _session;
     if (!mounted || d == null || !d.complete) return;
-    if (await Today.markDone(d.userId, d.day)) {
+    final first = await Today.markDone(d.userId, d.day);
+    // きょうのクイズを先に終えた日は花丸がもう付いている。その日でも、今日の N 問を終えた最初の1回は祝う
+    if (await Today.markCheered(d.userId, d.day) || first) {
       _pendingWin = true;
       final done = await Today.doneDays(d.userId);
       if (mounted) setState(() => _done = done);
@@ -171,9 +173,9 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FadeSlideIn(index: 0, child: _ExamDays(days: (home['daysToExam'] as num?)?.toInt(), date: home['examDate'] as String?)),
+        FadeSlideIn(index: 0, child: ExamDays(days: (home['daysToExam'] as num?)?.toInt(), date: home['examDate'] as String?)),
         SizedBox(height: short ? 6 : 12),
-        FadeSlideIn(index: 1, child: _Week(today: today, done: _done, popToday: _justDone)),
+        FadeSlideIn(index: 1, child: WeekRow(today: today, done: _done, popToday: _justDone)),
         SizedBox(height: short ? 8 : 16),
         FadeSlideIn(index: 2, child: _todayCard(context, state)),
         const SizedBox(height: 16),
@@ -188,7 +190,7 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
   Widget _todayCard(BuildContext context, AppState state) {
     final d = _session;
     if (d == null) {
-      return _Card(
+      return HomeCard(
         child: _failed
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -214,7 +216,7 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
     final where = chapter == null ? '' : '第${chapter.order}章 ${chapter.short.isNotEmpty ? chapter.short : chapter.title}';
     const title = TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Palette.ink, height: 1.3);
     if (d.complete) {
-      return _Card(
+      return HomeCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -234,20 +236,24 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
               ],
             ),
             const SizedBox(height: 14),
-            _StartButton(label: 'もう少し解く', onTap: _more, filled: false),
+            StartButton(label: 'もう少し解く', onTap: _more, filled: false),
           ],
         ),
       );
     }
-    return _Card(
+    return HomeCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          // 大きな文字では、右の「四答択一・約15分」を次の行に回す（小さい iPhone で右にはみ出すため）
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: 12,
+            runSpacing: 2,
             children: [
-              // 大きな文字でも見出しは 1 行に（「今日の10 / 問」と折れると、下の「解き始める」が広告に隠れる）
-              Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('今日の$n問', style: title, maxLines: 1))),
+              // 見出しは 1 行に（「今日の10 / 問」と折れないように）
+              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('今日の$n問', style: title, maxLines: 1)),
               if (answered > 0)
                 Text('$answered / $n', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.primary))
               else
@@ -270,15 +276,15 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
             ),
           ],
           SizedBox(height: MediaQuery.sizeOf(context).height < 700 ? 10 : 14),
-          _StartButton(key: const Key('today-start'), label: answered > 0 ? '続きを解く' : '解き始める', onTap: _opening ? null : _start),
+          StartButton(key: const Key('today-start'), label: answered > 0 ? '続きを解く' : '解き始める', onTap: _opening ? null : _start),
         ],
       ),
     );
   }
 }
 
-class _Card extends StatelessWidget {
-  const _Card({required this.child});
+class HomeCard extends StatelessWidget {
+  const HomeCard({super.key, required this.child});
   final Widget child;
 
   @override
@@ -295,8 +301,8 @@ class _Card extends StatelessWidget {
 }
 
 /// 強いボタン（押すと縮む）。ホームのボタンはこれ1つ
-class _StartButton extends StatelessWidget {
-  const _StartButton({super.key, required this.label, required this.onTap, this.filled = true});
+class StartButton extends StatelessWidget {
+  const StartButton({super.key, required this.label, required this.onTap, this.filled = true});
   final String label;
   final VoidCallback? onTap;
   final bool filled;
@@ -322,8 +328,8 @@ class _StartButton extends StatelessWidget {
 }
 
 /// 試験まで あと N 日（大きく）。試験日が無ければ決める入口
-class _ExamDays extends StatelessWidget {
-  const _ExamDays({required this.days, required this.date});
+class ExamDays extends StatelessWidget {
+  const ExamDays({super.key, required this.days, required this.date});
   final int? days;
   final String? date;
 
@@ -392,8 +398,8 @@ class _ExamDays extends StatelessWidget {
 }
 
 /// 今週の月〜日。今日の分を終えた日に赤ペンの花丸。休んだ日を責める印は付けない
-class _Week extends StatelessWidget {
-  const _Week({required this.today, required this.done, required this.popToday});
+class WeekRow extends StatelessWidget {
+  const WeekRow({super.key, required this.today, required this.done, this.popToday = false});
   final String today;
   final List<String> done;
   final bool popToday;
@@ -477,10 +483,11 @@ class _Round extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 12,
           children: [
             const Text('基礎編 1周目', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.ink)),
-            const Spacer(),
             Text('${_n(math.min(seen, total))} / ${_n(total)}問', style: const TextStyle(fontSize: 13, color: Palette.inkSoft, fontFeatures: [FontFeature.tabularFigures()])),
           ],
         ),

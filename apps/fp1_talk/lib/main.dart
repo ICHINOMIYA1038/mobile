@@ -17,6 +17,10 @@ import 'screens/settings_screen.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
 import 'today.dart';
+import 'screens/town/town_home.dart';
+import 'screens/town/town_onboarding.dart';
+import 'ui_mode.dart';
+import 'widgets/refresh_on_resume.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,6 +31,8 @@ Future<void> main() async {
   // 起動してすぐは全画面広告を出さないため、時刻だけ覚える（広告の SDK は最初の広告まで起動しない）
   AdService.instance.markLaunched();
   // レビュー依頼の「初回から2日」を数える起点
+  // 1日で離れる人が多いので、入れてからの日数は待たない。出すのは、うまくいった場面の直後だけ（回数は場面ごとに決める）
+  ReviewPrompter.instance = ReviewPrompter(minInstallAge: Duration.zero);
   ReviewPrompter.instance.markLaunch();
   // 毎日の通知を押して起動したかを、最初の画面より先に知る
   await DailyReminder.instance.init();
@@ -73,11 +79,15 @@ class _RootState extends State<_Root> {
     final (items, _) = Today.kisoProgress(state.items);
     // もう解いたことのある人（前の版から使っている人）には出さない
     final fresh = seen == 0 && items == 0 && home['resume'] == null;
+    // 本試験形式の記録を読めなかったときは、解いたことがあるかが分からない。初めての人と決めつけず、次に開いたときに決め直す
+    final unknown = fresh && state.items == null;
     var show = false;
     try {
-      show = fresh && !await Today.onboarded();
+      show = fresh && !unknown && !await Today.onboarded();
       if (!fresh) await Today.markOnboarded();
     } catch (_) {}
+    // 新しい画面で始まるのは、初めて開いた人だけ。前からの人は元の画面のまま
+    await UiModeStore.decide(newcomer: show, off: home['town'] == false, keep: !unknown);
     if (mounted) {
       setState(() {
         _onboarding = show;
@@ -119,14 +129,15 @@ class _RootState extends State<_Root> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (_onboarding == true) {
-      return OnboardingScreen(
-        onDone: () {
-          Today.markOnboarded();
-          setState(() => _onboarding = false);
-        },
-      );
+      void done() {
+        Today.markOnboarded();
+        setState(() => _onboarding = false);
+      }
+
+      // 新しい画面で始める人は、先生の1問から。これまでの画面（サーバーが新しい画面を止めているとき）は元の初回のまま
+      return UiModeStore.isTown ? TownOnboarding(onDone: done) : OnboardingScreen(onDone: done);
     }
-    return const Shell();
+    return const RefreshOnResume(child: Shell());
   }
 }
 
@@ -162,6 +173,8 @@ class _ShellState extends State<Shell> {
     super.initState();
     Shell._live = this;
     DailyReminder.instance.tapped.addListener(_openFromNotification);
+    // 画面を切り替えたら、通知の文もその画面の物に予約し直す
+    UiModeStore.mode.addListener(_resyncReminder);
     // 開くたびに毎日の通知を予約し直す（その日に終えたら鳴らさない・休みが続けば週1回に）
     _lifecycle = AppLifecycleListener(onResume: () => syncReminder(AppScope.read(context)));
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -175,8 +188,13 @@ class _ShellState extends State<Shell> {
   void dispose() {
     if (Shell._live == this) Shell._live = null;
     DailyReminder.instance.tapped.removeListener(_openFromNotification);
+    UiModeStore.mode.removeListener(_resyncReminder);
     _lifecycle.dispose();
     super.dispose();
+  }
+
+  void _resyncReminder() {
+    if (mounted) syncReminder(AppScope.read(context));
   }
 
   /// 毎日の通知を押したら、ホームに戻して今日の N 問を開く
@@ -186,6 +204,7 @@ class _ShellState extends State<Shell> {
     AppInsights.logEvent('reminder_open');
     Navigator.of(context).popUntil((r) => r.isFirst);
     if (_tab != 0) select(0);
+    if (UiModeStore.isTown) return openTownTalk(context);
     final d = await loadToday(AppScope.read(context)).catchError((_) => null);
     if (d == null || !mounted) return;
     await openToday(context, d);
@@ -199,9 +218,12 @@ class _ShellState extends State<Shell> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(valueListenable: UiModeStore.mode, builder: (context, mode, _) => _shell(context, mode == UiMode.town));
+
+  /// どちらの画面でも、変わるのは1つ目のタブだけ。ほかの4つは同じもの
+  Widget _shell(BuildContext context, bool town) {
     return Scaffold(
-      body: IndexedStack(index: _tab, children: const [HomeScreen(), ItemsScreen(), ReviewScreen(), FigureLibraryScreen(), SettingsScreen()]),
+      body: IndexedStack(index: _tab, children: [town ? const TownHomeScreen() : const HomeScreen(), const ItemsScreen(), const ReviewScreen(), const FigureLibraryScreen(), const SettingsScreen()]),
       // 下のタブの名前は大きな文字でも 1 行に（iOS のタブと同じく拡大を抑える。「本試験形 / 式」と折れて、タブも背が高くなるため）
       bottomNavigationBar: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.1,
