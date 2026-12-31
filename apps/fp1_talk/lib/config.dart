@@ -11,7 +11,7 @@ class AppConfig {
   /// 商品は offering「fp1」・entitlement「fp1_pro」。Webhook はプロジェクトで1つ（サイトが商品 ID で FP1 の Pro と見分ける）
   static const revenueCatPublicApiKey = String.fromEnvironment('RC_KEY', defaultValue: 'appl_RlzXjFFyqSYXfKoAjoaKWYlfgvW');
 
-  /// Pro 月額の商品 ID（App Store Connect のサブスクリプション。¥3,000/月、日本だけ）。サイトは exam.json の app.proProductPrefix
+  /// Pro 月額の商品 ID（App Store Connect のサブスクリプション。¥980/月（2027-01-01 から。それまでは ¥3,000）、日本だけ）。サイトは exam.json の app.proProductPrefix
   /// （jp.pairof.fp1.talk.pro）で FP1 の Pro と見分ける
   static const proProductId = 'jp.pairof.fp1.talk.pro.monthly';
 
