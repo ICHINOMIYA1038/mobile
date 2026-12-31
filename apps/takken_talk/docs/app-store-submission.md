@@ -1,6 +1,15 @@
 # 宅建の App Store 提出・配信記録
 
-2026-12-31 更新。1.2.0・ビルド19 は審査を通り、配信中（2026-12-31 に App Store Connect で `READY_FOR_DISTRIBUTION` を確かめた）。次は 2.0（ブランチ `feat/takken-town`、PR #151。ストアの文と画像の案は docs/store-listing.md）。
+2026-12-31 更新。1.2.0・ビルド19 は審査を通り、配信中（2026-12-31 に App Store Connect で `READY_FOR_DISTRIBUTION` を確かめた）。2.0.0・ビルド20 を TestFlight に上げた（審査には未提出）。
+
+## 2.0.0・ビルド20（2026-12-31 14:33 JST に TestFlight へアップロード。審査には未提出）
+
+- オーナー「この案で進める（TestFlight に上げて実機で確かめる）」。中身は `feat/takken-town` の `1753526`（PR #151、main には未マージ）
+- App Store Connect に 2.0 の版はまだ作っていない（名前・サブタイトル・キーワード・画像・新機能の文は未入力。案は docs/store-listing.md）。**審査への提出は、実機の確かめのあと、最後の内容を見せて了承を得てから**
+- 提出前の確かめ: 自動テスト 171 件、通しの撮影（iPhone SE のいちばん大きい文字・6.9 インチ iPhone・13 インチ iPad・iPhone 17）、差分のレビュー（確かな不具合なし。軽い 5 点を直した）
+- 署名: 手動署名、プロファイル「Takken Talk App Store Studio」。作り方は 1.2.0 と同じ（`--config-only --no-tree-shake-icons` → `xcodebuild archive` → `-exportArchive`）
+- つまずき: 書き出しが `errSecInternalComponent` で止まった。配布用キーチェーンが Bitwarden のパスワードで開かなくなっていた（原因不明）。docs/maintenance.md「8. 配布用の署名」のとおり、Bitwarden の p12 から作り直して通った（台帳 secrets.md に記録）。キーチェーンを開けるコマンドは、`bws-run … -- sh -c '長い文'` だと引用が崩れることがあるので、手順ファイルにして渡す
+- ビルドに使った `pubspec.lock` は、`flutter` が手元で書き換えた物（コミット済みの物より依存の版が数個新しい。1.2.0 のときも同じ）。シミュレーターの通しも同じ lock で流している
 
 ## 1.2.0・ビルド19（2026-12-30 12:51 JST に審査へ提出、`WAITING_FOR_REVIEW`）
 
