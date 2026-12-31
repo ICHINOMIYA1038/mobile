@@ -302,7 +302,7 @@ void main() {
     await tap(t, find.byKey(const ValueKey('town_finish')));
     expect(find.text('きょうのクイズ おわり'), findsOneWidget);
     expect(find.text('「子育ての支援のいまの形が、見えてきました。」'), findsOneWidget);
-    expect(find.textContaining('合格の基準は6割'), findsOneWidget);
+    expect(find.textContaining('合格の基準の6割以上'), findsOneWidget);
     expect(find.text('きょうの記録'), findsOneWidget);
     expect(find.textContaining('1問ずつ聞き直します'), findsOneWidget);
     await t.pump(const Duration(seconds: 2));
@@ -602,7 +602,7 @@ void main() {
     final s = _Server();
     await pump(t, s, const TownHomeScreen());
     expect(find.text('pAIrOf FP1級'), findsOneWidget);
-    expect(find.text('合格の基準は6割（基礎編は12問から）'), findsOneWidget, reason: '見本の科目は20問なので、6割は12問');
+    expect(find.text('黄色は、合格の基準の6割以上（基礎編は12問から）'), findsOneWidget, reason: '見本の科目は20問なので、6割は12問');
     expect(find.textContaining('基礎編（四答択一50問）について'), findsOneWidget);
     for (final w in ['31', '38', '宅建', '免許']) {
       expect(find.textContaining(w), findsNothing, reason: '宅建アプリの言葉「$w」が残っている');

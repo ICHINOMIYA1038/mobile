@@ -225,7 +225,7 @@ class PassBar extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '合格の基準は6割（基礎編は$low問から）',
+                '黄色は、合格の基準の6割以上（基礎編は$low問から）',
                 textAlign: TextAlign.right,
                 style: const TextStyle(fontSize: 12, height: 1.4, color: Palette.inkSoft),
               ),
