@@ -1,6 +1,6 @@
 # 宅建の App Store 提出・配信記録
 
-2026-12-30 更新。1.2.0・ビルド19で審査に提出した。
+2026-12-31 更新。1.2.0・ビルド19 は審査を通り、配信中（2026-12-31 に App Store Connect で `READY_FOR_DISTRIBUTION` を確かめた）。次は 2.0（ブランチ `feat/takken-town`、PR #151。ストアの文と画像の案は docs/store-listing.md）。
 
 ## 1.2.0・ビルド19（2026-12-30 12:51 JST に審査へ提出、`WAITING_FOR_REVIEW`）
 
