@@ -121,7 +121,8 @@ https://appstoreconnect.apple.com/apps → アプリ → 配信 → 信頼と安
   **本来は Firebase 入りのビルドを提出するときに申告を更新する。**
   先に申告すると過剰申告になる（過少申告よりは安全側だが、正しい順序ではない）。
 - プライバシーポリシーURLの変更だけは新バージョンの作成が必要。他は即時反映。
-- `デバイスID` の用途は「サードパーティ広告」のまま。Firebase Analytics も端末識別子を
+- 計測の分として申告するのは上の 3 つ（製品の操作・クラッシュデータ・パフォーマンスデータ）。`デバイスID` は、
+  広告を出すアプリが「サードパーティ広告」で申告している分だけ。Firebase Analytics も端末識別子を
   使うので「アナリティクス」を足す余地はあるが、既存申告の書き換えになるため未実施。
 
 ---
@@ -142,10 +143,11 @@ https://play.google.com/console → デベロッパーアカウント `ichiryo10
 
 ### 対象アプリを間違えないこと
 
-**Play と App Store で配信しているアプリは一致しない。**
+**Play Console に登録のあるアプリと、App Store のアプリは一致しない。**
 `takken_simple`（`jp.pairof.takken`）は **iOS のみ**で、Play には存在しない。
 
-2026年8月時点で Play にあるのは4本:
+Play Console に登録があるのは次のアプリ（2026年8月に確認。戯曲パレットは 2026-12-29 に追加）。
+このリポジトリの 3 本はテスト配布までで、本番には出ていない（2026-09-24 時点）:
 
 | アプリ | パッケージ名 | このリポジトリ |
 | --- | --- | --- |
@@ -153,9 +155,9 @@ https://play.google.com/console → デベロッパーアカウント `ichiryo10
 | 猫と学ぶ高校化学 | `jp.pairof.nekoChemistry` | `apps/neko_chemistry` |
 | エチュードメーカー | `com.gikyokutosyokan.etude` | `apps/etude_generator` |
 | tryroop_campus | `com.tryroop.tryroop_campus_live_flutter` | 別リポジトリ |
+| 戯曲パレット | `com.gikyokutosyokan.palette` | 別リポジトリ（`gikyoku_palette_app`。掲載情報は下書き） |
 
-つまり `apps/` の8本のうち Play に出ているのは3本だけで、
-`takken_simple` / `korokoro_slope` / `neta_gacha` / `tomoshibi` / `sound_shield` は未配信。
+`apps/` のほかのアプリは Play に登録が無い。Android の作業は頼まれたときだけ（[`AGENTS.md`](../AGENTS.md)「スコープ: iOS 優先」）。
 
 作業前に必ずアプリ一覧を確認する。パッケージ名で検索できる。
 

@@ -22,6 +22,8 @@ apps/
   takken_simple/       シンプルに学ぶ宅建（1アプリ1ディレクトリ、他のアプリも並ぶ）
 packages/
   app_insights/        全アプリ共通の計測（Analytics / Crashlytics）
+  app_polish/          レビュー依頼と動きの部品
+  gikyoku_catalog/     戯曲の作品カタログ
 scripts/               リポジトリ全体を対象にするスクリプト
 docs/                  全アプリ共通の方針や運用資料
 ```
@@ -81,18 +83,23 @@ Crashlytics）、ストア提出用のfastlaneひな形の配線まで済ませ�
 
 方針とイベント命名規約は [`docs/analytics.md`](docs/analytics.md) を参照してください。
 
-## ストア提出（fastlane）
+## ストア提出
 
-iOSのApp Store Connect提出は、各アプリの`ios/`に配線済みのfastlane
-（`deliver` + `frameit`。`snapshot`はFlutterと非互換のため不採用）で行います。
-スクリーンショットの作り方は [`docs/screenshot-guidelines.md`](docs/screenshot-guidelines.md)、
-APIキー・審査提出手順は [`ios-app-review-submission.md`](ios-app-review-submission.md)
-を参照してください。
+iOSのビルドのアップロードと審査提出は `xcrun altool` と `scripts/asc/`（App Store Connect API）で
+行います。順番と落とし穴は [`.claude/skills/ios-release/SKILL.md`](.claude/skills/ios-release/SKILL.md)、
+鍵・署名・課金商品の細かい所は [`ios-app-review-submission.md`](ios-app-review-submission.md) にあります。
+
+各アプリの`ios/`に配線済みのfastlaneは、メタデータ・スクリーンショットのアップロード（`deliver`）と、
+`tool/store_compose/` の無いアプリのスクリーンショットの合成（`frameit`）に使います（`snapshot`はFlutterと非互換のため不採用。
+審査提出まで行う`submit_review`レーンがあるのは sound_shield だけ）。スクリーンショットの作り方は
+[`docs/screenshot-guidelines.md`](docs/screenshot-guidelines.md) を参照してください。
 
 ```sh
 cd apps/takken_simple/ios
 bundle install                              # 初回のみ
-bundle exec fastlane ios compose_screenshots  # frameitでスクショ合成（ローカルのみ、安全）
+bundle exec fastlane ios compose_screenshots  # frameitでスクショ合成（ローカルのみ、安全。tool/store_compose/ の無いアプリ）
 bundle exec fastlane ios upload_metadata      # ASCへメタデータ+スクショをアップロード
-                                               # （実際に反映されるため実行前に要確認）
 ```
+
+App Store Connect に反映される操作の決まり（頼まれた範囲だけ・提出は確かめてから）は
+[`AGENTS.md`](AGENTS.md)「リリース・審査提出」にあります。
