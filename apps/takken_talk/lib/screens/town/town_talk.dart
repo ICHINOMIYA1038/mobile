@@ -819,7 +819,7 @@ class _Scene extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 52, 124, 12),
+          padding: const EdgeInsets.fromLTRB(20, 52, 132, 12),
           child: Align(
             alignment: Alignment.bottomLeft,
             child: AnimatedSwitcher(

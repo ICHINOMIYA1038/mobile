@@ -30,15 +30,23 @@ class _TownInviteState extends State<TownInvite> {
   @override
   Widget build(BuildContext context) {
     if (!_show) return const SizedBox.shrink();
+    // 文字を大きくしている人には、絵をはずして文の幅を取る（絵と閉じるボタンに挟まれて、数文字ずつ折れていた）。拡大は新しい画面と同じ 2 倍まで
+    final big = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
+      child: MediaQuery.withClampedTextScaling(maxScaleFactor: TownFrame.maxTextScale, child: _banner(big)),
+    );
+  }
+
+  Widget _banner(bool big) {
+    return Padding(
+      padding: EdgeInsets.zero,
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
         decoration: BoxDecoration(color: Town.sky, borderRadius: BorderRadius.circular(16)),
         child: Row(
           children: [
-            Image.asset('assets/town/t_hello.webp', height: 64, excludeFromSemantics: true),
-            const SizedBox(width: 12),
+            if (!big) ...[Image.asset('assets/town/t_hello.webp', height: 64, excludeFromSemantics: true), const SizedBox(width: 12)],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
