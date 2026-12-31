@@ -29,9 +29,7 @@ class ApiException implements Exception {
 /// サイト（shikaku.pairof.jp）の /api/v1 との通信。仕様はサイトのリポジトリの docs/app-api.md。
 /// トークンは匿名の学習者のもの。SharedPreferences に保存し、Authorization: Bearer で送る。
 class ApiClient {
-  ApiClient({String? baseUrl, http.Client? client, this.sseIdleTimeout = const Duration(seconds: 200)})
-      : baseUrl = baseUrl ?? AppConfig.apiBase,
-        _http = client ?? http.Client();
+  ApiClient({String? baseUrl, http.Client? client, this.sseIdleTimeout = const Duration(seconds: 200)}) : baseUrl = baseUrl ?? AppConfig.apiBase, _http = client ?? http.Client();
 
   final String baseUrl;
   final http.Client _http;
@@ -47,11 +45,7 @@ class ApiClient {
 
   String get _examPath => '/api/v1/${AppConfig.exam}';
 
-  Map<String, String> get _headers => {
-        'content-type': 'application/json',
-        'accept': 'application/json',
-        if (_token != null) 'authorization': 'Bearer $_token',
-      };
+  Map<String, String> get _headers => {'content-type': 'application/json', 'accept': 'application/json', if (_token != null) 'authorization': 'Bearer $_token'};
 
   /// 保存済みのトークンを読むか、無ければ匿名の学習者を作る。
   Future<void> ensureUser() async {
@@ -125,8 +119,7 @@ class ApiClient {
 
   /// mode: all / wrong / new
   /// point: 章のセット（ch01 など）のうち、その論点の問題だけ
-  Future<Map<String, dynamic>> kakomonSet(String set, {String mode = 'all', String? point}) =>
-      _json('GET', '$_examPath/kakomon/$set?mode=$mode${point == null ? '' : '&point=${Uri.encodeQueryComponent(point)}'}');
+  Future<Map<String, dynamic>> kakomonSet(String set, {String mode = 'all', String? point}) => _json('GET', '$_examPath/kakomon/$set?mode=$mode${point == null ? '' : '&point=${Uri.encodeQueryComponent(point)}'}');
   Future<Map<String, dynamic>> review() => _json('GET', '$_examPath/review');
 
   /// 3問を解き終えたあとの「続きの3問」。after の論点の次から未回答の問題を最大3問（無ければ null）
@@ -134,6 +127,7 @@ class ApiClient {
     final r = await _json('GET', '$_examPath/study/next${after == null ? '' : '?after=${Uri.encodeQueryComponent(after)}'}');
     return (r['session'] as Map?)?.cast<String, dynamic>();
   }
+
   Future<Map<String, dynamic>> figures() => _json('GET', '$_examPath/figures');
   Future<Map<String, dynamic>> settings() => _json('GET', '$_examPath/settings');
 
@@ -160,8 +154,7 @@ class ApiClient {
       _json('POST', '$_examPath/figure-feedback', body: {'figureId': figureId, 'rating': rating, 'note': ?note, 'shownOn': shownOn});
 
   /// 先生の返答の報告。kind: wrong / confusing / off_topic / no_choice / other
-  Future<void> reportMessage({required String messageId, required String kind, String? note}) =>
-      _json('POST', '$_examPath/feedback', body: {'messageId': messageId, 'kind': kind, 'note': ?note});
+  Future<void> reportMessage({required String messageId, required String kind, String? note}) => _json('POST', '$_examPath/feedback', body: {'messageId': messageId, 'kind': kind, 'note': ?note});
 
   /// 試験日（YYYY-MM-DD か null）・呼び名・進め方（drill / standard / fast）。渡したものだけ変える
   Future<void> patchSettings(Map<String, Object?> changes) => _json('PATCH', '$_examPath/settings', body: changes);
@@ -170,15 +163,13 @@ class ApiClient {
 
   /// 苦手分析と学習プラン → { pro, report, plan, plansLeft }（形はサイトの src/lib/server/analysis.ts の Report と pro.ts の Plan。docs/pro-analysis.md）。
   /// プランはその日の最初の GET で AI が作る（10〜20秒かかる）。refresh で作り直す（1日3回まで。plansLeft）。Pro でない人は report の予測点と科目だけ
-  Future<Map<String, dynamic>> proAnalysis({bool refresh = false}) => refresh
-      ? _json('POST', '$_examPath/pro/analysis', body: {'refresh': true}, timeout: const Duration(seconds: 60))
-      : _json('GET', '$_examPath/pro/analysis', timeout: const Duration(seconds: 60));
+  Future<Map<String, dynamic>> proAnalysis({bool refresh = false}) =>
+      refresh ? _json('POST', '$_examPath/pro/analysis', body: {'refresh': true}, timeout: const Duration(seconds: 60)) : _json('GET', '$_examPath/pro/analysis', timeout: const Duration(seconds: 60));
 
   Future<Map<String, dynamic>> proPreview() => _json('POST', '$_examPath/pro/preview', timeout: const Duration(seconds: 90));
 
   /// 7日の予定のタスクを自分で済み・未済みにする（自動で済みになったものも外せる）→ { plan }（進み具合つき）
-  Future<Map<String, dynamic>> checkPlanTask({required num planAt, required String taskId, required bool done}) =>
-      _json('POST', '$_examPath/pro/plan/check', body: {'planAt': planAt, 'taskId': taskId, 'done': done});
+  Future<Map<String, dynamic>> checkPlanTask({required num planAt, required String taskId, required bool done}) => _json('POST', '$_examPath/pro/plan/check', body: {'planAt': planAt, 'taskId': taskId, 'done': done});
 
   // ---------- 4択の模擬試験（/mock4。本試験と同じ 4択・50問・2時間。Pro でなくても1回だけ） ----------
 
@@ -214,8 +205,7 @@ class ApiClient {
   Stream<Map<String, dynamic>> chat(Map<String, Object?> body) => _sse('$_examPath/chat', body);
 
   /// 過去問の「AIに聞く」。answer は画面で答えた○×（無ければヒントだけ）。イベントは text / done / error
-  Stream<Map<String, dynamic>> explain({required String questionId, String? message, bool? answer}) =>
-      _sse('$_examPath/explain', {'questionId': questionId, 'message': ?message, 'answer': ?answer});
+  Stream<Map<String, dynamic>> explain({required String questionId, String? message, bool? answer}) => _sse('$_examPath/explain', {'questionId': questionId, 'message': ?message, 'answer': ?answer});
 
   /// 上限（429/503）などはストリームが始まる前に ApiException で投げる。
   Stream<Map<String, dynamic>> _sse(String path, Map<String, Object?> body, {bool retried = false}) async* {

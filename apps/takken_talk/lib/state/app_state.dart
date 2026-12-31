@@ -71,13 +71,15 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 裏で取り直す（アプリに戻ったときなど）。失敗しても今の表示のままにする
-  Future<void> refreshQuietly() async {
+  /// 裏で取り直す（アプリに戻ったときなど）。失敗しても今の表示のままにする。取り直せたら true
+  Future<bool> refreshQuietly() async {
     final before = error;
     try {
       await refresh(quiet: true);
+      return true;
     } catch (_) {
       error = before;
+      return false;
     }
   }
 

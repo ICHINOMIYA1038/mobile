@@ -15,11 +15,7 @@ import 'package:takken_talk/state/app_state.dart';
 import 'package:takken_talk/study_draft.dart';
 import 'package:takken_talk/theme.dart';
 
-http.Response ok(Object data) => http.Response.bytes(
-  utf8.encode(jsonEncode(data)),
-  200,
-  headers: {'content-type': 'application/json'},
-);
+http.Response ok(Object data) => http.Response.bytes(utf8.encode(jsonEncode(data)), 200, headers: {'content-type': 'application/json'});
 
 Map<String, dynamic> home(int seen) => {
   'pro': false,
@@ -46,9 +42,7 @@ Future<void> mount(WidgetTester tester, ApiClient api, {Widget? child}) async {
         theme: buildTheme(),
         home: Scaffold(
           body: SingleChildScrollView(
-            child:
-                child ??
-                const StudyNextStepCard(userId: 'test_user', chapterId: 'ch01'),
+            child: child ?? const StudyNextStepCard(userId: 'test_user', chapterId: 'ch01'),
           ),
         ),
       ),
@@ -60,10 +54,7 @@ Future<void> mount(WidgetTester tester, ApiClient api, {Widget? child}) async {
 void main() {
   final defaultLog = Funnel.log;
   setUp(() {
-    SharedPreferences.setMockInitialValues({
-      'ps_token': 'test',
-      'ps_user_id': 'test_user',
-    });
+    SharedPreferences.setMockInitialValues({'ps_token': 'test', 'ps_user_id': 'test_user'});
     Funnel.log = (_, {parameters}) async {};
   });
   tearDown(() => Funnel.log = defaultLog);
@@ -78,12 +69,7 @@ void main() {
     );
     await mount(tester, api);
     expect(find.textContaining('異なる3問に答えました。あと7問'), findsOneWidget);
-    expect(
-      tester
-          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
-          .value,
-      0.3,
-    );
+    expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, 0.3);
     expect(find.text('1日分の学習プランを体験'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -104,11 +90,7 @@ void main() {
             return ok({
               'items': [
                 {
-                  'question': {
-                    'id': 'new_question',
-                    'statement': 'まだ解いていない問題',
-                    'difficulty': 1,
-                  },
+                  'question': {'id': 'new_question', 'statement': 'まだ解いていない問題', 'difficulty': 1},
                   'state': {'answered': false},
                 },
               ],
@@ -122,11 +104,7 @@ void main() {
             previewCalls++;
             return ok({
               'createdAt': DateTime.utc(2026, 11, 11).millisecondsSinceEpoch,
-              'report': {
-                'answered': 10,
-                'accuracy': 0.7,
-                'subjects': <Object>[],
-              },
+              'report': {'answered': 10, 'accuracy': 0.7, 'subjects': <Object>[]},
               'plan': {'ai': false, 'week': <Object>[]},
             });
           default:
@@ -174,10 +152,7 @@ void main() {
 
   testWidgets('読み込み中に学習者を変えたら、前の人の記録を表示しない', (tester) async {
     final pending = Completer<http.Response>();
-    final api = ApiClient(
-      baseUrl: 'http://test',
-      client: MockClient((_) => pending.future),
-    );
+    final api = ApiClient(baseUrl: 'http://test', client: MockClient((_) => pending.future));
     await mount(tester, api);
     await api.forgetUser();
     pending.complete(ok(home(99)));
@@ -189,10 +164,7 @@ void main() {
 
   testWidgets('古いサーバーにはプラン体験の入口を出さない', (tester) async {
     final oldHome = home(10)..remove('study');
-    final api = ApiClient(
-      baseUrl: 'http://test',
-      client: MockClient((_) async => ok(oldHome)),
-    );
+    final api = ApiClient(baseUrl: 'http://test', client: MockClient((_) async => ok(oldHome)));
     await mount(tester, api);
     expect(find.text('あなたの学習プランを体験できます'), findsNothing);
   });
@@ -210,12 +182,7 @@ void main() {
           'report': {
             'totals': {'answered': seen},
           },
-          'preview': {
-            'answered': seen,
-            'minimum': 10,
-            'eligible': true,
-            'used': false,
-          },
+          'preview': {'answered': seen, 'minimum': 10, 'eligible': true, 'used': false},
         });
       }),
     );
@@ -226,13 +193,7 @@ void main() {
         'kind': 'starter',
         'day': '2026-11-11',
         'questions': [
-          for (var i = 0; i < 3; i++)
-            {
-              'id': 'q$i',
-              'chapterId': 'ch01',
-              'statement': '確認$i',
-              'topic': '確認',
-            },
+          for (var i = 0; i < 3; i++) {'id': 'q$i', 'chapterId': 'ch01', 'statement': '確認$i', 'topic': '確認'},
         ],
       },
     );
@@ -250,11 +211,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('あと7問'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('解いた記録と学習プランを見る'),
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.scrollUntilVisible(find.text('解いた記録と学習プランを見る'), 250, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('解いた記録と学習プランを見る'));
     await tester.pumpAndSettle();
     await tester.pageBack();
@@ -278,23 +235,14 @@ void main() {
               'report': {
                 'totals': {'answered': seen},
               },
-              'preview': {
-                'answered': seen,
-                'minimum': 10,
-                'eligible': seen >= 10,
-                'used': false,
-              },
+              'preview': {'answered': seen, 'minimum': 10, 'eligible': seen >= 10, 'used': false},
             });
           case '/api/v1/takken/kakomon/all':
             expect(req.url.queryParameters['mode'], 'new');
             return ok({
               'items': [
                 {
-                  'question': {
-                    'id': 'new_question',
-                    'statement': 'まだ解いていない問題',
-                    'difficulty': 1,
-                  },
+                  'question': {'id': 'new_question', 'statement': 'まだ解いていない問題', 'difficulty': 1},
                   'state': {'answered': false},
                 },
               ],
@@ -307,11 +255,7 @@ void main() {
         }
       }),
     );
-    await mount(
-      tester,
-      api,
-      child: const SizedBox(height: 800, child: AnalysisScreen()),
-    );
+    await mount(tester, api, child: const SizedBox(height: 800, child: AnalysisScreen()));
     expect(find.textContaining('あと1問'), findsOneWidget);
     await tester.tap(find.text('続けて問題を解く'));
     await tester.pumpAndSettle();
@@ -320,14 +264,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(analysisCalls, 2);
-    expect(
-      tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, '1日分の学習プランを体験'),
-          )
-          .onPressed,
-      isNotNull,
-    );
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '1日分の学習プランを体験')).onPressed, isNotNull);
     expect(find.textContaining('あと1問'), findsNothing);
     expect(tester.takeException(), isNull);
   });

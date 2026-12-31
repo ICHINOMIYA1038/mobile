@@ -14,22 +14,17 @@ import 'package:takken_talk/widgets/question_card.dart';
 
 const _q = PublicQuestion(id: 'gyo-1', chapterId: 'ch01', topic: '免許の有効期間', statement: '免許の有効期間は3年である。', difficulty: 1);
 
-const _wrong = Graded(
-  answer: true,
-  correct: false,
-  explanation: '誤り。免許の有効期間は5年である。「3年」と混同しないよう注意。宅建士証も5年とそろえて覚える。',
-  reference: '宅建業法3条2項',
-);
+const _wrong = Graded(answer: true, correct: false, explanation: '誤り。免許の有効期間は5年である。「3年」と混同しないよう注意。宅建士証も5年とそろえて覚える。', reference: '宅建業法3条2項');
 
 Widget _host(Widget child, {bool still = false}) => AppScope(
-      state: AppState(ApiClient(baseUrl: 'http://test')),
-      child: MaterialApp(
-        home: MediaQuery(
-          data: MediaQueryData(disableAnimations: still),
-          child: Scaffold(body: SingleChildScrollView(child: child)),
-        ),
-      ),
-    );
+  state: AppState(ApiClient(baseUrl: 'http://test')),
+  child: MaterialApp(
+    home: MediaQuery(
+      data: MediaQueryData(disableAnimations: still),
+      child: Scaffold(body: SingleChildScrollView(child: child)),
+    ),
+  ),
+);
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -81,12 +76,16 @@ void main() {
   });
 
   testWidgets('正解のときは「なぜ？」を出さず、関連の段を出す', (tester) async {
-    await tester.pumpWidget(_host(QuestionCard(
-      question: _q,
-      graded: const Graded(answer: false, correct: true, explanation: '誤り。5年である。'),
-      onAskWhy: () {},
-      related: const Text('この論点を先生と学ぶ'),
-    )));
+    await tester.pumpWidget(
+      _host(
+        QuestionCard(
+          question: _q,
+          graded: const Graded(answer: false, correct: true, explanation: '誤り。5年である。'),
+          onAskWhy: () {},
+          related: const Text('この論点を先生と学ぶ'),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('ask_why')), findsNothing);
     expect(find.text('関連'), findsOneWidget);
@@ -115,17 +114,19 @@ void main() {
       }),
     );
     await tester.runAsync(api.ensureUser);
-    await tester.pumpWidget(AppScope(
-      state: AppState(api),
-      child: MaterialApp(
-        home: Builder(
-          builder: (ctx) => TextButton(
-            onPressed: () => showExplainSheet(ctx, questionId: _q.id, statement: _q.statement, where: 'テスト', graded: _wrong, askNow: true),
-            child: const Text('open'),
+    await tester.pumpWidget(
+      AppScope(
+        state: AppState(api),
+        child: MaterialApp(
+          home: Builder(
+            builder: (ctx) => TextButton(
+              onPressed: () => showExplainSheet(ctx, questionId: _q.id, statement: _q.statement, where: 'テスト', graded: _wrong, askNow: true),
+              child: const Text('open'),
+            ),
           ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('open'));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 50));

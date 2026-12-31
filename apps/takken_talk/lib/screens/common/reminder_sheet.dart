@@ -8,6 +8,8 @@ import '../../state/app_state.dart';
 import '../../study_draft.dart';
 import '../../theme.dart';
 import '../../today.dart';
+import '../../ui_mode.dart';
+import '../town/town_data.dart';
 
 String hhmm(int h, int m) => '$h:${m.toString().padLeft(2, '0')}';
 
@@ -23,7 +25,9 @@ Future<void> syncReminder(AppState state, {DateTime? examDate}) async {
       final d = await StudyDraft.load(userId, {'day': day, 'kind': 'today', 'questions': const []}, storageKey: Today.storageKey(userId), maxQuestions: Today.sizes.last);
       done = d.complete;
     }
-    await DailyReminder.instance.sync(doneToday: done, size: await Today.size(), examDate: examDate ?? DateTime.tryParse(home?['examDate'] as String? ?? ''));
+    final town = UiModeStore.isTown ? await TownDay.load(userId, day, const {}) : null;
+    final recall = (home?['study'] as Map?)?['recall'] != null || (town?.wrong.isNotEmpty ?? false);
+    await DailyReminder.instance.sync(town: town != null, recall: recall, doneToday: done, size: await Today.size(), examDate: examDate ?? DateTime.tryParse(home?['examDate'] as String? ?? ''));
   } catch (_) {
     // 通知が無くても学習はできる
   }
@@ -52,12 +56,19 @@ Future<void> offerReminderOnce(BuildContext context) async {
             children: [
               const Icon(Icons.notifications_active_outlined, size: 36, color: Palette.primary),
               const SizedBox(height: 8),
-              const Text('毎日この時間に知らせますか？', textAlign: TextAlign.center, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Palette.ink)),
+              const Text(
+                '毎日この時間に知らせますか？',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Palette.ink),
+              ),
               const SizedBox(height: 12),
               Center(
                 child: ActionChip(
                   avatar: const Icon(Icons.schedule, size: 18, color: Palette.primary),
-                  label: Text(hhmm(h, m), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Palette.primary, fontFeatures: [FontFeature.tabularFigures()])),
+                  label: Text(
+                    hhmm(h, m),
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Palette.primary, fontFeatures: [FontFeature.tabularFigures()]),
+                  ),
                   tooltip: '時刻を変える',
                   onPressed: () async {
                     final t = await pickReminderTime(ctx, h, m);
@@ -66,7 +77,11 @@ Future<void> offerReminderOnce(BuildContext context) async {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text('終えた日は鳴りません', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Palette.inkSoft)),
+              const Text(
+                '終えた日は鳴りません',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: Palette.inkSoft),
+              ),
               const SizedBox(height: 16),
               FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('知らせる')),
               TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('今はしない')),
@@ -105,13 +120,7 @@ Future<(int, int)?> pickReminderTime(BuildContext context, int hour, int minute)
             const Text('知らせる時刻', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             SizedBox(
               height: 200,
-              child: CupertinoDatePicker(
-                mode: CupertinoDatePickerMode.time,
-                use24hFormat: true,
-                minuteInterval: 5,
-                initialDateTime: picked,
-                onDateTimeChanged: (v) => picked = v,
-              ),
+              child: CupertinoDatePicker(mode: CupertinoDatePickerMode.time, use24hFormat: true, minuteInterval: 5, initialDateTime: picked, onDateTimeChanged: (v) => picked = v),
             ),
             const SizedBox(height: 8),
             FilledButton(onPressed: () => Navigator.pop(ctx, (picked.hour, picked.minute)), child: const Text('この時刻にする')),

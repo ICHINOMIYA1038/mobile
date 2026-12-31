@@ -19,8 +19,8 @@ bool adsAllowedFor(Map<String, dynamic>? me) => me != null && me['pro'] != true;
 /// 条件がそろわないときは数え続け、そろった次の「次の問題」で出す。
 class InterstitialPolicy {
   InterstitialPolicy({DateTime Function()? clock, DateTime? launchedAt, this.every = 10, this.gap = const Duration(minutes: 3), this.grace = const Duration(minutes: 3)})
-      : _clock = clock ?? DateTime.now,
-        launchedAt = launchedAt ?? (clock ?? DateTime.now)();
+    : _clock = clock ?? DateTime.now,
+      launchedAt = launchedAt ?? (clock ?? DateTime.now)();
 
   final DateTime Function() _clock;
   DateTime launchedAt;

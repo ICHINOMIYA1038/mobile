@@ -5,6 +5,32 @@
 //   zoom.w = パネルの幅（キャンバスの px）。倍率はそこから決まる。x/y = パネルの左上（キャンバスの px）、x は 'right' 'left' 'center' も可。
 
 export const slots = [
+  // 2.0 の新しい画面「きょうのクイズ」（2026-12-31 撮影。初めての人が最初に見る画面なので、先頭の 3 枚にする案）
+  {
+    id: '20_quiz',
+    bg: 'yellow',
+    badge: '*2027*年度試験対応',
+    head: ['先生が[1問ずつ]', '聞いてくれる'],
+    sub: '答えは、ボタンを押すだけ',
+    iphone: { raw: 'town_first.png', zoom: { x: 'center', y: 2560, w: 1200, crop: [40, 2290, 1240, 220] } },
+    ipad: { raw: 'town_first.png', zoom: { x: 'auto', y: 'auto', crop: [360, 2380, 1360, 270] } },
+  },
+  {
+    id: '21_reply',
+    bg: 'board',
+    head: ['答えたら、', '[すぐ]理由がわかる'],
+    sub: '先生が短く返してくれる',
+    iphone: { raw: 'town_reply.png', zoom: { x: 'center', y: 1540, w: 1200, crop: [40, 790, 1240, 470] } }, // 先生の顔にかぶせない
+    ipad: { raw: 'town_reply.png', zoom: { x: 'auto', y: 1420, crop: [360, 585, 1360, 495] } },
+  },
+  {
+    id: '22_home',
+    bg: 'yellow',
+    head: ['[1日6問]で、', 'きょうの分はおわり'],
+    sub: '試験日まで、毎日つづけられる',
+    iphone: { raw: 'town_home.png', zoom: { x: 'center', y: 'auto', w: 1200, crop: [40, 880, 1240, 450] } },
+    ipad: { raw: 'town_home.png', zoom: { x: 'auto', y: 'auto', crop: [500, 540, 1070, 280] } },
+  },
   {
     id: '00_teacher',
     bg: 'yellow',

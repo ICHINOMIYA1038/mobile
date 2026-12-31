@@ -40,14 +40,14 @@ class KakomonSetScreen extends StatefulWidget {
 
 class _Item {
   _Item(Map<String, dynamic> j)
-      : question = PublicQuestion.fromJson((j['question'] as Map).cast<String, dynamic>()),
-        where = j['where'] as String? ?? '',
-        answeredBefore = (j['state'] as Map?)?['answered'] == true,
-        lastCorrect = (j['state'] as Map?)?['lastCorrect'] as bool?,
-        pointId = (j['point'] as Map?)?['id'] as String?,
-        pointTitle = (j['point'] as Map?)?['title'] as String?,
-        chapterId = (j['chapter'] as Map?)?['id'] as String?,
-        chapterName = j['chapter'] is Map ? '第${(j['chapter'] as Map)['order']}章 ${(j['chapter'] as Map)['short']}' : null;
+    : question = PublicQuestion.fromJson((j['question'] as Map).cast<String, dynamic>()),
+      where = j['where'] as String? ?? '',
+      answeredBefore = (j['state'] as Map?)?['answered'] == true,
+      lastCorrect = (j['state'] as Map?)?['lastCorrect'] as bool?,
+      pointId = (j['point'] as Map?)?['id'] as String?,
+      pointTitle = (j['point'] as Map?)?['title'] as String?,
+      chapterId = (j['chapter'] as Map?)?['id'] as String?,
+      chapterName = j['chapter'] is Map ? '第${(j['chapter'] as Map)['order']}章 ${(j['chapter'] as Map)['short']}' : null;
   final PublicQuestion question;
   final String where;
   final bool answeredBefore;
@@ -172,7 +172,10 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
   void _retryWrong() {
     final ids = _session.where((it) => !_graded[it.question.id]!.correct).map((it) => it.question.id).toSet();
     setState(() {
-      _order = [for (var i = 0; i < _items!.length; i++) if (ids.contains(_items![i].question.id)) i];
+      _order = [
+        for (var i = 0; i < _items!.length; i++)
+          if (ids.contains(_items![i].question.id)) i,
+      ];
       _graded.removeWhere((k, _) => ids.contains(k));
       _random = false;
     });
@@ -192,15 +195,7 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
   void _ask({bool now = false}) {
     final cur = _cur;
     if (cur == null) return;
-    showExplainSheet(
-      context,
-      questionId: cur.question.id,
-      statement: cur.question.statement,
-      where: '${cur.where} について',
-      graded: _graded[cur.question.id],
-      glossary: _glossary,
-      askNow: now,
-    );
+    showExplainSheet(context, questionId: cur.question.id, statement: cur.question.statement, where: '${cur.where} について', graded: _graded[cur.question.id], glossary: _glossary, askNow: now);
   }
 
   /// この問題の論点を先生と学ぶ（その章の会話を開いて、論点の説明から）
@@ -216,21 +211,24 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
       appBar: AppBar(
         title: widget.pointTitle == null
             ? Text('過去問 ${widget.label}')
-            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('過去問 ${widget.label}', style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
-                Text(widget.pointTitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              ]),
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('過去問 ${widget.label}', style: const TextStyle(fontSize: 13, color: Palette.inkSoft)),
+                  Text(
+                    widget.pointTitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
         actions: [
           // 混ぜるのは、いまの問題から先だけ（解いた分の並びは変えない）
           if (items != null)
             Padding(
               padding: const EdgeInsets.only(right: 12),
-              child: _Pill(
-                label: _random ? 'ランダム中' : 'ランダム',
-                selected: false,
-                toggled: _random,
-                onTap: _pos >= _order.length || _order.length < 2 ? null : _shuffle,
-              ),
+              child: _Pill(label: _random ? 'ランダム中' : 'ランダム', selected: false, toggled: _random, onTap: _pos >= _order.length || _order.length < 2 ? null : _shuffle),
             ),
         ],
       ),
@@ -238,11 +236,14 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
           ? Center(
               child: _error == null
                   ? const CircularProgressIndicator()
-                  : Column(mainAxisSize: MainAxisSize.min, children: [
-                      const Text('読み込めませんでした。', style: TextStyle(color: Palette.inkSoft)),
-                      const SizedBox(height: 12),
-                      OutlinedButton(onPressed: _load, child: const Text('もう一度')),
-                    ]),
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('読み込めませんでした。', style: TextStyle(color: Palette.inkSoft)),
+                        const SizedBox(height: 12),
+                        OutlinedButton(onPressed: _load, child: const Text('もう一度')),
+                      ],
+                    ),
             )
           : Column(
               children: [
@@ -253,10 +254,7 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
                   color: Palette.desk,
                   child: SafeArea(
                     top: false,
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      if (_cur != null) _stepBar(),
-                      const AdBanner(),
-                    ]),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [if (_cur != null) _stepBar(), const AdBanner()]),
                   ),
                 ),
               ],
@@ -279,30 +277,36 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
               label: '解く問題',
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                child: Row(children: [
-                  for (final (key, label) in _modes) ...[
-                    _Pill(label: label, selected: _mode == key, onTap: () => _setMode(key)),
-                    const SizedBox(width: 6),
+                child: Row(
+                  children: [
+                    for (final (key, label) in _modes) ...[_Pill(label: label, selected: _mode == key, onTap: () => _setMode(key)), const SizedBox(width: 6)],
                   ],
-                ]),
+                ),
               ),
             ),
             if (n > 0) ...[
               const SizedBox(height: 10),
-              Row(children: [
-                Expanded(
-                  child: n <= 30 ? _segments() : ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(end: filled),
-                      duration: const Duration(milliseconds: 200),
-                      builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 6, backgroundColor: Palette.fillStrong, color: Palette.primary),
-                    ),
+              Row(
+                children: [
+                  Expanded(
+                    child: n <= 30
+                        ? _segments()
+                        : ClipRRect(
+                            borderRadius: BorderRadius.circular(3),
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(end: filled),
+                              duration: const Duration(milliseconds: 200),
+                              builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 6, backgroundColor: Palette.fillStrong, color: Palette.primary),
+                            ),
+                          ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Text('${min(_pos + 1, n)} / $n', style: const TextStyle(fontSize: 13, color: Palette.inkSoft, fontFeatures: [FontFeature.tabularFigures()])),
-              ]),
+                  const SizedBox(width: 10),
+                  Text(
+                    '${min(_pos + 1, n)} / $n',
+                    style: const TextStyle(fontSize: 13, color: Palette.inkSoft, fontFeatures: [FontFeature.tabularFigures()]),
+                  ),
+                ],
+              ),
             ],
           ],
         ),
@@ -312,48 +316,63 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
 
   /// 30問までは1問1マス。答えた問題は正解・不正解の色で、いまの問題は濃い枠
   Widget _segments() => SizedBox(
-        height: 8,
-        child: Row(children: [
-          for (var i = 0; i < _order.length; i++) ...[
-            if (i > 0) const SizedBox(width: 3),
-            Expanded(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                decoration: BoxDecoration(
-                  color: switch (_graded[_items![_order[i]].question.id]?.correct) {
-                    true => Palette.success,
-                    false => Palette.danger,
-                    null => Palette.fillStrong,
-                  },
-                  border: i == _pos ? Border.all(color: Palette.primaryStrong, width: 1.5) : null,
-                  borderRadius: BorderRadius.circular(3),
-                ),
+    height: 8,
+    child: Row(
+      children: [
+        for (var i = 0; i < _order.length; i++) ...[
+          if (i > 0) const SizedBox(width: 3),
+          Expanded(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              decoration: BoxDecoration(
+                color: switch (_graded[_items![_order[i]].question.id]?.correct) {
+                  true => Palette.success,
+                  false => Palette.danger,
+                  null => Palette.fillStrong,
+                },
+                border: i == _pos ? Border.all(color: Palette.primaryStrong, width: 1.5) : null,
+                borderRadius: BorderRadius.circular(3),
               ),
             ),
-          ],
-        ]),
-      );
+          ),
+        ],
+      ],
+    ),
+  );
 
   Widget _body() {
     if (_order.isEmpty) {
-      final msg = _mode == 'wrong' ? 'まちがえた問題はありません。' : _mode == 'new' ? 'ここの問題は全部解きました。' : 'ここの問題はまだありません。';
-      return ListView(padding: const EdgeInsets.all(16), children: [
-        Readable(
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(border: Border.all(color: Palette.lineStrong), borderRadius: BorderRadius.circular(4)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(msg, style: const TextStyle(color: Palette.inkSoft)),
-              if (_mode != 'all')
-                TextButton(
-                  onPressed: () => _setMode('all'),
-                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(44, 44)),
-                  child: const Text('すべての問題へ'),
-                ),
-            ]),
+      final msg = _mode == 'wrong'
+          ? 'まちがえた問題はありません。'
+          : _mode == 'new'
+          ? 'ここの問題は全部解きました。'
+          : 'ここの問題はまだありません。';
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Readable(
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                border: Border.all(color: Palette.lineStrong),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(msg, style: const TextStyle(color: Palette.inkSoft)),
+                  if (_mode != 'all')
+                    TextButton(
+                      onPressed: () => _setMode('all'),
+                      style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(44, 44)),
+                      child: const Text('すべての問題へ'),
+                    ),
+                ],
+              ),
+            ),
           ),
-        ),
-      ]);
+        ],
+      );
     }
     final cur = _cur;
     if (cur == null) return _result();
@@ -366,14 +385,22 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text.rich(
-              TextSpan(children: [
-                TextSpan(text: cur.where),
-                const TextSpan(text: ' の論点（文は作り直し）', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: Palette.inkFaint)),
-                if (cur.answeredBefore && g == null) ...[
-                  const TextSpan(text: ' '),
-                  WidgetSpan(alignment: PlaceholderAlignment.middle, child: _Before(ok: cur.lastCorrect == true)),
+              TextSpan(
+                children: [
+                  TextSpan(text: cur.where),
+                  const TextSpan(
+                    text: ' の論点（文は作り直し）',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: Palette.inkFaint),
+                  ),
+                  if (cur.answeredBefore && g == null) ...[
+                    const TextSpan(text: ' '),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: _Before(ok: cur.lastCorrect == true),
+                    ),
+                  ],
                 ],
-              ]),
+              ),
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.primaryStrong),
             ),
             const SizedBox(height: 8),
@@ -405,21 +432,25 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 32, 16, 32),
       children: [
-        const Text('おつかれさまでした', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Palette.ink)),
+        const Text(
+          'おつかれさまでした',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Palette.ink),
+        ),
         const SizedBox(height: 8),
         _ResultScore(key: ValueKey('result_${session.length}_$right'), right: right, total: session.length),
         const SizedBox(height: 20),
         Readable(
           maxWidth: 360,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (wrong > 0) ...[
-              FilledButton(onPressed: _retryWrong, child: Text('まちがえた $wrong問をもう一度')),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (wrong > 0) ...[FilledButton(onPressed: _retryWrong, child: Text('まちがえた $wrong問をもう一度')), const SizedBox(height: 10)],
+              OutlinedButton(onPressed: _restart, child: const Text('最初から')),
               const SizedBox(height: 10),
+              OutlinedButton(onPressed: () => Navigator.of(context).maybePop(), child: Text(widget.fromChapter != null ? '会話に戻る' : 'ほかの問題を選ぶ')),
             ],
-            OutlinedButton(onPressed: _restart, child: const Text('最初から')),
-            const SizedBox(height: 10),
-            OutlinedButton(onPressed: () => Navigator.of(context).maybePop(), child: Text(widget.fromChapter != null ? '会話に戻る' : 'ほかの問題を選ぶ')),
-          ]),
+          ),
         ),
       ],
     );
@@ -433,55 +464,54 @@ class _KakomonSetScreenState extends State<KakomonSetScreen> {
     const shape = StadiumBorder();
     const label = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
     return Container(
-      decoration: const BoxDecoration(color: Palette.desk, border: Border(top: BorderSide(color: Palette.line))),
+      decoration: const BoxDecoration(
+        color: Palette.desk,
+        border: Border(top: BorderSide(color: Palette.line)),
+      ),
       child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-          child: Readable(
-            child: Row(
-              children: [
-                Semantics(
-                  label: '前の問題へ',
-                  excludeSemantics: true,
-                  child: OutlinedButton(
-                    onPressed: _pos == 0 ? null : () => _go(_pos - 1),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(52, 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      side: const BorderSide(color: Palette.lineStrong, width: 1.5),
-                      foregroundColor: Palette.inkSoft,
-                    ),
-                    child: const Icon(Icons.chevron_left, size: 26),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        child: Readable(
+          child: Row(
+            children: [
+              Semantics(
+                label: '前の問題へ',
+                excludeSemantics: true,
+                child: OutlinedButton(
+                  onPressed: _pos == 0 ? null : () => _go(_pos - 1),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(52, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    side: const BorderSide(color: Palette.lineStrong, width: 1.5),
+                    foregroundColor: Palette.inkSoft,
                   ),
+                  child: const Icon(Icons.chevron_left, size: 26),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _ask,
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      backgroundColor: answered ? Palette.primarySoft : Palette.paper,
-                      textStyle: label,
-                    ),
-                    child: const Text('AIに聞く'),
-                  ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _ask,
+                  style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12), backgroundColor: answered ? Palette.primarySoft : Palette.paper, textStyle: label),
+                  child: const Text('AIに聞く'),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: answered
-                      ? FilledButton(
-                          onPressed: _next,
-                          style: FilledButton.styleFrom(shape: shape, padding: const EdgeInsets.symmetric(horizontal: 12)),
-                          child: Text(last ? '結果を見る ›' : '次の問題 ›'),
-                        )
-                      : OutlinedButton(
-                          onPressed: () => _go(_pos + 1),
-                          style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12), backgroundColor: Palette.paper),
-                          child: const Text('とばす ›'),
-                        ),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: answered
+                    ? FilledButton(
+                        onPressed: _next,
+                        style: FilledButton.styleFrom(shape: shape, padding: const EdgeInsets.symmetric(horizontal: 12)),
+                        child: Text(last ? '結果を見る ›' : '次の問題 ›'),
+                      )
+                    : OutlinedButton(
+                        onPressed: () => _go(_pos + 1),
+                        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12), backgroundColor: Palette.paper),
+                        child: const Text('とばす ›'),
+                      ),
+              ),
+            ],
           ),
+        ),
       ),
     );
   }
@@ -520,7 +550,10 @@ class _Pill extends StatelessWidget {
                 border: Border.all(color: on ? Palette.primary : Palette.lineStrong),
                 borderRadius: BorderRadius.circular(999),
               ),
-              child: Text(label, style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w400, color: fg)),
+              child: Text(
+                label,
+                style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w400, color: fg),
+              ),
             ),
           ),
         ),
@@ -535,10 +568,13 @@ class _Before extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-        decoration: BoxDecoration(color: ok ? Palette.successSoft : Palette.dangerSoft, borderRadius: BorderRadius.circular(999)),
-        child: Text(ok ? '前回 正解' : '前回 まちがえた', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ok ? Palette.success : Palette.danger)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+    decoration: BoxDecoration(color: ok ? Palette.successSoft : Palette.dangerSoft, borderRadius: BorderRadius.circular(999)),
+    child: Text(
+      ok ? '前回 正解' : '前回 まちがえた',
+      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ok ? Palette.success : Palette.danger),
+    ),
+  );
 }
 
 /// 結果の点数。0 から数え上がり、5問以上で8割以上なら紙吹雪。そのあとでレビューの依頼（条件は ReviewPrompter）
@@ -575,14 +611,17 @@ class _ResultScoreState extends State<_ResultScore> {
 
   @override
   Widget build(BuildContext context) => Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          CountUp(value: _shown, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Palette.primary)),
-          Text(' / ${widget.total}問 正解', style: const TextStyle(fontSize: 18, color: Palette.ink)),
-        ],
-      );
+    mainAxisAlignment: MainAxisAlignment.center,
+    crossAxisAlignment: CrossAxisAlignment.baseline,
+    textBaseline: TextBaseline.alphabetic,
+    children: [
+      CountUp(
+        value: _shown,
+        style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Palette.primary),
+      ),
+      Text(' / ${widget.total}問 正解', style: const TextStyle(fontSize: 18, color: Palette.ink)),
+    ],
+  );
 }
 
 /// 答えたあとの「この論点を先生と学ぶ」。論点の名前と章を見せ、押すと会話でその論点の説明を頼む
@@ -593,26 +632,37 @@ class _LearnLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Palette.paper,
-        shape: RoundedRectangleBorder(side: const BorderSide(color: Palette.primary, width: 1.5), borderRadius: BorderRadius.circular(10)),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-            child: Row(children: [
-              const Icon(Icons.forum_outlined, color: Palette.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('この論点を先生と学ぶ', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.primaryStrong)),
+    color: Palette.paper,
+    shape: RoundedRectangleBorder(
+      side: const BorderSide(color: Palette.primary, width: 1.5),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+        child: Row(
+          children: [
+            const Icon(Icons.forum_outlined, color: Palette.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'この論点を先生と学ぶ',
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Palette.primaryStrong),
+                  ),
                   const SizedBox(height: 2),
                   Text('${item.chapterName} › ${item.pointTitle}', style: const TextStyle(fontSize: 13, height: 1.5, color: Palette.inkSoft)),
-                ]),
+                ],
               ),
-              const Icon(Icons.chevron_right, color: Palette.primary),
-            ]),
-          ),
+            ),
+            const Icon(Icons.chevron_right, color: Palette.primary),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }

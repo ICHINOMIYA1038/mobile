@@ -15,13 +15,7 @@ Future<bool> showMessageReport(BuildContext context, {required String messageId}
     ) ==
     true;
 
-const _reasons = [
-  ('wrong', '内容・数字がおかしい'),
-  ('confusing', '分かりにくい'),
-  ('off_topic', '話がそれた・飛んだ'),
-  ('no_choice', '答え方が分からない質問'),
-  ('other', 'その他'),
-];
+const _reasons = [('wrong', '内容・数字がおかしい'), ('confusing', '分かりにくい'), ('off_topic', '話がそれた・飛んだ'), ('no_choice', '答え方が分からない質問'), ('other', 'その他')];
 
 class _MessageReportSheet extends StatefulWidget {
   const _MessageReportSheet({required this.messageId});
@@ -96,7 +90,11 @@ class _MessageReportSheetState extends State<_MessageReportSheet> {
               maxLength: 1000,
               decoration: const InputDecoration(hintText: 'どこがおかしいか一言（任意）', border: OutlineInputBorder()),
             ),
-            if (_failed) const Padding(padding: EdgeInsets.only(top: 4), child: Text('送れませんでした', style: TextStyle(color: Palette.danger))),
+            if (_failed)
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Text('送れませんでした', style: TextStyle(color: Palette.danger)),
+              ),
             const SizedBox(height: 8),
             Row(
               children: [

@@ -6,7 +6,10 @@ import 'package:flutter/material.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../today.dart';
+import '../ui_mode.dart';
 import 'learn_screen.dart';
+import 'town/town_talk.dart';
+import 'town/town_theme.dart';
 
 /// 初回: 開いてすぐ先生が話しかけて1問 → 答えに先生が返す（好きなだけ続けられる）→ 試験日 → 1日の量 → ホーム。
 /// このアプリは「AI の先生と話して学ぶ」もの。質問や設定を先に並べると、先生に会う前に閉じられていた
@@ -44,7 +47,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _saveDate() async {
     final state = AppScope.read(context);
     final d = _exam;
-    _go(2);
+    // 町の画面は1日の量が決まっているので、聞かずに終わる
+    UiModeStore.isTown ? widget.onDone() : _go(2);
     if (d == null) return;
     try {
       await state.api.patchSettings({'examDate': Today.ymd(d)});
@@ -95,10 +99,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => _page == 0 ? LearnScreen(chapterId: _opening?['chapterId'] as String? ?? 'ch01', opening: _opening, onLeave: () => _go(1)) : _setup(context);
+  Widget build(BuildContext context) => UiModeStore.isTown
+      ? (_page == 0 ? TownTalkScreen(chapterId: _opening?['chapterId'] as String? ?? 'ch01', opening: _opening, onLeave: () => _go(1)) : TownFrame(child: Builder(builder: _setup)))
+      : _page == 0
+      ? LearnScreen(chapterId: _opening?['chapterId'] as String? ?? 'ch01', opening: _opening, onLeave: () => _go(1))
+      : _setup(context);
 
   Widget _setup(BuildContext context) => Scaffold(
-    backgroundColor: Palette.desk,
+    backgroundColor: UiModeStore.isTown ? Town.cream : Palette.desk,
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -108,7 +116,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Dots(page: _page - 1),
+                if (!UiModeStore.isTown) _Dots(page: _page - 1),
                 Expanded(
                   child: AnimatedSwitcher(
                     duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260),
@@ -215,7 +223,7 @@ class _Step extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.only(top: 28, bottom: 16),
           children: [
-            if (title != null) ...[Text(title!, style: _OnboardingScreenState._big), const SizedBox(height: 24)],
+            if (title != null) ...[Text(title!, style: UiModeStore.isTown ? Town.maru(32, height: 1.3) : _OnboardingScreenState._big), const SizedBox(height: 24)],
             ...children,
           ],
         ),
@@ -226,10 +234,10 @@ class _Step extends StatelessWidget {
           child: Container(
             height: 56,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: Palette.primary, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: UiModeStore.isTown ? Town.night : Palette.primary, borderRadius: BorderRadius.circular(UiModeStore.isTown ? 18 : 14)),
             child: Text(
               button!,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white),
+              style: UiModeStore.isTown ? Town.maru(18, color: Colors.white) : const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white),
             ),
           ),
         ),
@@ -254,9 +262,9 @@ class _Choice extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         decoration: BoxDecoration(
-          color: selected ? Palette.primarySoft : Palette.paper,
+          color: selected ? (UiModeStore.isTown ? Town.sky : Palette.primarySoft) : Palette.paper,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: selected ? Palette.primary : Palette.line, width: selected ? 2 : 1),
+          border: Border.all(color: selected ? (UiModeStore.isTown ? Town.night : Palette.primary) : Palette.line, width: selected ? 2 : 1),
         ),
         child: child,
       ),

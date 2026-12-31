@@ -35,9 +35,7 @@ class PurchaseService {
       if (_configured) {
         await Purchases.logIn(appUserId).timeout(_connectWait);
       } else {
-        await Purchases.configure(
-          PurchasesConfiguration(AppConfig.revenueCatPublicApiKey)..appUserID = appUserId,
-        ).timeout(_connectWait);
+        await Purchases.configure(PurchasesConfiguration(AppConfig.revenueCatPublicApiKey)..appUserID = appUserId).timeout(_connectWait);
         _configured = true;
       }
       _appUserId = appUserId;

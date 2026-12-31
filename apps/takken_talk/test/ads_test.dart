@@ -21,6 +21,7 @@ void main() {
       'lib/screens/pro_screen.dart',
       'lib/screens/settings_screen.dart',
       ...dartFiles('lib/screens/home').map((f) => f.path),
+      ...dartFiles('lib/screens/town').map((f) => f.path),
       ...dartFiles('lib/screens/learn').map((f) => f.path),
       ...dartFiles('lib/screens/pro').map((f) => f.path),
     ];

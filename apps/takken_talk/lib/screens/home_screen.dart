@@ -8,6 +8,7 @@ import '../widgets/cap_notice.dart';
 import '../widgets/readable.dart';
 import '../widgets/teacher.dart';
 import 'common/parts.dart';
+import 'home/town_invite.dart';
 import 'map_screen.dart';
 import 'pro/analysis_screen.dart';
 import 'pro/mock_screen.dart';
@@ -46,6 +47,7 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const TownInvite(),
                   _Teacher(resume: (home['resume'] as Map?)?.cast<String, dynamic>()),
                   const SizedBox(height: 24),
                   const TodaySection(),
@@ -118,7 +120,12 @@ class _ProTools extends StatelessWidget {
     AppInsights.logEvent('pro_tool_open', parameters: {'tool': 'analysis', 'pro': pro ? 1 : 0});
     final state = AppScope.read(context);
     Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const AnalysisScreen(), settings: const RouteSettings(name: 'pro_analysis')))
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => const AnalysisScreen(),
+            settings: const RouteSettings(name: 'pro_analysis'),
+          ),
+        )
         .then((_) => state.refresh());
   }
 
@@ -126,7 +133,12 @@ class _ProTools extends StatelessWidget {
     AppInsights.logEvent('pro_tool_open', parameters: {'tool': 'mock', 'pro': pro ? 1 : 0});
     final state = AppScope.read(context);
     Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const MockIntroScreen(), settings: const RouteSettings(name: 'pro_mock')))
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => const MockIntroScreen(),
+            settings: const RouteSettings(name: 'pro_mock'),
+          ),
+        )
         .then((_) => state.refresh());
   }
 
@@ -142,14 +154,7 @@ class _ProTools extends StatelessWidget {
           children: [
             _ToolRow(icon: Icons.insights, title: '苦手分析と学習プラン', sub: '科目・論点ごとの正答率と、AI が作る今週のプラン', locked: !pro, onTap: () => _analysis(context)),
             const Divider(height: 1),
-            _ToolRow(
-              key: const ValueKey('home_mock'),
-              icon: Icons.edit_note,
-              title: '模擬試験（4択・50問・2時間）',
-              sub: pro ? '本番と同じ形で、マークシートに塗って解く' : '本番と同じ形で、1回 無料で受けられます',
-              locked: false,
-              onTap: () => _mock(context),
-            ),
+            _ToolRow(key: const ValueKey('home_mock'), icon: Icons.edit_note, title: '模擬試験（4択・50問・2時間）', sub: pro ? '本番と同じ形で、マークシートに塗って解く' : '本番と同じ形で、1回 無料で受けられます', locked: false, onTap: () => _mock(context)),
           ],
         ),
       ),
@@ -178,7 +183,10 @@ class _ToolRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.5, color: Palette.ink)),
+                Text(
+                  title,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.5, color: Palette.ink),
+                ),
                 Text(sub, style: const TextStyle(fontSize: 12, height: 1.5, color: Palette.inkSoft)),
               ],
             ),
@@ -212,7 +220,10 @@ class _Teacher extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(r == null ? 'まずは1問、話しながら' : '続きを話しましょう', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.4, color: Palette.ink)),
+                  Text(
+                    r == null ? 'まずは1問、話しながら' : '続きを話しましょう',
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.4, color: Palette.ink),
+                  ),
                   const SizedBox(height: 2),
                   Text(
                     r == null ? '第1章から始めます' : '第${r['order']}章 ${topic ?? r['title']}',
@@ -229,7 +240,10 @@ class _Teacher extends StatelessWidget {
         FilledButton(
           key: const ValueKey('home_teacher'),
           onPressed: () => _open(context, r?['chapterId'] as String? ?? AppScope.read(context).subjects.firstOrNull?.chapterIds.firstOrNull ?? 'ch01'),
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(56),
+            textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          ),
           child: Text(r == null ? '先生と話す' : '先生と続きを話す'),
         ),
       ],
@@ -307,12 +321,19 @@ class _ChapterTile extends StatelessWidget {
               child: Container(
                 constraints: const BoxConstraints(minHeight: 44),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: const BoxDecoration(border: Border(top: BorderSide(color: Palette.line))),
+                decoration: const BoxDecoration(
+                  border: Border(top: BorderSide(color: Palette.line)),
+                ),
                 child: Row(
                   children: [
                     const Icon(Icons.edit_note, size: 20, color: Palette.primary),
                     const SizedBox(width: 6),
-                    Expanded(child: Text('この章の過去問を解く（$kakomon問）', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.primary))),
+                    Expanded(
+                      child: Text(
+                        'この章の過去問を解く（$kakomon問）',
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Palette.primary),
+                      ),
+                    ),
                     const Icon(Icons.chevron_right, size: 20, color: Palette.primary),
                   ],
                 ),

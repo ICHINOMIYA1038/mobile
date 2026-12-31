@@ -14,52 +14,56 @@ class RelationBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final actors = maps(raw['actors'])
-        .map((a) => _Actor(id: str(a['id']), name: str(a['name']), role: optStr(a['role']), x: (a['x'] as num?)?.toDouble() ?? 0, y: (a['y'] as num?)?.toDouble() ?? 0))
-        .toList();
+    final actors = maps(raw['actors']).map((a) => _Actor(id: str(a['id']), name: str(a['name']), role: optStr(a['role']), x: (a['x'] as num?)?.toDouble() ?? 0, y: (a['y'] as num?)?.toDouble() ?? 0)).toList();
     final ids = {for (final a in actors) a.id};
-    final links = maps(raw['links'])
-        .where((l) => ids.contains(l['from']) && ids.contains(l['to']))
-        .map((l) => _Link(from: str(l['from']), to: str(l['to']), label: str(l['label']), order: (l['order'] as num?)?.toInt(), tone: optStr(l['tone']) ?? 'main'))
-        .toList();
+    final links = maps(
+      raw['links'],
+    ).where((l) => ids.contains(l['from']) && ids.contains(l['to'])).map((l) => _Link(from: str(l['from']), to: str(l['to']), label: str(l['label']), order: (l['order'] as num?)?.toInt(), tone: optStr(l['tone']) ?? 'main')).toList();
     final verdict = optStr(raw['verdict']);
     final base = DefaultTextStyle.of(context).style;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (actors.isNotEmpty)
-          LayoutBuilder(builder: (context, c) {
-            final g = _Geometry(actors, links);
-            final w = math.min(c.maxWidth, 560.0);
-            return Center(
-              child: SizedBox(
-                width: w,
-                height: g.h * w / g.w,
-                child: Semantics(
-                  label: links.map((l) => '${g.byId[l.from]!.name}から${g.byId[l.to]!.name}へ ${l.label}').join('、'),
-                  child: CustomPaint(painter: _RelationPainter(g, base)),
+          LayoutBuilder(
+            builder: (context, c) {
+              final g = _Geometry(actors, links);
+              final w = math.min(c.maxWidth, 560.0);
+              return Center(
+                child: SizedBox(
+                  width: w,
+                  height: g.h * w / g.w,
+                  child: Semantics(
+                    label: links.map((l) => '${g.byId[l.from]!.name}から${g.byId[l.to]!.name}へ ${l.label}').join('、'),
+                    child: CustomPaint(painter: _RelationPainter(g, base)),
+                  ),
                 ),
-              ),
-            );
-          }),
+              );
+            },
+          ),
         if (verdict != null)
           Container(
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
             decoration: BoxDecoration(color: Palette.successSoft, borderRadius: BorderRadius.circular(6)),
             child: Text.rich(
-              TextSpan(children: [
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: Container(
-                    margin: const EdgeInsets.only(right: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    decoration: BoxDecoration(color: Palette.success, borderRadius: BorderRadius.circular(999)),
-                    child: const Text('結論', style: TextStyle(fontSize: fsSub, height: 1.5, color: Colors.white, fontWeight: FontWeight.w700)),
+              TextSpan(
+                children: [
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Container(
+                      margin: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      decoration: BoxDecoration(color: Palette.success, borderRadius: BorderRadius.circular(999)),
+                      child: const Text(
+                        '結論',
+                        style: TextStyle(fontSize: fsSub, height: 1.5, color: Colors.white, fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   ),
-                ),
-                ...numSpans(verdict),
-              ]),
+                  ...numSpans(verdict),
+                ],
+              ),
               style: const TextStyle(fontSize: fsBody, height: 1.7, fontWeight: FontWeight.w700, color: Palette.ink),
             ),
           ),
@@ -85,10 +89,7 @@ typedef _Box = ({double x0, double y0, double x1, double y1});
 
 /// 座標の計算（サイトの geom / placed をそのまま移したもの）
 class _Geometry {
-  _Geometry(this.actors, this.links)
-      : byId = {for (final a in actors) a.id: a},
-        w = (actors.map((a) => a.x).reduce(math.max) + 1) * cw,
-        h = (actors.map((a) => a.y).reduce(math.max) + 1) * ch {
+  _Geometry(this.actors, this.links) : byId = {for (final a in actors) a.id: a}, w = (actors.map((a) => a.x).reduce(math.max) + 1) * cw, h = (actors.map((a) => a.y).reduce(math.max) + 1) * ch {
     _place();
   }
 
@@ -124,9 +125,7 @@ class _Geometry {
   /// ラベルの置き場所。矢印の先・人の箱・先に置いたラベルと重ならない位置を、線に沿ってずらす → 線の横に逃がす の順で探す
   void _place() {
     bool hit(_Box a, _Box b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-    final actorBoxes = [
-      for (final a in actors) (x0: center(a).dx - bw / 2, y0: center(a).dy - bh / 2, x1: center(a).dx + bw / 2, y1: center(a).dy + bh / 2),
-    ];
+    final actorBoxes = [for (final a in actors) (x0: center(a).dx - bw / 2, y0: center(a).dy - bh / 2, x1: center(a).dx + bw / 2, y1: center(a).dy + bh / 2)];
     final taken = <_Box>[];
     for (final l in links) {
       final g = _geom(l);
@@ -135,10 +134,7 @@ class _Geometry {
       final d = g.b - g.a;
       final len = d.distance == 0 ? 1.0 : d.distance;
       final nx = -d.dy / len, ny = d.dx / len;
-      final tips = <_Box>[
-        (x0: g.b.dx - 9, y0: g.b.dy - 9, x1: g.b.dx + 9, y1: g.b.dy + 9),
-        (x0: g.a.dx - 5, y0: g.a.dy - 5, x1: g.a.dx + 5, y1: g.a.dy + 5),
-      ];
+      final tips = <_Box>[(x0: g.b.dx - 9, y0: g.b.dy - 9, x1: g.b.dx + 9, y1: g.b.dy + 9), (x0: g.a.dx - 5, y0: g.a.dy - 5, x1: g.a.dx + 5, y1: g.a.dy + 5)];
       Offset clamp(double x, double y) => Offset(math.min(math.max(x, lw / 2 + 2), w - lw / 2 - 2), math.min(math.max(y, lh / 2 + 2), h - lh / 2 - 2));
       var best = clamp(g.m.dx, g.m.dy);
       search:
@@ -162,15 +158,30 @@ class _RelationPainter extends CustomPainter {
   final _Geometry g;
   final TextStyle base;
 
-  static Color _tone(String t) => switch (t) { 'sub' => Palette.inkFaint, 'ng' => Palette.danger, _ => Palette.primary };
+  static Color _tone(String t) => switch (t) {
+    'sub' => Palette.inkFaint,
+    'ng' => Palette.danger,
+    _ => Palette.primary,
+  };
 
   /// 文字を c を中心に置く（幅 maxW に入らなければ縮める）
   void _text(Canvas canvas, String s, Offset c, TextStyle style, {double? maxW}) {
-    var tp = TextPainter(text: TextSpan(text: s, style: base.merge(style)), textDirection: TextDirection.ltr, maxLines: 1)..layout();
+    var tp = TextPainter(
+      text: TextSpan(text: s, style: base.merge(style)),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
     if (maxW != null && tp.width > maxW) {
       final fs = (style.fontSize ?? 14) * maxW / tp.width;
       tp.dispose();
-      tp = TextPainter(text: TextSpan(text: s, style: base.merge(style.copyWith(fontSize: fs))), textDirection: TextDirection.ltr, maxLines: 1)..layout();
+      tp = TextPainter(
+        text: TextSpan(
+          text: s,
+          style: base.merge(style.copyWith(fontSize: fs)),
+        ),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
     }
     tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
     tp.dispose();
@@ -231,10 +242,13 @@ class _RelationPainter extends CustomPainter {
       final c = _Geometry.center(a);
       final r = RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: _Geometry.bw, height: _Geometry.bh), const Radius.circular(10));
       canvas.drawRRect(r, Paint()..color = Palette.paper);
-      canvas.drawRRect(r, Paint()
-        ..color = Palette.primary
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2);
+      canvas.drawRRect(
+        r,
+        Paint()
+          ..color = Palette.primary
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
       const nameStyle = TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w700, color: Palette.ink);
       if (a.role != null) {
         _text(canvas, a.name, c.translate(0, -11), nameStyle, maxW: _Geometry.bw - 8);
@@ -250,17 +264,30 @@ class _RelationPainter extends CustomPainter {
       final pl = g.labels[i];
       final rect = RRect.fromRectAndRadius(Rect.fromCenter(center: pl.c, width: pl.w, height: _Geometry.lh), const Radius.circular(14));
       canvas.drawRRect(rect, Paint()..color = Palette.paper);
-      canvas.drawRRect(rect, Paint()
-        ..color = switch (l.tone) { 'main' => Palette.primary, 'ng' => Palette.danger, _ => Palette.lineStrong }
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1);
+      canvas.drawRRect(
+        rect,
+        Paint()
+          ..color = switch (l.tone) {
+            'main' => Palette.primary,
+            'ng' => Palette.danger,
+            _ => Palette.lineStrong,
+          }
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
+      );
       final left = pl.c.dx - pl.w / 2;
       if (l.order != null) {
         canvas.drawCircle(Offset(left + 15, pl.c.dy), 9.5, Paint()..color = Palette.primary);
         _text(canvas, '${l.order}', Offset(left + 15, pl.c.dy), const TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white));
       }
       final textW = pl.w - (l.order != null ? 22 : 0) - 12;
-      _text(canvas, l.label, Offset(pl.c.dx + (l.order != null ? 11 : 0), pl.c.dy), const TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w700, color: Palette.ink), maxW: textW);
+      _text(
+        canvas,
+        l.label,
+        Offset(pl.c.dx + (l.order != null ? 11 : 0), pl.c.dy),
+        const TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w700, color: Palette.ink),
+        maxW: textW,
+      );
     }
     canvas.restore();
   }

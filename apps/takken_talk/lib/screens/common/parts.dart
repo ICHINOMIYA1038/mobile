@@ -88,7 +88,8 @@ class LoadError extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  // 小さい画面で文字を大きくしていても、「再試行」まで届くように動かせるようにする
+  Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.all(32),
     child: Column(
       mainAxisSize: MainAxisSize.min,
@@ -110,13 +111,20 @@ class ProBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-    decoration: BoxDecoration(color: Palette.highlightSoft, border: Border.all(color: Palette.highlight), borderRadius: BorderRadius.circular(999)),
+    decoration: BoxDecoration(
+      color: Palette.highlightSoft,
+      border: Border.all(color: Palette.highlight),
+      borderRadius: BorderRadius.circular(999),
+    ),
     child: const Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(Icons.lock, size: 12, color: Palette.warning),
         SizedBox(width: 3),
-        Text('Pro', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.warning)),
+        Text(
+          'Pro',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.warning),
+        ),
       ],
     ),
   );

@@ -16,12 +16,8 @@ import 'package:takken_talk/state/app_state.dart';
 
 const _price = '¥3,000';
 
-Package _package({double price = 3000, String label = _price, IntroductoryPrice? intro}) => Package(
-  r'$rc_monthly',
-  PackageType.monthly,
-  StoreProduct(AppConfig.proProductId, '', 'Pro', price, label, 'JPY', introductoryPrice: intro),
-  const PresentedOfferingContext('default', null, null),
-);
+Package _package({double price = 3000, String label = _price, IntroductoryPrice? intro}) =>
+    Package(r'$rc_monthly', PackageType.monthly, StoreProduct(AppConfig.proProductId, '', 'Pro', price, label, 'JPY', introductoryPrice: intro), const PresentedOfferingContext('default', null, null));
 
 void main() {
   late bool serverPro;
@@ -66,16 +62,25 @@ void main() {
   bool canClose(WidgetTester tester) => tester.widget<PopScope>(find.descendant(of: find.byType(ProScreen), matching: find.byWidgetPredicate((w) => w is PopScope))).canPop;
 
   testWidgets('古いサーバーでは解答数が多くても新しい体験への入口を表示しない', (tester) async {
-    await open(tester, homeData: {'progress': {'seen': 10}});
+    await open(
+      tester,
+      homeData: {
+        'progress': {'seen': 10},
+      },
+    );
     expect(find.text('自分の学習プランを1回体験する'), findsNothing);
   });
 
   testWidgets('価格と購入開始の計測はストアの金額を使い、キャンセルを区別する', (tester) async {
     final previous = Funnel.log;
     final events = <(String, Map<String, Object>?)>[];
-    Funnel.log = (name, {parameters}) async { events.add((name, parameters)); };
+    Funnel.log = (name, {parameters}) async {
+      events.add((name, parameters));
+    };
     addTearDown(() => Funnel.log = previous);
-    PurchaseService.offeringsForTest = () async => Offerings({'default': Offering('default', '', const {}, [_package(price: 2000, label: '¥2,000')])});
+    PurchaseService.offeringsForTest = () async => Offerings({
+      'default': Offering('default', '', const {}, [_package(price: 2000, label: '¥2,000')]),
+    });
     PurchaseService.purchaseForTest = (_) async => throw PurchaseCancelledException();
     await open(tester, priceLabel: '¥2,000');
     expect(find.text(_price), findsNothing);

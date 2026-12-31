@@ -45,13 +45,17 @@ void main() {
         tester.view.physicalSize = const Size(390 * 3, 2000 * 3);
         tester.view.devicePixelRatio = 3;
         addTearDown(tester.view.reset);
-        await tester.pumpWidget(MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: Center(child: SizedBox(width: bodyWidth, child: nativeFigureBody(f))),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: Center(
+                  child: SizedBox(width: bodyWidth, child: nativeFigureBody(f)),
+                ),
+              ),
             ),
           ),
-        ));
+        );
         expect(tester.takeException(), isNull);
       });
     }

@@ -48,9 +48,7 @@ class DailyReminder {
       tz.setLocalLocation(tz.Location('device', [tz.minTime], [0], [tz.TimeZone(offset.inMilliseconds, isDst: false, abbreviation: 'LOCAL')]));
       await _plugin.initialize(
         // 許可は今日の分を初めて終えたときに聞く
-        const InitializationSettings(
-          iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
-        ),
+        const InitializationSettings(iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false)),
         onDidReceiveNotificationResponse: (r) => tapped.value = r.payload,
       );
       final launch = await _plugin.getNotificationAppLaunchDetails();
@@ -112,11 +110,11 @@ class DailyReminder {
   }
 
   /// 予約し直す。起動・アプリに戻ったとき・今日の分を終えたとき・設定を変えたときに呼ぶ
-  Future<void> sync({required bool doneToday, required int size, DateTime? examDate}) async {
+  Future<void> sync({required bool doneToday, required int size, DateTime? examDate, bool town = false, bool recall = false}) async {
     if (!supported) return;
     if (!await isOn()) return cancel();
     final (h, m) = await time();
-    final list = plan(now: DateTime.now(), hour: h, minute: m, doneToday: doneToday, size: size, examDate: examDate);
+    final list = plan(now: DateTime.now(), hour: h, minute: m, doneToday: doneToday, size: size, examDate: examDate, town: town, recall: recall);
     await init();
     try {
       await _plugin.cancelAll();
@@ -138,14 +136,7 @@ class DailyReminder {
   }
 
   /// 鳴らす予定。今日は、まだ終えていなくて時刻が先のときだけ
-  static List<Reminder> plan({
-    required DateTime now,
-    required int hour,
-    required int minute,
-    required bool doneToday,
-    required int size,
-    DateTime? examDate,
-  }) {
+  static List<Reminder> plan({required DateTime now, required int hour, required int minute, required bool doneToday, required int size, DateTime? examDate, bool town = false, bool recall = false}) {
     final minutes = (size * 0.6).round().clamp(1, 99);
     final out = <Reminder>[];
     for (final o in offsets) {
@@ -155,6 +146,11 @@ class DailyReminder {
       // 試験の当日とそのあとは鳴らさない
       if (left != null && left <= 0) continue;
       final lead = left == null ? '' : '試験まであと$left日。';
+      if (town) {
+        // まちがえた問題がある日だけ、そのことを先に言う。休みが続いても責めない
+        out.add(recall && o <= 1 ? Reminder(at, 'もう1回だけ、聞かせてください', '前にまちがえた1問から。きょうは6問です。') : Reminder(at, 'きょうのクイズ、6問です', '$lead先生と話しながら答えます。'));
+        continue;
+      }
       out.add(Reminder(at, '今日の$size問、約$minutes分です', o > 3 ? '$leadまた少しずつ。' : (lead.isEmpty ? '花丸をつなげましょう。' : lead)));
     }
     return out;

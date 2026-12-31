@@ -5,12 +5,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 
 /// 上限で止まった画面から Pro を開く。Pro になって戻ったら onPro で止まっていた送信を戻す。
-Future<void> openProFromCap(
-  BuildContext context, {
-  VoidCallback? onPro,
-  String reason = 'cap',
-  @visibleForTesting Future<void> Function(BuildContext context, String reason)? open,
-}) async {
+Future<void> openProFromCap(BuildContext context, {VoidCallback? onPro, String reason = 'cap', @visibleForTesting Future<void> Function(BuildContext context, String reason)? open}) async {
   final state = AppScope.read(context);
   await (open ?? ((c, r) => ProScreen.show(c, reason: r)))(context, reason);
   if (state.me?['pro'] == true) onPro?.call();

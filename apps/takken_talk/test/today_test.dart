@@ -74,7 +74,11 @@ void main() {
       final afters = <String?>[];
       final api = ApiClient(baseUrl: 'http://test', client: nextServer(afters));
       await api.ensureUser();
-      final study = {'day': '2026-12-07', 'kind': 'daily', 'questions': [q('r1'), q('r2'), q('r3')]};
+      final study = {
+        'day': '2026-12-07',
+        'kind': 'daily',
+        'questions': [q('r1'), q('r2'), q('r3')],
+      };
       final s = (await Today.compose(api, study, day: '2026-12-07', size: 10))!;
       final qs = (s['questions'] as List).cast<Map>();
       expect(qs, hasLength(10));
@@ -89,7 +93,11 @@ void main() {
       final afters = <String?>[];
       final api = ApiClient(baseUrl: 'http://test', client: nextServer(afters, max: 6));
       await api.ensureUser();
-      final study = {'day': '2026-12-07', 'kind': 'starter', 'questions': [q('s1'), q('s2'), q('s3')]};
+      final study = {
+        'day': '2026-12-07',
+        'kind': 'starter',
+        'questions': [q('s1'), q('s2'), q('s3')],
+      };
       final s = (await Today.compose(api, study, day: '2026-12-07', size: 10))!;
       expect(afters.first, 'p1');
       expect((s['questions'] as List), hasLength(6));
@@ -100,7 +108,13 @@ void main() {
       final afters = <String?>[];
       final api = ApiClient(baseUrl: 'http://test', client: nextServer(afters));
       await api.ensureUser();
-      final home = {'study': {'day': '2026-12-07', 'kind': 'daily', 'questions': [q('r1')]}};
+      final home = {
+        'study': {
+          'day': '2026-12-07',
+          'kind': 'daily',
+          'questions': [q('r1')],
+        },
+      };
       final a = (await Today.load(api, home))!;
       a.answers['r1'] = {'answer': true, 'correct': true};
       await a.save();
@@ -109,7 +123,13 @@ void main() {
       expect(afters.length, calls);
       expect(b.answers.keys, ['r1']);
       expect(b.questions, hasLength(10));
-      final c = (await Today.load(api, {'study': {'day': '2026-12-08', 'kind': 'daily', 'questions': [q('r9')]}}))!;
+      final c = (await Today.load(api, {
+        'study': {
+          'day': '2026-12-08',
+          'kind': 'daily',
+          'questions': [q('r9')],
+        },
+      }))!;
       expect(c.answers, isEmpty);
       expect(c.questions.first['id'], 'r9');
       // ホームの3問の途中経過とは別の場所
@@ -165,7 +185,11 @@ void main() {
         final events = [
           {'type': 'graded', 'questionId': 's9', 'answer': true, 'correct': true, 'explanation': '自分で貸すだけなら取引に当たりません。', 'reference': ''},
           {'type': 'text', 'delta': 'そのとおりです。'},
-          {'type': 'done', 'messageId': 'm1', 'turn': {'usedToday': 1, 'capToday': 40}},
+          {
+            'type': 'done',
+            'messageId': 'm1',
+            'turn': {'usedToday': 1, 'capToday': 40},
+          },
         ];
         return http.Response.bytes(utf8.encode(events.map((e) => 'data: ${jsonEncode(e)}\n\n').join()), 200, headers: {'content-type': 'text/event-stream; charset=utf-8'});
       }
@@ -177,7 +201,10 @@ void main() {
     await tester.pumpWidget(
       AppScope(
         state: AppState(api)..home = home,
-        child: MaterialApp(theme: buildTheme(), home: OnboardingScreen(onDone: () => done = true)),
+        child: MaterialApp(
+          theme: buildTheme(),
+          home: OnboardingScreen(onDone: () => done = true),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -226,9 +253,16 @@ void main() {
       'daysToExam': 314,
       'examDate': '2027-10-17',
       'progress': {'seen': 12, 'totalQuestions': 2820},
-      'study': {'day': '2026-12-07', 'kind': 'daily', 'questions': [q('r1'), q('r2')]},
+      'study': {
+        'day': '2026-12-07',
+        'kind': 'daily',
+        'questions': [q('r1'), q('r2')],
+      },
     };
-    final api = ApiClient(baseUrl: 'http://test', client: nextServer([], home: home));
+    final api = ApiClient(
+      baseUrl: 'http://test',
+      client: nextServer([], home: home),
+    );
     await api.ensureUser();
     final state = AppState(api)..home = home;
     await tester.pumpWidget(
@@ -254,7 +288,12 @@ void main() {
     }
     await d.save();
     final nav = tester.state<NavigatorState>(find.byType(Navigator));
-    nav.push(MaterialPageRoute<void>(settings: const RouteSettings(name: 'x'), builder: (_) => const Scaffold()));
+    nav.push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'x'),
+        builder: (_) => const Scaffold(),
+      ),
+    );
     await tester.pumpAndSettle();
     nav.pop();
     await tester.pumpAndSettle();
@@ -316,7 +355,10 @@ void main() {
     await tester.pumpWidget(
       AppScope(
         state: AppState(api)..me = {'pro': true},
-        child: MaterialApp(theme: buildTheme(), home: StudyScreen(draft: d)),
+        child: MaterialApp(
+          theme: buildTheme(),
+          home: StudyScreen(draft: d),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -364,7 +406,7 @@ class _FakeReminder extends DailyReminder {
   Future<bool> setOn(bool v) async => on = v;
 
   @override
-  Future<void> sync({required bool doneToday, required int size, DateTime? examDate}) async => synced.add(doneToday);
+  Future<void> sync({required bool doneToday, required int size, DateTime? examDate, bool town = false, bool recall = false}) async => synced.add(doneToday);
 }
 
 class _CountingPrompter extends ReviewPrompter {

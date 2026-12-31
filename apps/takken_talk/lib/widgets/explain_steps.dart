@@ -52,12 +52,6 @@ class ExplainSteps {
     if (rest.isEmpty && (trap.isNotEmpty || memo.isNotEmpty)) rest.add((trap.isNotEmpty ? trap : memo).removeAt(0));
     String? join(List<String> l) => l.isEmpty ? null : l.join();
     final ref = g.reference.trim();
-    return ExplainSteps(
-      verdict: verdict,
-      conclusion: rest.join(),
-      basis: ref.isEmpty ? null : ref,
-      trap: join(trap),
-      memo: join(memo),
-    );
+    return ExplainSteps(verdict: verdict, conclusion: rest.join(), basis: ref.isEmpty ? null : ref, trap: join(trap), memo: join(memo));
   }
 }

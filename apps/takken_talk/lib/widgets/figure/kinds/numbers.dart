@@ -22,10 +22,12 @@ class NumbersBody extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text.rich(
-                    TextSpan(children: [
-                      TextSpan(text: str(items[i]['label'])),
-                      if (optStr(items[i]['note']) != null) TextSpan(text: '\n', style: subStyle, children: numSpans(items[i]['note'] as String)),
-                    ]),
+                    TextSpan(
+                      children: [
+                        TextSpan(text: str(items[i]['label'])),
+                        if (optStr(items[i]['note']) != null) TextSpan(text: '\n', style: subStyle, children: numSpans(items[i]['note'] as String)),
+                      ],
+                    ),
                     style: bodyStyle.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),

@@ -34,7 +34,9 @@ class MarkOval extends StatelessWidget {
         width: width,
         height: height,
         decoration: ShapeDecoration(
-          shape: StadiumBorder(side: BorderSide(color: border, width: right ? 2.5 : 1.4)),
+          shape: StadiumBorder(
+            side: BorderSide(color: border, width: right ? 2.5 : 1.4),
+          ),
           color: Palette.paper,
         ),
         child: ClipPath(
@@ -44,7 +46,11 @@ class MarkOval extends StatelessWidget {
               Positioned.fill(
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: FractionallySizedBox(widthFactor: t, heightFactor: 1, child: ColoredBox(color: fill.withValues(alpha: 0.92))),
+                  child: FractionallySizedBox(
+                    widthFactor: t,
+                    heightFactor: 1,
+                    child: ColoredBox(color: fill.withValues(alpha: 0.92)),
+                  ),
                 ),
               ),
               Center(
@@ -52,12 +58,7 @@ class MarkOval extends StatelessWidget {
                 child: Text(
                   '$n',
                   textScaler: TextScaler.noScaling,
-                  style: TextStyle(
-                    fontSize: height * 0.55,
-                    fontWeight: FontWeight.w700,
-                    color: t > 0.5 ? Colors.white : (right ? Palette.success : Palette.inkSoft),
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+                  style: TextStyle(fontSize: height * 0.55, fontWeight: FontWeight.w700, color: t > 0.5 ? Colors.white : (right ? Palette.success : Palette.inkSoft), fontFeatures: const [FontFeature.tabularFigures()]),
                 ),
               ),
             ],
@@ -75,7 +76,10 @@ class MarkOval extends StatelessWidget {
         onTap: onTap,
         customBorder: const StadiumBorder(),
         // 押せる範囲は 44pt 以上
-        child: Padding(padding: EdgeInsets.symmetric(horizontal: 2, vertical: (44 - height) / 2), child: oval),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 2, vertical: (44 - height) / 2),
+          child: oval,
+        ),
       ),
     );
   }
@@ -93,33 +97,36 @@ class MarkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(color: current ? Palette.highlightSoft : null, borderRadius: BorderRadius.circular(6)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Semantics(
-              button: onNumber != null,
-              label: '問$no${flagged ? ' 見直し' : ''}',
-              excludeSemantics: true,
-              child: InkWell(
-                key: ValueKey('mark_no_$no'),
-                onTap: onNumber,
-                borderRadius: BorderRadius.circular(6),
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Text('$no', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: choice == null ? Palette.danger : Palette.ink, fontFeatures: const [FontFeature.tabularFigures()])),
-                      if (flagged) const Positioned(right: 2, top: 4, child: Icon(Icons.flag, size: 13, color: Palette.warning)),
-                    ],
+    decoration: BoxDecoration(color: current ? Palette.highlightSoft : null, borderRadius: BorderRadius.circular(6)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          button: onNumber != null,
+          label: '問$no${flagged ? ' 見直し' : ''}',
+          excludeSemantics: true,
+          child: InkWell(
+            key: ValueKey('mark_no_$no'),
+            onTap: onNumber,
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Text(
+                    '$no',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: choice == null ? Palette.danger : Palette.ink, fontFeatures: const [FontFeature.tabularFigures()]),
                   ),
-                ),
+                  if (flagged) const Positioned(right: 2, top: 4, child: Icon(Icons.flag, size: 13, color: Palette.warning)),
+                ],
               ),
             ),
-            for (var i = 1; i <= 4; i++) MarkOval(key: ValueKey('mark_${no}_$i'), n: i, marked: choice == i, onTap: onMark == null ? null : () => onMark!(i)),
-          ],
+          ),
         ),
-      );
+        for (var i = 1; i <= 4; i++) MarkOval(key: ValueKey('mark_${no}_$i'), n: i, marked: choice == i, onTap: onMark == null ? null : () => onMark!(i)),
+      ],
+    ),
+  );
 }

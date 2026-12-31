@@ -25,9 +25,7 @@ List<String> strs(Object? v) => v is List ? v.map(str).toList() : const [];
 
 // ---- 数字を太字に（サイトの src/lib/figureText.ts の splitNumbers と同じ式） ----
 
-final _num = RegExp(
-  r'((?:[0-9０-９]+(?:[,，.．][0-9０-９]+)*|[一二三四五六七八九十百千]+)(?:\s*(?:分の|/)\s*[0-9０-９一二三四五六七八九十]+)?\s*(?:万円|億円|円|万|%|％|割|倍|年|か月|ヶ月|カ月|月|週間|日|時間|人|㎡|平方メートル|ha|m|メートル|階|戸|区画|回)(?:以上|以下|超|未満|以内)?)',
-);
+final _num = RegExp(r'((?:[0-9０-９]+(?:[,，.．][0-9０-９]+)*|[一二三四五六七八九十百千]+)(?:\s*(?:分の|/)\s*[0-9０-９一二三四五六七八九十]+)?\s*(?:万円|億円|円|万|%|％|割|倍|年|か月|ヶ月|カ月|月|週間|日|時間|人|㎡|平方メートル|ha|m|メートル|階|戸|区画|回)(?:以上|以下|超|未満|以内)?)');
 
 /// 文の中の覚えるべき数字（金額・期間・割合など）だけ太字にした span の列
 List<InlineSpan> numSpans(String s) {
@@ -35,7 +33,12 @@ List<InlineSpan> numSpans(String s) {
   var last = 0;
   for (final m in _num.allMatches(s)) {
     if (m.start > last) out.add(TextSpan(text: s.substring(last, m.start)));
-    out.add(TextSpan(text: m.group(0), style: const TextStyle(fontWeight: FontWeight.w700, color: Palette.ink)));
+    out.add(
+      TextSpan(
+        text: m.group(0),
+        style: const TextStyle(fontWeight: FontWeight.w700, color: Palette.ink),
+      ),
+    );
     last = m.end;
   }
   if (last < s.length) out.add(TextSpan(text: s.substring(last)));
@@ -50,7 +53,11 @@ class NumText extends StatelessWidget {
   final TextAlign? textAlign;
 
   @override
-  Widget build(BuildContext context) => Text.rich(TextSpan(children: numSpans(text)), style: style, textAlign: textAlign);
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(children: numSpans(text)),
+    style: style,
+    textAlign: textAlign,
+  );
 }
 
 // ---- できる／できない を ✓ / ✕ に（サイトの src/lib/figureValue.ts の cellTone と同じ判定） ----
@@ -83,21 +90,30 @@ List<InlineSpan> valueSpans(String v) {
   if (c.tone == null) return numSpans(v);
   final color = c.tone! ? Palette.success : Palette.danger;
   return [
-    TextSpan(text: '${c.tone! ? '✓' : '✕'} ${c.head}', style: TextStyle(fontWeight: FontWeight.w700, color: color)),
+    TextSpan(
+      text: '${c.tone! ? '✓' : '✕'} ${c.head}',
+      style: TextStyle(fontWeight: FontWeight.w700, color: color),
+    ),
     if (c.rest.isNotEmpty) TextSpan(text: '\n', style: subStyle, children: numSpans(c.rest)),
   ];
 }
 
 /// 「どちらも」「すべて」の小さな札（文の頭に置く）
 WidgetSpan allChip(String label) => WidgetSpan(
-      alignment: PlaceholderAlignment.middle,
-      child: Container(
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 7),
-        decoration: BoxDecoration(border: Border.all(color: Palette.lineStrong), borderRadius: BorderRadius.circular(999)),
-        child: Text(label, style: const TextStyle(fontSize: fsSub, height: 1.5, color: Palette.inkSoft, fontWeight: FontWeight.w400)),
-      ),
-    );
+  alignment: PlaceholderAlignment.middle,
+  child: Container(
+    margin: const EdgeInsets.only(right: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 7),
+    decoration: BoxDecoration(
+      border: Border.all(color: Palette.lineStrong),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      label,
+      style: const TextStyle(fontSize: fsSub, height: 1.5, color: Palette.inkSoft, fontWeight: FontWeight.w400),
+    ),
+  ),
+);
 
 /// 横線で区切った縦の並び（最後の下には線を引かない）
 class Ruled extends StatelessWidget {
@@ -107,10 +123,17 @@ class Ruled extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < children.length; i++)
-            i == children.length - 1 ? children[i] : DecoratedBox(decoration: BoxDecoration(border: Border(bottom: BorderSide(color: color))), child: children[i]),
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (var i = 0; i < children.length; i++)
+        i == children.length - 1
+            ? children[i]
+            : DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: color)),
+                ),
+                child: children[i],
+              ),
+    ],
+  );
 }

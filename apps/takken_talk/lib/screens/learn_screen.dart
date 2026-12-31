@@ -18,6 +18,7 @@ import 'common/parts.dart';
 import 'learn/chapter_sheet.dart';
 import 'learn/learn_models.dart';
 import 'learn/message_report.dart';
+import 'town/town_data.dart';
 
 /// 章ごとに AI の先生と話して学ぶ画面（サイトの /takken/learn/[chapter]）。
 /// 先生の返答は、本文・○×カード・図・選択肢が届いた順に並ぶ。カードはその場で答えられる。
@@ -190,14 +191,7 @@ class _LearnScreenState extends State<LearnScreen> {
       } else if (_items.isEmpty && widget.opening?['question'] is Map) {
         setState(() {
           _openingShown = true;
-          _items.add(
-            AssistantItem(
-              segments: [
-                TextSeg(widget.opening!['text'] as String? ?? ''),
-                QuestionSeg(PublicQuestion.fromJson((widget.opening!['question'] as Map).cast<String, dynamic>())),
-              ],
-            ),
-          );
+          _items.add(AssistantItem(segments: [TextSeg(widget.opening!['text'] as String? ?? ''), QuestionSeg(PublicQuestion.fromJson((widget.opening!['question'] as Map).cast<String, dynamic>()))]));
         });
       } else if (_items.isEmpty) {
         unawaited(_send({'start': true}));
@@ -251,7 +245,11 @@ class _LearnScreenState extends State<LearnScreen> {
     // 選択肢が出ているときは、それに答えてもらうのが先
     if (_openChoices != null) {
       if (_lastGrade == 'wrong') return const [_Quick('どこが違ったか教えて'), _Quick('もう一度説明して')];
-      if (_lastGrade == 'right') return [...(_pace == 'drill' ? [more, ...next] : [...next, more]).take(2), ...kakomon];
+      if (_lastGrade == 'right')
+        return [
+          ...(_pace == 'drill' ? [more, ...next] : [...next, more]).take(2),
+          ...kakomon,
+        ];
       return [const _Quick('もう少しかみくだいて'), ...kakomon];
     }
     final chapterDone = all.isNotEmpty && all.every((p) => _taught.contains(p.id) && p.questionIds.every(_answered.contains));
@@ -273,7 +271,10 @@ class _LearnScreenState extends State<LearnScreen> {
     } else {
       out = [...next, const _Quick('○×を出して'), const _Quick('今どのくらい？')];
     }
-    return [...[...done, ...out].take(3), ...kakomon];
+    return [
+      ...[...done, ...out].take(3),
+      ...kakomon,
+    ];
   }
 
   // ---------- 送る ----------
@@ -368,6 +369,8 @@ class _LearnScreenState extends State<LearnScreen> {
       case 'done':
         reply.id = e['messageId'] as String? ?? reply.id;
         state.applyTurn(e['turn'] as Map<String, dynamic>?);
+        // 短い会話の画面に切り替えても、ここで進めた章の続きから始まるようにする
+        if (state.api.userId case final userId? when chapter != null) unawaited(TownPlace.set(userId, chapter.id));
       case 'error':
         reply.error = e['message'] as String? ?? '返答を作れませんでした。もう一度送ってください。';
     }
@@ -694,7 +697,13 @@ class _LearnScreenState extends State<LearnScreen> {
                   glossary: _glossary,
                   style: const TextStyle(fontSize: 16, height: 1.8, color: Palette.ink),
                 ),
-        QuestionSeg() => QuestionCard(question: s.question, graded: s.graded, disabled: !_canSend, onAnswer: (a) => _answer(s, a), shownOn: 'learn', glossary: _glossary,
+        QuestionSeg() => QuestionCard(
+          question: s.question,
+          graded: s.graded,
+          disabled: !_canSend,
+          onAnswer: (a) => _answer(s, a),
+          shownOn: 'learn',
+          glossary: _glossary,
           // 初回は、○×の札が最初の画面に収まるように、出典の年度と「あとで復習」を出さない
           showBookmark: !_first,
           showOrigin: !_first,

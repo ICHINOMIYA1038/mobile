@@ -37,13 +37,7 @@ ThemeData buildTheme() {
     colorScheme: scheme,
     useMaterial3: true,
     scaffoldBackgroundColor: Palette.desk,
-    appBarTheme: const AppBarTheme(
-      centerTitle: false,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      backgroundColor: Palette.desk,
-      foregroundColor: Palette.ink,
-    ),
+    appBarTheme: const AppBarTheme(centerTitle: false, elevation: 0, scrolledUnderElevation: 0, backgroundColor: Palette.desk, foregroundColor: Palette.ink),
     cardTheme: const CardThemeData(
       elevation: 0,
       margin: EdgeInsets.zero,

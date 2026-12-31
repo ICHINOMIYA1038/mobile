@@ -31,7 +31,7 @@ void main() {
       await prefs.setString('ps_user_id', _proUser);
       final state = AppState(ApiClient());
       await Today.markOnboarded(); // 初回の画面（試験日・1日の量・1問目）は飛ばす
-    await tester.pumpWidget(AppScope(state: state, child: const App()));
+      await tester.pumpWidget(AppScope(state: state, child: const App()));
       await state.init();
       await settle(tester, 4);
       expect(state.me?['pro'], isTrue);
@@ -39,7 +39,12 @@ void main() {
       // 本物の模擬試験を始め、制限時間だけ 8 秒に縮める（採点はサーバーで本物）
       final exam = await state.api.startMock4();
       final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
-      nav.push(MaterialPageRoute<void>(builder: (_) => MockExamScreen(exam: {...exam, 'seconds': 8}), settings: const RouteSettings(name: 'pro_mock_exam')));
+      nav.push(
+        MaterialPageRoute<void>(
+          builder: (_) => MockExamScreen(exam: {...exam, 'seconds': 8}),
+          settings: const RouteSettings(name: 'pro_mock_exam'),
+        ),
+      );
       await settle(tester, 2);
       await tester.tap(find.byKey(const ValueKey('mock_opt_1')));
       await settle(tester, 1);

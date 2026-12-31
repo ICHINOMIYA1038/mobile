@@ -8,6 +8,7 @@ import '../config.dart';
 import '../daily_reminder.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import '../ui_mode.dart';
 import '../widgets/readable.dart';
 import 'common/parts.dart';
 import 'common/reminder_sheet.dart';
@@ -246,6 +247,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const _Heading('ホームの画面'),
+              ValueListenableBuilder(
+                valueListenable: UiModeStore.mode,
+                // 横に2つ並ぶ切り替えなので、文字は 1.5 倍までにする（それ以上は小さい iPhone で右にはみ出す）
+                builder: (context, mode, _) => MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.5,
+                  child: SegmentedButton<UiMode>(
+                    segments: const [
+                      ButtonSegment(value: UiMode.town, icon: Icon(Icons.chat_bubble_outline), label: Text('短い会話')),
+                      ButtonSegment(value: UiMode.classic, icon: Icon(Icons.forum_outlined), label: Text('これまで')),
+                    ],
+                    selected: {mode ?? UiMode.classic},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (s) => UiModeStore.set(s.first, from: 'settings'),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+                child: Text('学習の記録は同じです。いつでも切り替えられます。', style: small),
+              ),
               const _Heading('試験日'),
               Card(
                 child: ListTile(
@@ -281,8 +303,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ListTile(
                           minTileHeight: 52,
                           leading: const Icon(Icons.schedule, color: Palette.primary),
-                          title: Text(hhmm(_remindAt.$1, _remindAt.$2), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
-                          trailing: const Text('変える', style: TextStyle(color: Palette.primary, fontWeight: FontWeight.w600)),
+                          title: Text(
+                            hhmm(_remindAt.$1, _remindAt.$2),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
+                          ),
+                          trailing: const Text(
+                            '変える',
+                            style: TextStyle(color: Palette.primary, fontWeight: FontWeight.w600),
+                          ),
                           onTap: _pickRemindTime,
                         ),
                       ],
@@ -350,8 +378,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: ListTile(
                   minTileHeight: 52,
                   leading: const Icon(Icons.workspace_premium_outlined, color: Palette.primary),
-                  title: Text(state.me?['pro'] == true ? 'Pro（1日${state.me?['proCap'] ?? ''}回まで）' : '広告をなくす・AI と話せる回数を増やす',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  title: Text(state.me?['pro'] == true ? 'Pro（1日${state.me?['proCap'] ?? ''}回まで）' : '広告をなくす・AI と話せる回数を増やす', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => ProScreen.show(context, reason: 'settings'),
                 ),
@@ -377,17 +404,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
 
               const SizedBox(height: 20),
-              Card(
-                child: Column(
-                  children: [
-                    _LinkTile('プライバシーポリシー', AppConfig.privacyPolicyUrl),
-                    const Divider(height: 1),
-                    _LinkTile('利用規約', AppConfig.termsUrl),
-                    const Divider(height: 1),
-                    _LinkTile('サポート', AppConfig.supportUrl),
-                  ],
-                ),
-              ),
+              Card(child: Column(children: [_LinkTile('プライバシーポリシー', AppConfig.privacyPolicyUrl), const Divider(height: 1), _LinkTile('利用規約', AppConfig.termsUrl), const Divider(height: 1), _LinkTile('サポート', AppConfig.supportUrl)])),
             ],
           ),
         ),
