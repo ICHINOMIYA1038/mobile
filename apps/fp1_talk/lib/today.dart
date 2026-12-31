@@ -198,6 +198,15 @@ class Today {
     return true;
   }
 
+  /// 「今日の N 問」を終えたお祝いを、その日にもう出したか。初めてなら true（出してよい）
+  static Future<bool> markCheered(String userId, String day) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'fp1_today_cheered_$userId';
+    if (prefs.getString(key) == day) return false;
+    await prefs.setString(key, day);
+    return true;
+  }
+
   /// 続けた日数。今日か昨日から数える（今日がまだでも、昨日までの続きは切らない）
   static int streak(List<String> days, String today) {
     final set = days.toSet();

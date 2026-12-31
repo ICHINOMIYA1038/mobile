@@ -79,13 +79,15 @@ class _RootState extends State<_Root> {
     final (items, _) = Today.kisoProgress(state.items);
     // もう解いたことのある人（前の版から使っている人）には出さない
     final fresh = seen == 0 && items == 0 && home['resume'] == null;
+    // 本試験形式の記録を読めなかったときは、解いたことがあるかが分からない。初めての人と決めつけず、次に開いたときに決め直す
+    final unknown = fresh && state.items == null;
     var show = false;
     try {
-      show = fresh && !await Today.onboarded();
+      show = fresh && !unknown && !await Today.onboarded();
       if (!fresh) await Today.markOnboarded();
     } catch (_) {}
     // 新しい画面で始まるのは、初めて開いた人だけ。前からの人は元の画面のまま
-    await UiModeStore.decide(newcomer: show, off: home['town'] == false);
+    await UiModeStore.decide(newcomer: show, off: home['town'] == false, keep: !unknown);
     if (mounted) {
       setState(() {
         _onboarding = show;
@@ -171,6 +173,8 @@ class _ShellState extends State<Shell> {
     super.initState();
     Shell._live = this;
     DailyReminder.instance.tapped.addListener(_openFromNotification);
+    // 画面を切り替えたら、通知の文もその画面の物に予約し直す
+    UiModeStore.mode.addListener(_resyncReminder);
     // 開くたびに毎日の通知を予約し直す（その日に終えたら鳴らさない・休みが続けば週1回に）
     _lifecycle = AppLifecycleListener(onResume: () => syncReminder(AppScope.read(context)));
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -184,8 +188,13 @@ class _ShellState extends State<Shell> {
   void dispose() {
     if (Shell._live == this) Shell._live = null;
     DailyReminder.instance.tapped.removeListener(_openFromNotification);
+    UiModeStore.mode.removeListener(_resyncReminder);
     _lifecycle.dispose();
     super.dispose();
+  }
+
+  void _resyncReminder() {
+    if (mounted) syncReminder(AppScope.read(context));
   }
 
   /// 毎日の通知を押したら、ホームに戻して今日の N 問を開く

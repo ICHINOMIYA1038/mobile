@@ -225,7 +225,7 @@ class PassBar extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '黄色は、合格の基準の6割以上（基礎編は$low問から）',
+                '黄色は6割（$low問）から。合否は応用編との合計で決まります',
                 textAlign: TextAlign.right,
                 style: const TextStyle(fontSize: 12, height: 1.4, color: Palette.inkSoft),
               ),
@@ -280,7 +280,7 @@ class ScoreCard extends StatelessWidget {
           const SizedBox(height: 10),
           PassBar(score: score),
           const SizedBox(height: 8),
-          const Text('基礎編（四答択一50問）について、学習の進みから出した目安です。実際の得点ではありません。復習の時期が来た論点の分は下がります。', style: TextStyle(fontSize: 12, height: 1.6, color: Palette.inkSoft)),
+          const Text('基礎編（四答択一50問）について、会話で答えた論点から出した目安です。実際の得点ではありません。復習の時期が来た論点の分は下がります。', style: TextStyle(fontSize: 12, height: 1.6, color: Palette.inkSoft)),
           if (onAbout != null)
             Align(
               alignment: Alignment.centerLeft,
@@ -288,7 +288,7 @@ class ScoreCard extends StatelessWidget {
                 key: const ValueKey('town_score'),
                 style: TextButton.styleFrom(padding: EdgeInsets.zero),
                 onPressed: onAbout,
-                child: const Text('科目ごとの数と、数字の出し方'),
+                child: const Text('分野ごとの数と、数字の出し方'),
               ),
             ),
         ],

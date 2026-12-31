@@ -271,7 +271,7 @@ class _TownTalkScreenState extends State<TownTalkScreen> {
     final d = _day;
     if (d == null || d.day == jstDay()) return;
     final state = AppScope.read(context);
-    await state.refreshQuietly();
+    await state.refreshQuietly(light: true);
     final userId = state.api.userId;
     final day = (state.home?['study'] as Map?)?['day'] as String?;
     if (userId == null || day == null || day == d.day) return;

@@ -71,6 +71,7 @@ class TownHomeScreen extends StatefulWidget {
 class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
   TownDay? _day;
   List<String> _doneDays = const [];
+  bool _openingToday = false;
   String? _place;
   String? _loadedFor;
   ModalRoute<void>? _route;
@@ -216,7 +217,7 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('科目ごとの数', style: Town.maru(18)),
+                  Text('分野ごとの数', style: Town.maru(18)),
                   const SizedBox(height: 6),
                   for (final (i, r) in score.rows.indexed)
                     Semantics(
@@ -440,14 +441,35 @@ class _TownHomeScreenState extends State<TownHomeScreen> with RouteAware {
     AppInsights.logEvent('town_more', parameters: {'item': v});
     switch (v) {
       case 'today':
-        final d = await loadToday(state).catchError((_) => null);
+        // 読み込みを待つ間にもう一度押されても、解く画面を 2 枚重ねない
+        if (_openingToday) return;
+        setState(() => _openingToday = true);
+        final messenger = ScaffoldMessenger.of(context);
+        // 初回は問題の読み込みに数秒かかる。押せたことが分かるように出す
+        messenger.showSnackBar(const SnackBar(content: Text('今日の問題を用意しています'), duration: Duration(seconds: 20)));
+        TodaySession? d;
+        try {
+          d = await loadToday(state);
+        } catch (_) {
+          d = null;
+        } finally {
+          messenger.hideCurrentSnackBar();
+          if (mounted) setState(() => _openingToday = false);
+        }
         if (!context.mounted) return;
         if (d == null) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('今日の問題を読み込めませんでした')));
           return;
         }
         await openToday(context, d);
+        // 終えていれば、その日に花丸を付ける（これまでのホームと同じ記録）。お祝いは結果の画面で済んでいる
+        if ((await TodaySession.stored(d.userId, d.day))?.complete ?? false) {
+          await Today.markDone(d.userId, d.day);
+          await Today.markCheered(d.userId, d.day);
+        }
         await state.refreshQuietly();
+        await syncReminder(state);
+        if (mounted) _load();
       case 'items':
         Shell.select(context, 1);
       case 'mock':

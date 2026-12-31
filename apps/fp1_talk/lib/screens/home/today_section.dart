@@ -109,7 +109,9 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
     await _load();
     final d = _session;
     if (!mounted || d == null || !d.complete) return;
-    if (await Today.markDone(d.userId, d.day)) {
+    final first = await Today.markDone(d.userId, d.day);
+    // きょうのクイズを先に終えた日は花丸がもう付いている。その日でも、今日の N 問を終えた最初の1回は祝う
+    if (await Today.markCheered(d.userId, d.day) || first) {
       _pendingWin = true;
       final done = await Today.doneDays(d.userId);
       if (mounted) setState(() => _done = done);
@@ -243,11 +245,15 @@ class _TodaySectionState extends State<TodaySection> with RouteAware {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          // 大きな文字では、右の「四答択一・約15分」を次の行に回す（小さい iPhone で右にはみ出すため）
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: 12,
+            runSpacing: 2,
             children: [
-              // 大きな文字でも見出しは 1 行に（「今日の10 / 問」と折れると、下の「解き始める」が広告に隠れる）
-              Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('今日の$n問', style: title, maxLines: 1))),
+              // 見出しは 1 行に（「今日の10 / 問」と折れないように）
+              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('今日の$n問', style: title, maxLines: 1)),
               if (answered > 0)
                 Text('$answered / $n', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Palette.primary))
               else
@@ -477,10 +483,11 @@ class _Round extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 12,
           children: [
             const Text('基礎編 1周目', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.ink)),
-            const Spacer(),
             Text('${_n(math.min(seen, total))} / ${_n(total)}問', style: const TextStyle(fontSize: 13, color: Palette.inkSoft, fontFeatures: [FontFeature.tabularFigures()])),
           ],
         ),

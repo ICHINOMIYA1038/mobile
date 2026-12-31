@@ -112,11 +112,11 @@ class DailyReminder {
   }
 
   /// 予約し直す。起動・アプリに戻ったとき・今日の分を終えたとき・設定を変えたときに呼ぶ
-  Future<void> sync({required bool doneToday, required int size, DateTime? examDate, bool town = false, bool recall = false}) async {
+  Future<void> sync({required bool doneToday, required int size, DateTime? examDate, bool town = false, bool recall = false, bool recallTomorrow = false}) async {
     if (!supported) return;
     if (!await isOn()) return cancel();
     final (h, m) = await time();
-    final list = plan(now: DateTime.now(), hour: h, minute: m, doneToday: doneToday, size: size, examDate: examDate, town: town, recall: recall);
+    final list = plan(now: DateTime.now(), hour: h, minute: m, doneToday: doneToday, size: size, examDate: examDate, town: town, recall: recall, recallTomorrow: recallTomorrow);
     await init();
     try {
       await _plugin.cancelAll();
@@ -147,6 +147,7 @@ class DailyReminder {
     DateTime? examDate,
     bool town = false,
     bool recall = false,
+    bool recallTomorrow = false,
   }) {
     // 四答択一は1問 約1分半（today.dart の Today.minutes と同じ）
     final minutes = (size * 1.5).round().clamp(1, 99);
@@ -160,7 +161,7 @@ class DailyReminder {
       final lead = left == null ? '' : '試験まであと$left日。';
       if (town) {
         // 新しい画面の人には「きょうのクイズ」で知らせる。まちがえた問題がある日だけ、そのことを先に言う。休みが続いても責めない
-        out.add(recall && o <= 1 ? Reminder(at, 'もう1回だけ、聞かせてください', '前にまちがえた1問から。きょうは6問です。') : Reminder(at, 'きょうのクイズ、6問です', '$lead先生と話しながら答えます。'));
+        out.add((o == 0 ? recall : o == 1 && (recall || recallTomorrow)) ? Reminder(at, 'もう1回だけ、聞かせてください', '前にまちがえた1問から。きょうは6問です。') : Reminder(at, 'きょうのクイズ、6問です', '$lead先生と話しながら答えます。'));
         continue;
       }
       out.add(Reminder(at, '今日の$size問、約$minutes分です', o > 3 ? '$leadまた少しずつ。' : (lead.isEmpty ? '花丸をつなげましょう。' : lead)));

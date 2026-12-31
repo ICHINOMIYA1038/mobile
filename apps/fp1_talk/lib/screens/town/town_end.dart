@@ -44,7 +44,7 @@ class _TownEndScreenState extends State<TownEndScreen> {
     final state = AppScope.read(context);
     final userId = state.api.userId;
     // つながっているのに返事が来ないとき、読み込みの輪のまま待たせない（遅れたら「読み直す」の知らせを出す）
-    final fresh = await state.refreshQuietly().timeout(const Duration(seconds: 6), onTimeout: () => false);
+    final fresh = await state.refreshQuietly(light: true).timeout(const Duration(seconds: 6), onTimeout: () => false);
     if (userId != null) await Today.markDone(userId, widget.day.day);
     if (!mounted) return;
     setState(() {
@@ -71,7 +71,7 @@ class _TownEndScreenState extends State<TownEndScreen> {
     if (_retrying) return;
     setState(() => _retrying = true);
     final state = AppScope.read(context);
-    final fresh = await state.refreshQuietly();
+    final fresh = await state.refreshQuietly(light: true);
     if (!mounted) return;
     setState(() {
       _retrying = false;

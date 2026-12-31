@@ -58,7 +58,8 @@ void main() {
       await press(t, find.text('もらえる'));
       await wait(t, 300);
       final finish = find.byKey(const ValueKey('town_finish'));
-      for (var i = 1; i <= TownDay.goal; i++) {
+      // 数に入らない返事（ヒントなど）が挟まることがあるので、終えるボタンが出るまで多めに回す
+      for (var i = 1; i <= TownDay.goal + 4; i++) {
         await until(t, () => !has(find.text('考えています')) && (has(find.text('わからない')) || has(find.text('○ 正しい')) || has(find.text('つぎへ')) || has(finish)));
         await shot(t, '02_talk$i');
         if (has(finish)) break;
@@ -96,10 +97,11 @@ void main() {
       await press(t, find.byKey(const ValueKey('building_ch01')));
       await wait(t, 800);
       await shot(t, '07_building');
-      await t.tapAt(const Offset(180, 90));
-      await wait(t, 600);
-      await t.pageBack();
-      await wait(t, 600);
+      // 小さい画面・大きい文字ではシートが画面いっぱいになり、外側を押して閉じられない。ホームに戻るまで「戻る」をくり返す
+      for (var i = 0; i < 3 && find.byKey(const ValueKey('town_more')).evaluate().isEmpty; i++) {
+        await t.binding.handlePopRoute();
+        await wait(t, 600);
+      }
       await t.ensureVisible(find.byKey(const ValueKey('town_more')));
       await t.pump();
       await press(t, find.byKey(const ValueKey('town_more')));

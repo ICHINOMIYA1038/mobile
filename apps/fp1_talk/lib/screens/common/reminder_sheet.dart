@@ -18,12 +18,16 @@ Future<void> syncReminder(AppState state, {DateTime? examDate}) async {
   if (userId == null) return;
   try {
     final home = state.home;
-    final day = ((home?['study'] as Map?)?['day'] as String?) ?? jstDay();
+    // 裏に残って日付が変わった直後は、ホームの値がきのうのまま。きのうの「終えた」で今日の通知を消さない
+    final today = jstDay();
+    final served = (home?['study'] as Map?)?['day'] as String?;
+    final day = served != null && served.compareTo(today) > 0 ? served : today;
     var done = (await Today.doneDays(userId)).contains(day);
     if (!done) done = (await TodaySession.stored(userId, day))?.complete ?? false;
     final town = UiModeStore.isTown ? await TownDay.load(userId, day, const {}) : null;
-    final recall = (home?['study'] as Map?)?['recall'] != null || (town?.wrong.isNotEmpty ?? false);
-    await DailyReminder.instance.sync(town: town != null, recall: recall, doneToday: done, size: await Today.size(), examDate: examDate ?? DateTime.tryParse(home?['examDate'] as String? ?? ''));
+    // 聞き直すのは次の日から。きょうまちがえた分は、あしたの通知だけに映す
+    final recall = served == day && (home?['study'] as Map?)?['recall'] != null;
+    await DailyReminder.instance.sync(town: town != null, recall: recall, recallTomorrow: town?.wrong.isNotEmpty ?? false, doneToday: done, size: await Today.size(), examDate: examDate ?? DateTime.tryParse(home?['examDate'] as String? ?? ''));
   } catch (_) {
     // 通知が無くても学習はできる
   }

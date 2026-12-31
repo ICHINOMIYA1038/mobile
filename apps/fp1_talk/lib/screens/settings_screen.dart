@@ -226,6 +226,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // 新しい画面を止めている間は、押しても変わらないので出さない
+              if (!UiModeStore.off) ...[
               const _Heading('ホームの画面'),
               ValueListenableBuilder(
                 valueListenable: UiModeStore.mode,
@@ -247,6 +249,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
                 child: Text('学習の記録は同じです。いつでも切り替えられます。', style: small),
               ),
+              ],
               const _Heading('試験日'),
               Card(
                 child: ListTile(

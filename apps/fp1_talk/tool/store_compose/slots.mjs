@@ -6,6 +6,33 @@
 // 数字は教材から数えたもの（2026-10-23。過去問 710問 = 2023年5月〜2026年9月の11回、○× 2,881問、図解 480枚）。教材が増えたら直す。
 
 export const slots = [
+  // 2.0 の新しい画面「きょうのクイズ」（2026-12-31 撮影。初めての人が最初に見る画面なので、先頭の 3 枚にする）
+  // ストアに出す 10 枚と順番は docs/store-listing.md「4-3」。01_today・04_result・07_hero は 2.0 では出さない（合成はする）
+  {
+    id: '20_quiz',
+    bg: 'gold',
+    badge: '*2027*年1月試験対応',
+    head: ['先生が[1問ずつ]', '聞いてくれる'],
+    sub: '答えは、ボタンを押すだけ',
+    iphone: { raw: 'town_first.png', zoom: { x: 'center', y: 2560, w: 1200, crop: [40, 2290, 1240, 220] } },
+    ipad: { raw: 'town_first.png', zoom: { x: 'auto', y: 'auto', crop: [360, 2385, 1344, 166] } },
+  },
+  {
+    id: '21_reply',
+    bg: 'navy',
+    head: ['答えたら、', '[すぐ]理由がわかる'],
+    sub: '先生が短く返してくれる',
+    iphone: { raw: 'town_reply.png', zoom: { x: 'center', y: 1540, w: 1200, crop: [40, 770, 1240, 480] } }, // 先生の顔にかぶせない
+    ipad: { raw: 'town_reply.png', zoom: { x: 'auto', y: 1420, crop: [372, 575, 1320, 265] } },
+  },
+  {
+    id: '22_home',
+    bg: 'gold',
+    head: ['[1日6問]で、', 'きょうの分はおわり'],
+    sub: '試験日まで、毎日つづけられる',
+    iphone: { raw: 'town_home.png', zoom: { x: 'center', y: 'auto', w: 1200, crop: [40, 340, 1240, 505] } },
+    ipad: { raw: 'town_home.png', zoom: { x: 'auto', y: 'auto', crop: [496, 162, 1072, 346] } },
+  },
   {
     id: '01_today',
     bg: 'gold',

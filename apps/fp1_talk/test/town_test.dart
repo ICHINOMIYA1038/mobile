@@ -29,6 +29,9 @@ Map<String, dynamic> _q(String id, String ch) => {'id': id, 'chapterId': ch, 'to
 class _Server {
   final sent = <Map<String, dynamic>>[];
   int lit = 0;
+
+  /// 呼ばれた道（順に）
+  final paths = <String>[];
   Map<String, dynamic>? recall;
   int? failNext;
   bool failLearn = false;
@@ -102,6 +105,7 @@ class _Server {
 
   late final client = MockClient.streaming((req, body) async {
     final p = req.url.path;
+    paths.add(p);
     if (p.endsWith('/home')) return failHome ? http.StreamedResponse(const Stream.empty(), 500) : _json(home);
     if (p.endsWith('/me')) return _json({'pro': false});
     if (p.endsWith('/settings')) return _json({'nickname': '', 'pace': 'standard'});
@@ -237,6 +241,11 @@ void main() {
       expect(await UiModeStore.decide(newcomer: true), UiMode.town);
     });
 
+    test('記録を読めなかった回は仮に元の画面にするだけで、残さない（次に開いたときに決め直す）', () async {
+      expect(await UiModeStore.decide(newcomer: false, keep: false), UiMode.classic);
+      expect(await UiModeStore.decide(newcomer: true), UiMode.town, reason: '仮決めは保存されていない');
+    });
+
     testWidgets('案内から切り替えられ、閉じたら出ない', (t) async {
       await UiModeStore.decide(newcomer: false);
       await pump(t, _Server(), const Scaffold(body: TownInvite()));
@@ -302,7 +311,7 @@ void main() {
     await tap(t, find.byKey(const ValueKey('town_finish')));
     expect(find.text('きょうのクイズ おわり'), findsOneWidget);
     expect(find.text('「子育ての支援のいまの形が、見えてきました。」'), findsOneWidget);
-    expect(find.textContaining('合格の基準の6割以上'), findsOneWidget);
+    expect(find.textContaining('黄色は6割'), findsOneWidget);
     expect(find.text('きょうの記録'), findsOneWidget);
     expect(find.textContaining('1問ずつ聞き直します'), findsOneWidget);
     await t.pump(const Duration(seconds: 2));
@@ -602,7 +611,7 @@ void main() {
     final s = _Server();
     await pump(t, s, const TownHomeScreen());
     expect(find.text('pAIrOf FP1級'), findsOneWidget);
-    expect(find.text('黄色は、合格の基準の6割以上（基礎編は12問から）'), findsOneWidget, reason: '見本の科目は20問なので、6割は12問');
+    expect(find.text('黄色は6割（12問）から。合否は応用編との合計で決まります'), findsOneWidget, reason: '見本の科目は20問なので、6割は12問');
     expect(find.textContaining('基礎編（四答択一50問）について'), findsOneWidget);
     for (final w in ['31', '38', '宅建', '免許']) {
       expect(find.textContaining(w), findsNothing, reason: '宅建アプリの言葉「$w」が残っている');
@@ -676,5 +685,36 @@ void main() {
     expect(p(recall: true).first.title, 'もう1回だけ、聞かせてください');
     expect(p(recall: true)[1].title, 'きょうのクイズ、6問です');
     expect(p().first.title, 'きょうのクイズ、6問です');
+  });
+
+  test('通知: きょうまちがえた分は、きょうの通知では言わず、あしたの通知で言う', () {
+    // 朝に開いて、まだ終えていない日
+    final r = DailyReminder.plan(now: DateTime(2026, 12, 30, 9), hour: 20, minute: 0, doneToday: false, size: 10, town: true, recallTomorrow: true);
+    expect(r[0].at.day, 30);
+    expect(r[0].title, 'きょうのクイズ、6問です', reason: '聞き直すのは次の日から');
+    expect(r[1].at.day, 31);
+    expect(r[1].title, 'もう1回だけ、聞かせてください');
+    expect(r[2].title, 'きょうのクイズ、6問です');
+  });
+
+  test('今日の N 問のお祝いは、その日に1回だけ。きょうのクイズで先に花丸が付いていても出せる', () async {
+    SharedPreferences.setMockInitialValues({});
+    expect(await Today.markDone('u1', '2026-12-30'), isTrue, reason: 'きょうのクイズを終えた');
+    expect(await Today.markDone('u1', '2026-12-30'), isFalse);
+    expect(await Today.markCheered('u1', '2026-12-30'), isTrue, reason: '今日の N 問を終えた最初の1回');
+    expect(await Today.markCheered('u1', '2026-12-30'), isFalse);
+    expect(await Today.markCheered('u1', '2026-12-31'), isTrue);
+  });
+
+  test('会話のあとの取り直しは、自分とホームだけ（本試験形式の一覧は読み直さない）', () async {
+    final s = _Server()..itemChapters = ['ch01'];
+    final state = AppState(ApiClient(baseUrl: 'http://test', client: s.client));
+    await state.init();
+    final before = s.paths.where((p) => p.contains('/items')).length;
+    expect(before, greaterThan(0));
+    final all = s.paths.length;
+    expect(await state.refreshQuietly(light: true), isTrue);
+    expect(s.paths.where((p) => p.contains('/items')).length, before);
+    expect(s.paths.length - all, 2);
   });
 }

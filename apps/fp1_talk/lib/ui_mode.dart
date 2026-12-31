@@ -19,8 +19,8 @@ class UiModeStore {
   /// サーバーが新しい画面を止めている（重い不具合が出たとき）。止まっている間は全員が元の画面で、選んだ設定は消さない
   static bool off = false;
 
-  /// 保存があればそれ。無ければ、初めて開いた人だけ town にして残す
-  static Future<UiMode> decide({required bool newcomer, bool off = false}) async {
+  /// 保存があればそれ。無ければ、初めて開いた人だけ town にして残す。keep: false は、この回だけの仮決め（残さない）
+  static Future<UiMode> decide({required bool newcomer, bool off = false, bool keep = true}) async {
     UiModeStore.off = off;
     if (off) return mode.value = UiMode.classic;
     var m = newcomer ? UiMode.town : UiMode.classic;
@@ -28,7 +28,7 @@ class UiModeStore {
       final prefs = await SharedPreferences.getInstance();
       final saved = UiMode.values.asNameMap()[prefs.getString(_pref)];
       if (saved == null) {
-        await prefs.setString(_pref, m.name);
+        if (keep) await prefs.setString(_pref, m.name);
       } else {
         m = saved;
       }
