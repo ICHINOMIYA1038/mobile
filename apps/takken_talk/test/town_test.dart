@@ -453,6 +453,41 @@ void main() {
     });
   }
 
+  // 小さい画面・大きい文字で、まちがえたあとの会話と終わりの画面（通信の知らせ入り）まで通す。読み上げの名前と押す所の大きさも見る
+  for (final (name, size, scale) in [('SE・文字 1.35 倍', const Size(320, 568), 1.35), ('17 Pro・文字 2 倍', const Size(402, 874), 2.0)]) {
+    testWidgets('$name: まちがえたあとの会話と終わりの画面がはみ出さず、押す所に名前と大きさがある', (t) async {
+      final handle = t.ensureSemantics();
+      final s = _Server();
+      await pump(t, s, const TownHomeScreen(), size: size, scale: scale);
+      await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(t, meetsGuideline(iOSTapTargetGuideline));
+      await pump(
+        t,
+        s,
+        TownTalkScreen(key: UniqueKey(), chapterId: 'ch01', opening: _opening),
+        size: size,
+        scale: scale,
+      );
+      await tap(t, find.text('いる')); // まちがい
+      expect(t.takeException(), isNull);
+      await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(t, meetsGuideline(iOSTapTargetGuideline));
+      for (var i = 1; i < TownDay.goal; i++) {
+        await tap(t, find.text('いらない'));
+      }
+      s
+        ..lit = 1
+        ..failHome = true;
+      await tap(t, find.byKey(const ValueKey('town_finish')));
+      expect(find.byKey(const ValueKey('town_end_stale')), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(t, meetsGuideline(iOSTapTargetGuideline));
+      await t.pump(const Duration(seconds: 4));
+      handle.dispose();
+    });
+  }
+
   test('答えられる見込み: 復習の時期が来た論点と、当てずっぽうの分は入れない', () {
     final s = _Server()..lit = 3;
     final town = TownBuilding.listFrom(s.home);
