@@ -29,6 +29,10 @@ class TownEndScreen extends StatefulWidget {
 class _TownEndScreenState extends State<TownEndScreen> {
   List<TownBuilding>? _town;
 
+  /// 終わりに記録を取り直せなかった。下の数字はきょうの分が入る前のまま
+  bool _stale = false;
+  bool _retrying = false;
+
   @override
   void initState() {
     super.initState();
@@ -38,16 +42,19 @@ class _TownEndScreenState extends State<TownEndScreen> {
   Future<void> _load() async {
     final state = AppScope.read(context);
     final userId = state.api.userId;
-    await state.refreshQuietly();
+    final fresh = await state.refreshQuietly();
     if (userId != null) await Today.markDone(userId, widget.day.day);
     if (!mounted) return;
-    setState(() => _town = TownBuilding.listFrom(state.home));
-    AppInsights.logEvent('town_day_end', parameters: {'wrong': widget.day.wrong.length, 'lit': _risen.length});
+    setState(() {
+      _town = TownBuilding.listFrom(state.home);
+      _stale = !fresh;
+    });
+    AppInsights.logEvent('town_day_end', parameters: {'wrong': widget.day.wrong.length, 'lit': _risen.length, 'stale': fresh ? 0 : 1});
     await syncReminder(state);
     if (widget.day.wrong.isEmpty && mounted && !MediaQuery.disableAnimationsOf(context)) Celebration.burst(context, colors: const [Palette.hanamaru, Palette.highlight, Palette.primary]);
-    // きょうのクイズを終えて花丸が付いた直後。まちがいが少なかった日だけ、評価をお願いする（1回目から）
+    // きょうのクイズを終えて花丸が付いた直後。まちがいが少なかった日だけ、評価をお願いする（1回目から）。通信に失敗した日は頼まない
     var asked = false;
-    if (widget.day.wrong.length <= 1) {
+    if (fresh && widget.day.wrong.length <= 1) {
       await Future<void>.delayed(const Duration(milliseconds: 1400));
       asked = await ReviewPrompter.instance.recordWin(threshold: 1);
     }
@@ -56,6 +63,21 @@ class _TownEndScreenState extends State<TownEndScreen> {
       await Future<void>.delayed(const Duration(milliseconds: 1600));
       if (mounted) await offerReminderOnce(context);
     }
+  }
+
+  Future<void> _retry() async {
+    if (_retrying) return;
+    setState(() => _retrying = true);
+    final state = AppScope.read(context);
+    final fresh = await state.refreshQuietly();
+    if (!mounted) return;
+    setState(() {
+      _retrying = false;
+      if (fresh) {
+        _town = TownBuilding.listFrom(state.home);
+        _stale = false;
+      }
+    });
   }
 
   /// きょう明るくなった窓
@@ -130,6 +152,22 @@ class _TownEndScreenState extends State<TownEndScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 16),
+                                  if (_stale) ...[
+                                    Container(
+                                      key: const ValueKey('town_end_stale'),
+                                      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+                                      decoration: BoxDecoration(color: Palette.warningSoft, borderRadius: BorderRadius.circular(12)),
+                                      child: Row(
+                                        children: [
+                                          const Expanded(
+                                            child: Text('通信できなかったので、下の記録と合格の目安に、きょうの分がまだ入っていません。', style: TextStyle(fontSize: 14, height: 1.6, color: Palette.ink)),
+                                          ),
+                                          TextButton(onPressed: _retrying ? null : _retry, child: Text(_retrying ? '読み直し中' : '読み直す')),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                  ],
                                   HomeCard(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.stretch,

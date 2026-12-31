@@ -14,6 +14,7 @@ import 'package:takken_talk/screens/town/town_data.dart';
 import 'package:takken_talk/screens/town/town_home.dart';
 import 'package:takken_talk/screens/town/town_map.dart';
 import 'package:takken_talk/screens/town/town_talk.dart';
+import 'package:takken_talk/screens/town/town_theme.dart';
 import 'package:takken_talk/state/app_state.dart';
 import 'package:takken_talk/today.dart';
 import 'package:takken_talk/ui_mode.dart';
@@ -29,6 +30,9 @@ class _Server {
   Map<String, dynamic>? recall;
   int? failNext;
   bool failLearn = false;
+
+  /// ホームの取り直しを失敗させる（通信が切れたとき）
+  bool failHome = false;
 
   /// 次の返事を、終わりの合図（done）の前で切る
   bool cutNext = false;
@@ -90,7 +94,7 @@ class _Server {
 
   late final client = MockClient.streaming((req, body) async {
     final p = req.url.path;
-    if (p.endsWith('/home')) return _json(home);
+    if (p.endsWith('/home')) return failHome ? http.StreamedResponse(const Stream.empty(), 500) : _json(home);
     if (p.endsWith('/me')) return _json({'pro': false});
     if (p.endsWith('/review')) return _json({'bookmarked': []});
     if (p.endsWith('/figure-bookmarks')) return _json({'ids': []});
@@ -290,6 +294,26 @@ void main() {
     final d = await TownDay.load('u1', '2026-12-30', const {});
     expect((d.steps, d.wrong.single, d.closed), (6, 'q1', true));
     expect((await TownDay.load('u1', '2026-12-31', const {})).steps, 0);
+  });
+
+  testWidgets('終わりに記録を取り直せなかったら、数字が古いことを伝え、読み直すと入る', (t) async {
+    final s = _Server();
+    await pump(t, s, TownTalkScreen(chapterId: 'ch01', opening: _opening));
+    for (var i = 0; i < TownDay.goal; i++) {
+      await tap(t, find.text('いらない'));
+    }
+    s
+      ..lit = 1
+      ..failHome = true;
+    await tap(t, find.byKey(const ValueKey('town_finish')));
+    expect(find.text('きょうのクイズ おわり'), findsOneWidget);
+    expect(find.byKey(const ValueKey('town_end_stale')), findsOneWidget);
+    expect(find.byType(TopicRow), findsNothing, reason: 'きょうの分はまだ入っていない');
+    s.failHome = false;
+    await tap(t, find.text('読み直す'));
+    expect(find.byKey(const ValueKey('town_end_stale')), findsNothing);
+    expect(find.byType(TopicRow), findsWidgets);
+    await t.pump(const Duration(seconds: 4));
   });
 
   testWidgets('返事が途中で切れたら答えた数に入れず、送り直して1つだけ数える', (t) async {
