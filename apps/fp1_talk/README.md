@@ -1,9 +1,9 @@
 # fp1_talk
 
-iOS アプリ「AIとチャットしながら学ぶFP1級 - pAIrOf」（ホーム画面は「pAIrOf FP1級」、Bundle ID `jp.pairof.fp1.talk`）。
+iOS アプリ「FP1級 過去問と一問一答 AI先生 - pAIrOf」（2.0 から。ホーム画面は「pAIrOf FP1級」、Bundle ID `jp.pairof.fp1.talk`）。
 宅建アプリ（apps/takken_talk）を写して FP1 用に直したもの。共通パッケージへの切り出しは宅建アプリの公開後。
 
-- 裏側はサイト（~/private/pairof-shikaku、shikaku.pairof.jp）の `/api/v1/fp1/…`。仕様はサイトの docs/app-api.md
+- 裏側はサイト（`~/pairof-shikaku`、shikaku.pairof.jp）の `/api/v1/fp1/…`。仕様はサイトの docs/app-api.md
 - 2026-12 の品質向上（宅建アプリの #89・#91・#96 と同じ形）: ホームは試験までの日数・今週の花丸・今日の N 問（基礎編の四答択一。前にまちがえた問を少し頭に、残りは章の順の未回答。lib/today.dart）・基礎編の1周目。初回は試験日 → 1日の量 → 説明なしで1問 → 花丸。四答択一は赤ペンの丸・揺れ・解説の段・まちがえたら「なぜ「n」なの？」で AI がすぐ解説。今日の分を初めて終えたら毎日の通知を1回だけ聞く（端末の中だけで予約）。Pro は導入オファーがあり使える人にだけ「7日間 無料で試す」
 - 画面: 学ぶ（章の講義と AI の先生との会話・○×）/ 本試験形式（回×編・章 → 1問ずつ。四答択一・空欄・計算・設例・電卓）/ 復習 / 図解 / 設定・Pro
 - 本試験形式の問は、答え合わせのあと「AIに聞く」（サイトの /api/v1/fp1/item-explain。正解・解説はサーバーが入れる。回数は ○× の「AIに聞く」と同じ）
@@ -19,7 +19,7 @@ iOS アプリ「AIとチャットしながら学ぶFP1級 - pAIrOf」（ホー�
 - Pro（模擬試験・苦手分析・本試験形式の「AIに聞く」・復習）: integration_test/fp1_pro_test.dart。Pro の学習者を手元の D1 に作ってトークンを渡す（手順はファイルの頭）
 
 ## 出す前にオーナーが登録して、値を入れる所
-- 2026-10-23 に登録済み: ASC のサブスクリプション `jp.pairof.fp1.talk.pro.monthly`（グループ「AIとチャットしながら学ぶFP1級 Pro」、¥3,000/月、日本だけ。審査用のスクリーンショットはまだ）。RevenueCat はプロジェクト「話して受かる宅建」にアプリ「pAIrOf FP1級 (App Store)」（App 内課金のキーは宅建と同じ 3423JXZJR9）・offering `fp1`・entitlement `fp1_pro`、Webhook はプロジェクト共通。AdMob はアプリ「pAIrOf FP1級」（~6412568866）とバナー・インタースティシャル
+- 2026-10-23 に登録済み: ASC のサブスクリプション `jp.pairof.fp1.talk.pro.monthly`（グループ「AIとチャットしながら学ぶFP1級 Pro」、登録時は ¥3,000/月、2027-01-01 から ¥980/月、日本だけ。審査用のスクリーンショットはまだ）。RevenueCat はプロジェクト「話して受かる宅建」にアプリ「pAIrOf FP1級 (App Store)」（App 内課金のキーは宅建と同じ 3423JXZJR9）・offering `fp1`・entitlement `fp1_pro`、Webhook はプロジェクト共通。AdMob はアプリ「pAIrOf FP1級」（~6412568866）とバナー・インタースティシャル
 | 登録 | 入れる所 |
 |---|---|
 | App Store Connect のアプリ（jp.pairof.fp1.talk）と Pro 月額（仮 ID `jp.pairof.fp1.talk.pro.monthly`） | ID を変えたら lib/config.dart の `proProductId` と ios/Runner/Products.storekit |
