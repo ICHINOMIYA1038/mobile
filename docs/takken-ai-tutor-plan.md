@@ -120,7 +120,7 @@ iOS (Flutter)  ──HTTPS──▶  Backend (Cloudflare Workers + D1)  ──�
 - 価格モデル: **(c) 併用**（無料の第1章にターン上限 → サブスク基本枠 + トークンパック）
 - モデル: **`claude-sonnet-5`**（費用を見て Opus 5 に上げる判断は後で）
 - アカウント: **匿名ID**（Sign in with Apple は後日。RevenueCat の app_user_id にこの匿名IDを使う）
-- アプリ名: **話して受かる宅建**（ディレクトリ `apps/takken_talk`、Bundle ID `jp.pairof.takken.talk`、バックエンド `~/private/takken-talk-api`）
+- アプリ名: **話して受かる宅建**（ディレクトリ `apps/takken_talk`、Bundle ID `jp.pairof.takken.talk`、バックエンド `~/takken-talk-api`）
 
 以下は決定前の選択肢（記録）。
 
