@@ -1,7 +1,9 @@
 # ドレミふりがな (doremi_scan)
 
+**もう更新しない**（2027-01-01 オーナー）。直し・審査の出し直し・サーバーの確認をしない。以下は記録。
+
 楽譜を撮ると音符にドレミのふりがなを付ける iOS アプリ。対象は童謡・保育曲・初級ピアノ。
-認識はクラウド（Cloud Run 上の Audiveris＋自前の補助モデル、`~/private/doremi-omr/omr_service`）で行う。
+認識はクラウド（Cloud Run 上の Audiveris＋自前の補助モデル、別リポジトリ `ICHINOMIYA1038/doremi-omr` の `omr_service/`。Mac Studio に clone は無い）で行う。
 登録不要・無料・広告なし。**精度は完璧ではない**（全ページのスクショや画面の写真は取りこぼしが多い）ので、
 タップ修正と「1〜2段を大きく撮る」誘導で補う方針。2026-09-24 に「現状のまま一旦リリース」と決定。
 
@@ -13,12 +15,12 @@
 | `lib/src/screens/` | ホーム（撮影/選択/履歴）・撮影（ライブ五線検出）・結果（ふりがな表示、修正、清書/原本切替、PDF） |
 | `lib/src/services/` | ふりがな配置（`ruby_layout.dart`）、PDF、履歴保存、撮影前チェック |
 | `lib/src/engine/native_doremi_engine.dart` | 旧オンデバイス方式（Core ML）。URL 未注入時のフォールバック。実質未使用 |
-| `~/private/doremi-omr/omr_service/` | サーバー。`server.py` に鍵認証と日次回数制限（費用上限）がある |
+| `doremi-omr` の `omr_service/` | サーバー。`server.py` に鍵認証と日次回数制限（費用上限）がある |
 
 ## ビルド・実行
 
 サーバーURLと鍵は必ず `--dart-define` で渡す（リリースビルドは URL 無しだと起動時に例外）。
-鍵は `~/.secrets/doremi/app_key.txt`（リポジトリには入れない）。
+鍵は前の機械の `~/.secrets/doremi/app_key.txt` にあった物で、Mac Studio にも Bitwarden にも無い。
 
 ```sh
 flutter analyze
